@@ -53,7 +53,7 @@ public partial class SolarSystemScene
             _status.Text = $"{found.Description} · {CivilTimeLabel(found.Epoch, context.DeltaT)} · Ctrl+Shift+E to go";
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
-        catch (Exception error) when (error is ArgumentException or InvalidOperationException or ArithmeticException)
+        catch (Exception error) when (error is OperationUnavailableException or ArgumentOutOfRangeException or ArithmeticException)
         {
             if (!cancellation.IsCancellationRequested && IsInsideTree())
                 _status.Text = "Could not search observation events: " + error.Message;

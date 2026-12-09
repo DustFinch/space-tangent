@@ -17,7 +17,7 @@ public sealed class ObserverPluginBoundaryTests : IDisposable
     public void OnlyDeclaredFilesCanBeQueuedAndSyntaxErrorsAreReportedAsInvalidInput()
     {
         var plugin = Create("return 1");
-        Assert.Throws<InvalidOperationException>(() => plugin.StartFile("undeclared.lua"));
+        Assert.Throws<OperationUnavailableException>(() => plugin.StartFile("undeclared.lua"));
         Assert.Throws<InvalidDataException>(() => Create("local = broken"));
     }
 
@@ -26,11 +26,11 @@ public sealed class ObserverPluginBoundaryTests : IDisposable
     {
         var plugin = Create("st.wait(10)");
         for (int i = 1; i < 16; i++) plugin.StartFile("main.lua");
-        Assert.Throws<InvalidOperationException>(() => plugin.StartFile("main.lua"));
-        Assert.Throws<InvalidOperationException>(() => plugin.RunCommand("absent"));
+        Assert.Throws<OperationUnavailableException>(() => plugin.StartFile("main.lua"));
+        Assert.Throws<OperationUnavailableException>(() => plugin.RunCommand("absent"));
         plugin.Disable();
         Assert.False(plugin.HasJobs); Assert.False(plugin.Enabled);
-        Assert.Throws<InvalidOperationException>(() => plugin.StartFile("main.lua"));
+        Assert.Throws<OperationUnavailableException>(() => plugin.StartFile("main.lua"));
         Assert.False(plugin.Step(1)); Assert.False(plugin.Disable());
     }
 

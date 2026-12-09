@@ -20,10 +20,10 @@ public static class ObserverCalculations
         CancellationToken cancellation = default)
     {
         if (observer.Selection is not { } target || world.Catalogue.Find(target) is not { } item)
-            throw new ArgumentException("Select a catalogue object before calculating ephemerides.", nameof(observer));
+            throw new OperationUnavailableException("Select a catalogue object before calculating ephemerides.");
         var camera = observer.ObserverCamera;
         SurfaceObserver.RequireCalculationFrame(world, camera, observer.Epoch, model);
-        if (target == camera.SurfaceBody) throw new ArgumentException("Select an object other than the observer body.", nameof(observer));
+        if (target == camera.SurfaceBody) throw new OperationUnavailableException("Select an object other than the observer body.");
         var brightStar = world.BrightStars.Find(target);
         var spatialStar = world.FindStellarTarget(target);
         var clock = camera.IsEarth ? camera.CivilClock.GetValueOrDefault() : new ObserverSiteClock("UTC", "Etc/UTC", 0);

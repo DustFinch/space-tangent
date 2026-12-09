@@ -107,7 +107,7 @@ internal sealed class SimulationWorldAssembly
         if (moonFrame is not null)
         {
             if (moonFrame.BodyId != 301)
-                throw new ArgumentException("The lunar terrain requires a Moon body frame.", nameof(moonFrame));
+                throw new InvalidDataException("The lunar terrain requires a Moon body frame.");
             graph.AddOrientation(SolarSystemSample.MoonId, epoch => moonFrame.Sample(epoch));
             HasLunarTerrain = true;
         }

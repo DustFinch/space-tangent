@@ -43,7 +43,7 @@ public partial class SolarSystemScene
             if (!string.IsNullOrWhiteSpace(capture))
             {
                 if (DisplayServer.GetName() == "headless")
-                    throw new InvalidOperationException("A rendering display driver is required to capture a frame.");
+                    throw new OperationUnavailableException("A rendering display driver is required to capture a frame.");
                 if (System.Environment.GetEnvironmentVariable("SPACETANGENT_SMOKE_GALACTIC") == "1")
                 {
                     if (!_views.Any(view => view.Renderer.GalacticCache?.HasDust == true))

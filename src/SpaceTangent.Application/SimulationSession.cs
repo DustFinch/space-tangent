@@ -263,7 +263,7 @@ public sealed partial class SimulationSession
             ?? throw new ArgumentOutOfRangeException(nameof(selection));
         bool needsEpoch = !target.TrySample(previous.Epoch, out _);
         if (needsEpoch && !Covers(World, target.Epoch))
-            throw new InvalidOperationException("The selected orbit and the current ephemeris have no common starting epoch.");
+            throw new OperationUnavailableException("The selected orbit and the current ephemeris have no common starting epoch.");
 
         _views[view] = previous with { Selection = selection };
         if (needsEpoch)

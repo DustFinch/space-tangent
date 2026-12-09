@@ -1245,7 +1245,7 @@ public partial class SolarSystemScene : Control
             {
                 Action? persist = requested is null ? null : () => _localAddonFile.Save(requested);
                 if (!Session.TryReplaceWorld(decoded.World, persist))
-                    throw new InvalidOperationException("The new world does not cover the current epochs.");
+                    throw new InvalidDataException("The new world does not cover the current epochs.");
                 _localAddons = settings;
                 surfaceFallbacks = Session.SurfaceObserverFallbacks.ToArray();
                 _addonPublication.Accept(next);
@@ -1675,20 +1675,7 @@ public partial class SolarSystemScene : Control
         UpdateActiveFrame();
     }
 
-    private static bool IsLoadError(Exception error)
-    {
-        // Out-of-range values usually come from the data itself, such as an epoch outside the supported calendar.
-        if (error is IOException or UnauthorizedAccessException or InvalidDataException or FormatException
-            or System.Text.Json.JsonException or ArgumentOutOfRangeException)
-            return true;
-        if (error is not (OverflowException or KeyNotFoundException or InvalidOperationException or ArgumentException
-            or NotSupportedException))
-            return false;
-        // These usually mean a defect rather than bad input. The user still gets the short message, and the log keeps
-        // the stack so that the defect can be found.
-        GD.PushError($"SpaceTangent: unexpected {error.GetType().Name} while loading: {error}");
-        return true;
-    }
+    private static bool IsLoadError(Exception error) => ExpectedFailures.IsExpected(error);
 
     private static string SettingsPath()
     {

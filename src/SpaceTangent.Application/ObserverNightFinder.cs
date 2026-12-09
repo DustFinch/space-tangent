@@ -12,7 +12,7 @@ public static class ObserverNightFinder
     {
         var camera = observer.ObserverCamera;
         if (!camera.IsEarth)
-            throw new ArgumentException("Use observing charts for a non-Earth surface site; the Earth night planner requires an Earth civil clock.", nameof(observer));
+            throw new OperationUnavailableException("Use observing charts for a non-Earth surface site; the Earth night planner requires an Earth civil clock.");
         var site = camera.Site;
         var clock = camera.CivilClock.GetValueOrDefault();
         var date = clock.DateAt(observer.Epoch, site, model);

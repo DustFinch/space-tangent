@@ -77,7 +77,7 @@ public sealed class SessionBoundaryContractTests
     public void UnavailableCameraModesDoNotAlterTheActiveObserver(CameraMode mode)
     {
         var session = SharedClockTests.Create(); var before = session.CaptureScenario(0);
-        Assert.Throws<InvalidOperationException>(() => session.SetMode(0, mode));
+        Assert.Throws<OperationUnavailableException>(() => session.SetMode(0, mode));
         Assert.Equal(ScenarioFile.Encode(before), ScenarioFile.Encode(session.CaptureScenario(0)));
     }
 

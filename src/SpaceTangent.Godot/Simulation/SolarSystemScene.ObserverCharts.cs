@@ -97,7 +97,7 @@ public partial class SolarSystemScene
             string Clock(SpaceTangent.Contracts.JulianInstant? at) => at is { } epoch ? CivilTimeLabel(epoch, context.DeltaT) : "—";
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
-        catch (Exception error) when (error is ArgumentException or InvalidOperationException or ArithmeticException)
+        catch (Exception error) when (error is OperationUnavailableException or ArgumentOutOfRangeException or ArithmeticException)
         {
             if (!cancellation.IsCancellationRequested && IsInsideTree() && CurrentEventContext() == context)
                 _chartSummary.Text = "Could not calculate charts: " + error.Message;

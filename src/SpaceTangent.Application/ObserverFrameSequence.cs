@@ -44,7 +44,7 @@ public static class ObserverFrameSequence
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_completed || FrameCount >= MaximumFrames)
-                throw new InvalidOperationException("Frame recording is complete or has reached its limit.");
+                throw new OperationUnavailableException("Frame recording is complete or has reached its limit.");
             byte[] frame = ScenarioFile.Encode(scenario);
             Span<byte> header = stackalloc byte[4 + DigestLength];
             BinaryPrimitives.WriteInt32LittleEndian(header, frame.Length);

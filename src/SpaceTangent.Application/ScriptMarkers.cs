@@ -34,7 +34,7 @@ public sealed partial class SimulationSession
     {
         var items = ScriptMarkerLayer(view).Items;
         if (items.Count >= MaximumScriptMarkers && !items.ContainsKey(id))
-            throw new InvalidOperationException("Script marker limit exceeded.");
+            throw new OperationUnavailableException("Script marker limit exceeded.");
         items[id] = marker;
     }
 

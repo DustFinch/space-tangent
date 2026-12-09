@@ -27,7 +27,7 @@ public static class ObserverEventFinder
         var ephemeris = world.Ephemeris;
         var site = (observer.ObserverCamera).Site;
         if (observer.EarthObserver is { IsEarth: false })
-            throw new ArgumentException("Local eclipse, satellite-pass and flare searches require an Earth site. Use the geocentric nearby-event list or observing charts.", nameof(observer));
+            throw new OperationUnavailableException("Local eclipse, satellite-pass and flare searches require an Earth site. Use the geocentric nearby-event list or observing charts.");
         var events = new List<ObserverEvent>();
         if (observer.Selection is { } selected && world.Catalogue.Find(selected) is { Kind: CatalogueKind.Spacecraft } spacecraft)
         {

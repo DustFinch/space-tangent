@@ -57,7 +57,7 @@ public sealed class ObservingReviewRepro
     {
         var camera = new EarthObserverCamera(new(30, -100, 0), 0, 10) { Body = SolarSystemSample.MoonId };
         var space = new ObserverView(Utc(2024, 3, 25), CameraMode.Solar, null, false) { EarthObserver = camera };
-        Assert.Throws<ArgumentException>(() => ObserverEventFinder.Next(Full(), space, DeltaTModel.MorrisonStephenson2004));
+        Assert.Throws<OperationUnavailableException>(() => ObserverEventFinder.Next(Full(), space, DeltaTModel.MorrisonStephenson2004));
     }
 
     // 4. Replacing the world must revalidate the observing body; the session must be able to reload its own save.
@@ -172,9 +172,9 @@ public sealed class ObservingReviewRepro
                 }
                 else
                 {
-                    Assert.Contains("background", Assert.Throws<ArgumentException>(() =>
+                    Assert.Contains("background", Assert.Throws<OperationUnavailableException>(() =>
                         ObserverCalculations.Calculate(world, observer, DeltaTModel.FixedOffset)).Message);
-                    Assert.Contains("background", Assert.Throws<ArgumentException>(() =>
+                    Assert.Contains("background", Assert.Throws<OperationUnavailableException>(() =>
                         VisibleTonight.Calculate(world, observer, DeltaTModel.FixedOffset)).Message);
                 }
                 Assert.Equal(0, calls);

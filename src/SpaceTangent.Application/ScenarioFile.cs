@@ -194,7 +194,7 @@ public static class ScenarioFile
             if (data.DayTdb is < 0 or > JulianInstant.MaximumDay || data.NanosecondsOfDay is < 0 or >= JulianInstant.NanosecondsPerDay)
                 throw new InvalidDataException("The scenario has an invalid epoch.");
             var epoch = new JulianInstant(data.DayTdb, data.NanosecondsOfDay, TimeScale.Tdb);
-            ObjectId? selection = data.Selection is { } id ? new ObjectId(id) : null;
+            ObjectId? selection = data.Selection is { } id ? Id(id) : null;
             NavigationCamera? navigation = data.Navigation?.ToPose();
             if (navigation is { } pose && !pose.IsValid())
                 throw new InvalidDataException("The scenario has an invalid camera pose.");
@@ -225,7 +225,7 @@ public static class ScenarioFile
                 CameraInertia = data.CameraInertia,
                 PlaybackRate = data.PlaybackRate,
                 Navigation = navigation,
-                ScriptAimTarget = data.ScriptAimTarget is { } aim ? new ObjectId(aim) : null,
+                ScriptAimTarget = data.ScriptAimTarget is { } aim ? Id(aim) : null,
                 EarthObserver = data.EarthObserver,
                 Places = memory,
                 Sky = data.Sky ?? default,
@@ -240,6 +240,13 @@ public static class ScenarioFile
             throw new InvalidDataException("The scenario has duplicate observing place identities.");
         return new(Array.AsReadOnly(views), document.Synchronized, document.ClockOwner, document.ActiveView, document.DeltaT)
             { SplitLayout = document.SplitLayout, Layout = layout.IsDefault ? null : layout, NightMode = document.NightMode };
+    }
+
+    // Identifiers come from the document, so an invalid one is invalid data rather than a caller defect.
+    private static ObjectId Id(string value)
+    {
+        try { return new(value); }
+        catch (ArgumentException error) { throw new InvalidDataException("The scenario has an invalid object ID.", error); }
     }
 
     internal static void UniqueFields(JsonElement value)
@@ -339,7 +346,7 @@ public static class ScenarioFile
         };
 
         internal NavigationCamera ToPose() => new(new(AnchorX, AnchorY, AnchorZ), RangeKilometers,
-            AzimuthRadians, ElevationRadians, Target is { } id ? new ObjectId(id) : null, Tracking)
+            AzimuthRadians, ElevationRadians, Target is { } id ? Id(id) : null, Tracking)
         {
             Placement = ObserverPlacement?.ToPlacement()
         };
@@ -365,7 +372,7 @@ public static class ScenarioFile
 
         internal NavigationPlacement ToPlacement() => new(Offset.ToVector(), Forward.ToVector(), Up.ToVector(), BodyFixed)
             {
-                Frame = Frame, Reference = Reference is { } id ? new ObjectId(id) : null,
+                Frame = Frame, Reference = Reference is { } id ? Id(id) : null,
                 CatalogueFrame = CatalogueFrame is { } frame
                     ? new(new(frame.Day, frame.NanosecondsOfDay, TimeScale.Tdb), frame.Orbit) : null
             };

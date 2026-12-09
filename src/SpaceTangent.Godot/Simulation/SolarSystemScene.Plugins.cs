@@ -23,7 +23,7 @@ public partial class SolarSystemScene
                 return null;
             }
             if (_plugins.Count >= 8 && !_plugins.ContainsKey(manifest.Id))
-                throw new InvalidOperationException("At most eight plugins can run at once.");
+                throw new OperationUnavailableException("At most eight plugins can run at once.");
             var media = new ScriptMediaPlayer(Renderer(_active));
             var plugin = new ObserverLuaPlugin(manifest, Session!, _active, _surfaceTextures is not null,
                 line => GD.Print($"Plugin {manifest.Id}: {line}"), request => media.Present(manifest.Root, request), media.Clear);

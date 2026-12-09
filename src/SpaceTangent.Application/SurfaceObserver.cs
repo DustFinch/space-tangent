@@ -74,6 +74,6 @@ public static class SurfaceObserver
     internal static void RequireCalculationFrame(SimulationWorld world, EarthObserverCamera camera, JulianInstant epoch, DeltaTModel model)
     {
         if (!TryFrame(world, camera, world.AlmanacGraph.Evaluate(epoch, model), model, out _))
-            throw new ArgumentException("The observing body's position and declared orientation are unavailable for background calculations. Scripted bodies and their dependent frames are excluded.", nameof(camera));
+            throw new OperationUnavailableException("The observing body's position and declared orientation are unavailable for background calculations. Scripted bodies and their dependent frames are excluded.");
     }
 }

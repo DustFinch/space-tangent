@@ -61,11 +61,11 @@ public sealed class ObserverLuaPlugin
     public void StartFile(string file)
     {
         if (!_enabled || (file != Manifest.Main && !Manifest.Scripts.Any(entry => entry.File == file)))
-            throw new InvalidOperationException("The plugin script is not declared in its manifest.");
+            throw new OperationUnavailableException("The plugin script is not declared in its manifest.");
         try
         {
             if (!Queue(file, _vm.LoadString(Manifest.ReadLua(file), codeFriendlyName: file), []))
-                throw new InvalidOperationException("This plugin has too many active invocations.");
+                throw new OperationUnavailableException("This plugin has too many active invocations.");
         }
         catch (InterpreterException error)
         {
@@ -76,7 +76,7 @@ public sealed class ObserverLuaPlugin
     public void RunCommand(string id)
     {
         if (!_commands.TryGetValue(id, out var command) || !Queue(id, command.Function, []))
-            throw new InvalidOperationException("The plugin command is unavailable or busy.");
+            throw new OperationUnavailableException("The plugin command is unavailable or busy.");
     }
 
     public string? Convert(string extension, string input, string name)

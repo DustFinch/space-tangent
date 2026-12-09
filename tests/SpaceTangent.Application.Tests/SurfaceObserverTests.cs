@@ -77,7 +77,7 @@ public sealed class SurfaceObserverTests
         var observer = new ObserverView(epoch, CameraMode.Surface, SolarSystemSample.SunId, false) { EarthObserver = camera };
         var session = new SimulationSession(empty, epoch, DeltaTModel.FixedOffset);
         Assert.Throws<InvalidDataException>(() => session.RestoreScenario(new([observer], false, 0, 0, DeltaTModel.FixedOffset)));
-        Assert.Throws<ArgumentException>(() => ObserverEventFinder.Next(full, observer, DeltaTModel.FixedOffset));
+        Assert.Throws<OperationUnavailableException>(() => ObserverEventFinder.Next(full, observer, DeltaTModel.FixedOffset));
     }
 
     [SurfaceFact]
@@ -125,7 +125,7 @@ public sealed class SurfaceObserverTests
             Assert.Throws<InvalidDataException>(() => session.RestoreScenario(ScenarioFile.Decode(ScenarioFile.Encode(scene))));
             Assert.Equal(before.Views.ToArray(), session.CaptureScenario(0).Views.ToArray());
             Assert.Equal(before.DeltaT, session.DeltaT);
-            Assert.Throws<ArgumentException>(() => ObserverEventFinder.Next(world, invalid with
+            Assert.Throws<OperationUnavailableException>(() => ObserverEventFinder.Next(world, invalid with
                 { EarthObserver = camera with { Body = SolarSystemSample.MoonId } }, DeltaTModel.FixedOffset));
         }
     }

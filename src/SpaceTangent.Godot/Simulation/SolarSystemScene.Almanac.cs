@@ -76,7 +76,7 @@ public partial class SolarSystemScene
             }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
-        catch (Exception error) when (error is ArgumentException or InvalidOperationException or ArithmeticException)
+        catch (Exception error) when (error is OperationUnavailableException or ArgumentOutOfRangeException or ArithmeticException)
         {
             if (!cancellation.IsCancellationRequested && IsInsideTree() && context == CurrentAlmanacContext())
                 _almanacSummary.Text = "Could not calculate nearby events: " + error.Message;

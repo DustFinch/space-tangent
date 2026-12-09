@@ -79,7 +79,7 @@ public partial class SolarSystemScene
             ReservedWindowsName(name))
             throw new InvalidDataException("A script screenshot needs a plain filename in the captures folder.");
         if (_scriptScreenshots.Count >= 32)
-            throw new InvalidOperationException("Too many script screenshots are queued.");
+            throw new OperationUnavailableException("Too many script screenshots are queued.");
         string output = name.Length == 0 ? CaptureStem() + ".png" :
             Path.Combine(CaptureDirectory(), name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? name : name + ".png");
         // A script never replaces an existing capture: the name gets the first free numeric suffix instead.
@@ -122,7 +122,7 @@ public partial class SolarSystemScene
             Vector2 size = GetViewport().GetVisibleRect().Size;
             int width = (int)size.X & ~1, height = (int)size.Y & ~1;
             if (width is < 2 or > 8192 || height is < 2 or > 8192)
-                throw new InvalidOperationException("The viewport size is outside the movie range.");
+                throw new OperationUnavailableException("The viewport size is outside the movie range.");
             _movie = new(CaptureStem(), width, height);
             _moviePreviousFps = Engine.MaxFps;
             Engine.MaxFps = WindowRecording.FramesPerSecond;

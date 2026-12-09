@@ -54,7 +54,7 @@ public sealed class AviFailureBoundaryTests
         stream.FailNext = stream.BlockTruncate = true;
         Assert.Throws<IOException>(() => writer.Append(Frame));
         long brokenLength = stream.Length;
-        Assert.Throws<InvalidOperationException>(() => writer.Append(Frame));
+        Assert.Throws<IOException>(() => writer.Append(Frame));
         Assert.Throws<InvalidDataException>(() => writer.Dispose());
         Assert.Equal(brokenLength, stream.Length); Assert.Equal(0, writer.FrameCount);
     }

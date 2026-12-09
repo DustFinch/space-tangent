@@ -190,7 +190,7 @@ public partial class SolarSystemScene
     {
         int at = Array.IndexOf(_startupArguments, name);
         if (at < 0 || at + 1 >= _startupArguments.Length || _startupArguments[at + 1].StartsWith("--", StringComparison.Ordinal))
-            throw new ArgumentException($"{name} needs a value.");
+            throw new FormatException($"{name} needs a value.");
         return _startupArguments[at + 1];
     }
 }

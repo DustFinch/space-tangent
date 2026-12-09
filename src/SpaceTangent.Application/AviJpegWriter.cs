@@ -63,7 +63,7 @@ public sealed class AviJpegWriter : IDisposable
     {
         ObjectDisposedException.ThrowIf(_closed, this);
         if (_incomplete)
-            throw new InvalidOperationException("The AVI stream contains an incomplete write.");
+            throw new IOException("The AVI stream contains an incomplete write.");
         if (jpeg.Length < 4 || jpeg[0] != 0xff || jpeg[1] != 0xd8 || jpeg[^2] != 0xff || jpeg[^1] != 0xd9)
             throw new ArgumentException("A frame must contain a complete JPEG image.", nameof(jpeg));
         long offset = _stream.Position;

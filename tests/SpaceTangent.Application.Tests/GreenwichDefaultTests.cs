@@ -27,12 +27,11 @@ public sealed class GreenwichDefaultTests
         }
     }
 
-    [Theory]
-    [InlineData(1)] [InlineData(2)]
-    public void OldScenesWithoutASiteUseTheNeutralDefaultWithoutInventingCoordinates(int version)
+    [Fact]
+    public void ScenesWithoutASiteUseTheNeutralDefaultWithoutInventingCoordinates()
     {
-        string json = $$"""
-            {"version":{{version}},"views":[{"dayTdb":2451545,"nanosecondsOfDay":0,"camera":"surface","selection":null,"playing":false}],
+        string json = """
+            {"format":"spacetangent.scenario","version":1,"views":[{"dayTdb":2451545,"nanosecondsOfDay":0,"camera":"surface","selection":null,"playing":false}],
              "synchronized":false,"clockOwner":0,"activeView":0,"deltaT":"fixedOffset"}
             """;
         var observer = Assert.Single(ScenarioFile.Decode(Encoding.UTF8.GetBytes(json)).Views);
@@ -69,7 +68,7 @@ public sealed class GreenwichDefaultTests
     }
 
     [Fact]
-    public void ImportingAnUnspecifiedSiteKeepsTheNewUtcClockAndItsVersionGate()
+    public void ImportingAnUnspecifiedSiteKeepsTheNewUtcClockThroughASavedScene()
     {
         string path = Path.GetTempFileName();
         try
@@ -79,9 +78,8 @@ public sealed class GreenwichDefaultTests
             var imported = LegacyObserverProfiles.Read(path, view, DeltaTModel.FixedOffset).Observer;
             Assert.Equal(EarthObserverCamera.Greenwich.Site, imported.EarthObserver!.Value.Site);
             Assert.Equal(EarthObserverCamera.Greenwich.CivilClock, imported.EarthObserver.Value.CivilClock);
-            string json = Encoding.UTF8.GetString(ScenarioFile.Encode(new([imported], false, 0, 0, DeltaTModel.FixedOffset)));
-            Assert.Contains("\"version\": 48", json);
-            Assert.Throws<InvalidDataException>(() => ScenarioFile.Decode(Encoding.UTF8.GetBytes(json.Replace("\"version\": 48", "\"version\": 47"))));
+            var saved = ScenarioFile.Decode(ScenarioFile.Encode(new([imported], false, 0, 0, DeltaTModel.FixedOffset)));
+            Assert.Equal(imported.EarthObserver, Assert.Single(saved.Views).EarthObserver);
         }
         finally { File.Delete(path); }
     }

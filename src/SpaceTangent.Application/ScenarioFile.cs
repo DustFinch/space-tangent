@@ -20,9 +20,10 @@ public sealed record SimulationScenario(IReadOnlyList<ObserverView> Views, bool 
 public static class ScenarioFile
 {
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
-    private const int Version = 52;
-    internal const int MaximumBytes = 32 * 1024;
-    internal const int MaximumHistoryBytes = 256 * 1024;
+    // The signature distinguishes this format from retired development scenes that also used version 1.
+    private const string FormatId = "spacetangent.scenario";
+    private const int CurrentVersion = 1;
+    internal const int MaximumBytes = 256 * 1024;
     internal static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -84,51 +85,8 @@ public static class ScenarioFile
             throw new InvalidDataException("The scenario has an invalid light-time offset.");
         var document = new Document
         {
-            Version = scenario.Views.Any(view => view.Places.HasIdentity) ? 52 :
-                scenario.Views.Any(view => view.EarthObserver?.Body is not null) ? 51 :
-                scenario.Views.Any(view => view.LightTimeOffsetNanoseconds is not null) ? 50 :
-                scenario.Views.Any(view => view.ScriptAimTarget is not null) ? 49 :
-                scenario.Views.Any(view => view.EarthObserver?.CivilClock is not null) ? 48 :
-                scenario.Views.Any(view => view.Sky.Markings.HasFlag(SkyMarkings.SelectedBodyPath)) ? 47 :
-                scenario.Views.Any(view => (view.Sky.Markings & ~SkyLayerSettings.GeometricalMarkings) != 0) ? 46 :
-                scenario.Views.Any(view => (view.Sky.Markings & ~SkyLayerSettings.OriginalMarkings) != 0) ? 45 :
-                scenario.Views.Any(view => view.Sky.Markings != SkyMarkings.None) ? 44 :
-                scenario.Views.Any(view => view.Sky.SmallBodies.HasValue) ? 43 :
-                scenario.Views.Any(view => view.Sky.Starlink.HasValue) ? 42 :
-                scenario.Views.Any(view => view.EarthObserver?.ApparentPlaces == true) ? 41 :
-                scenario.Views.Any(view => view.Sky.ZodiacalLight) ? 40 :
-                scenario.Views.Any(view => view.Sky.PointerCoordinates) ? 39 :
-                scenario.Views.Any(view => view.EarthObserver?.PlanetScale is not null) ? 38 :
-                scenario.Views.Any(view => view.EarthObserver?.MoonScale is not null) ? 37 :
-                scenario.Views.Any(view => view.EarthObserver?.EquatorialMount == true) ? 36 :
-                scenario.NightMode ? 35 :
-                scenario.Views.Any(view => view.Sky.HideTerrain) ? 34 :
-                scenario.Views.Any(view => view.Sky.HideAtmospheres) ? 33 :
-                scenario.Views.Any(view => view.Sky.HideClouds) ? 32 :
-                scenario.Views.Any(view => view.Sky.HasDeepSkyPreferences) ? 31 :
-                scenario.Views.Any(view => view.Sky.CinematicBlackHoles) ? 30 :
-                scenario.Views.Any(view => view.Sky.HasBodyLayerSettings) ? 29 :
-                scenario.Views.Any(view => view.Sky.HideSatellites) ? 28 :
-                scenario.Views.Any(view => view.Sky.MinorBodyLabels) ? 27 :
-                scenario.Views.Any(view => view.Sky.HasMeteorSettings) ? 26 :
-                scenario.Views.Any(view => view.Sky.ConstellationBoundaries) ? 25 :
-                scenario.Views.Any(view => view.Sky.HasAlternateGrids) ? 24 :
-                scenario.Views.Any(view => view.EarthObserver?.HideLandscapeFog == true) ? 23 :
-                scenario.Views.Any(view => view.CameraInertia) ? 22 :
-                scenario.Views.Any(view => view.MouseSensitivity is not null) ? 21 :
-                scenario.Views.Any(view => view.AutoOrbit is not null) ? 20 :
-                scenario.Views.Any(view => view.Navigation?.Placement?.CatalogueFrame is not null) ? 19 :
-                scenario.Views.Any(view => view.Optics?.Finders is not null) ? 18 :
-                scenario.Views.Any(view => view.Navigation?.Placement?.Frame == NavigationFrame.Equatorial) ? 17 :
-                scenario.Views.Any(view => view.Sky.HasSurveySettings) ? 16 :
-                scenario.Views.Any(view => view.Sky.HasCultureSettings) ? 15 :
-                scenario.Views.Any(view => view.Optics is not null) ? 14 :
-                scenario.Views.Any(view => view.EarthObserver?.LandscapeId is not null) ? 13 :
-                scenario.Views.Any(view => view.Sky.Meteors) ? 12 :
-                scenario.Views.Any(view => view.EarthObserver?.Conditions is not null) ? 11 :
-                scenario.Views.Any(view => view.LightTimeDelayed) ? 10 :
-                scenario.Views.Any(view => view.ReferenceMarks != BodyReferenceMarks.None) ? 9 :
-                scenario.Layout is not null || scenario.Views.Any(view => view.Navigation?.Placement?.Reference is not null) ? 8 : 7,
+            Format = FormatId,
+            Version = CurrentVersion,
             Synchronized = scenario.Synchronized,
             NightMode = scenario.NightMode,
             ClockOwner = scenario.ClockOwner,
@@ -161,7 +119,7 @@ public static class ScenarioFile
             }).ToArray()
         };
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(document, Json);
-        if (bytes.Length > (document.Version >= 52 ? MaximumHistoryBytes : MaximumBytes))
+        if (bytes.Length > MaximumBytes)
             throw new InvalidDataException("The scenario is too large.");
         return bytes;
     }
@@ -193,7 +151,7 @@ public static class ScenarioFile
     public static SimulationScenario Load(string path)
     {
         using FileStream stream = File.OpenRead(path);
-        if (stream.Length is <= 0 or > MaximumHistoryBytes)
+        if (stream.Length is <= 0 or > MaximumBytes)
             throw new InvalidDataException("The scenario file has an invalid size.");
         var bytes = new byte[(int)stream.Length];
         stream.ReadExactly(bytes);
@@ -204,26 +162,26 @@ public static class ScenarioFile
 
     internal static SimulationScenario Decode(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length is <= 0 or > MaximumHistoryBytes)
+        if (bytes.Length is <= 0 or > MaximumBytes)
             throw new InvalidDataException("The scenario has an invalid size.");
         // JsonDocument may defer invalid UTF-8 property names until access and throw InvalidOperationException.
         // Treat malformed encoding as input data, before traversing or applying any part of the document.
         try { _ = StrictUtf8.GetCharCount(bytes); }
         catch (DecoderFallbackException error) { throw new InvalidDataException("The scenario is not valid UTF-8.", error); }
         using (var syntax = JsonDocument.Parse(bytes.ToArray(), new JsonDocumentOptions { MaxDepth = Json.MaxDepth }))
+        {
             UniqueFields(syntax.RootElement);
+            if (syntax.RootElement.ValueKind != JsonValueKind.Object ||
+                !syntax.RootElement.TryGetProperty("format", out var format) ||
+                format.ValueKind != JsonValueKind.String || format.GetString() != FormatId)
+                throw new InvalidDataException("Unsupported scenario format.");
+        }
         Document document = JsonSerializer.Deserialize<Document>(bytes, Json)
             ?? throw new InvalidDataException("The scenario is empty.");
-        if (document.Version is < 1 or > Version)
+        if (document.Version != CurrentVersion)
             throw new InvalidDataException($"Unsupported scenario version {document.Version}.");
-        if (document.Version < 52 && bytes.Length > MaximumBytes)
-            throw new InvalidDataException("The scenario has an invalid size.");
-        if (document.NightMode && document.Version < 35)
-            throw new InvalidDataException("Night mode requires scenario version 35.");
-        if (!Enum.IsDefined(document.SplitLayout) || (document.Version < 6 && document.SplitLayout != ViewSplit.SideBySide))
+        if (!Enum.IsDefined(document.SplitLayout))
             throw new InvalidDataException("The scenario has an invalid layout.");
-        if (document.Layout is not null && document.Version < 8)
-            throw new InvalidDataException("A nested layout requires a version 8 scenario.");
         if (document.Views is null || document.Views.Any(view => view is null))
             throw new InvalidDataException("The scenario has missing views.");
         ObserverLayout layout = ObserverLayout.Restore(document.Layout, document.Views.Length, document.SplitLayout);
@@ -232,104 +190,32 @@ public static class ScenarioFile
         for (int i = 0; i < views.Length; i++)
         {
             View data = document.Views[i];
-            if (data.PlaceMemory is not null && document.Version < 52)
-                throw new InvalidDataException("Observing place memory requires scenario version 52.");
             ObserverPlaceMemory memory = data.PlaceMemory?.ToMemory() ?? default;
             if (data.DayTdb is < 0 or > JulianInstant.MaximumDay || data.NanosecondsOfDay is < 0 or >= JulianInstant.NanosecondsPerDay)
                 throw new InvalidDataException("The scenario has an invalid epoch.");
             var epoch = new JulianInstant(data.DayTdb, data.NanosecondsOfDay, TimeScale.Tdb);
             ObjectId? selection = data.Selection is { } id ? new ObjectId(id) : null;
-            if (data.ScriptAimTarget is not null && document.Version < 49)
-                throw new InvalidDataException("A script aim target requires scenario version 49.");
-            if (document.Version == 1 && data.Navigation is not null)
-                throw new InvalidDataException("Camera poses require a version 2 scenario.");
             NavigationCamera? navigation = data.Navigation?.ToPose();
             if (navigation is { } pose && !pose.IsValid())
                 throw new InvalidDataException("The scenario has an invalid camera pose.");
-            if (data.EarthObserver is { } earth &&
-                (document.Version < 3 || !earth.IsValid() || (document.Version < 11 && earth.Conditions is not null) ||
-                    (document.Version < 13 && earth.LandscapeId is not null) || (document.Version < 23 && earth.HideLandscapeFog) ||
-                    (document.Version < 36 && earth.EquatorialMount) ||
-                    (document.Version < 37 && earth.MoonScale is not null) ||
-                    (document.Version < 38 && earth.PlanetScale is not null) ||
-                    (document.Version < 41 && earth.ApparentPlaces) || (document.Version < 48 && earth.CivilClock is not null) ||
-                    (document.Version < 51 && earth.Body is not null)))
+            if (data.EarthObserver is { } earth && !earth.IsValid())
                 throw new InvalidDataException("The scenario has an invalid Earth observer camera.");
-            if (data.Sky is { PointerCoordinates: true } && document.Version < 39)
-                throw new InvalidDataException("Pointer coordinates require scenario version 39.");
-            if (data.Sky is { ZodiacalLight: true } && document.Version < 40)
-                throw new InvalidDataException("Zodiacal light requires scenario version 40.");
-            if (data.Sky is { HideTerrain: true } && document.Version < 34)
-                throw new InvalidDataException("Terrain visibility requires scenario version 34.");
-            if (data.Sky is { HideAtmospheres: true } && document.Version < 33)
-                throw new InvalidDataException("Atmosphere visibility requires scenario version 33.");
-            if (data.Sky is { HideClouds: true } && document.Version < 32)
-                throw new InvalidDataException("Cloud visibility requires scenario version 32.");
-            if (data.Sky is { HasDeepSkyPreferences: true } && document.Version < 31)
-                throw new InvalidDataException("Deep-sky preferences require scenario version 31.");
-            if (data.Sky is { CinematicBlackHoles: true } && document.Version < 30)
-                throw new InvalidDataException("Cinematic black holes require scenario version 30.");
-            if (data.Sky is { HasBodyLayerSettings: true } && document.Version < 29)
-                throw new InvalidDataException("Body layer preferences require scenario version 29.");
-            if (document.Version < 47 && data.Sky is { } pathSky && pathSky.Markings.HasFlag(SkyMarkings.SelectedBodyPath))
-                throw new InvalidDataException("The selected body path requires scenario version 47.");
-            if (document.Version < 46 && data.Sky is { } catalogueSky &&
-                (catalogueSky.Markings & ~SkyLayerSettings.GeometricalMarkings) != 0)
-                throw new InvalidDataException("Catalogue sky markings require scenario version 46.");
-            if (document.Version < 45 && data.Sky is { } markedSky &&
-                (markedSky.Markings & ~SkyLayerSettings.OriginalMarkings) != 0)
-                throw new InvalidDataException("Sky markings of date require scenario version 45.");
-            if (data.Sky is { Markings: not SkyMarkings.None } && document.Version < 44)
-                throw new InvalidDataException("Sky markings require scenario version 44.");
-            if (data.Sky is { SmallBodies: not null } && document.Version < 43)
-                throw new InvalidDataException("The small-body swarm requires scenario version 43.");
-            if (data.Sky is { Starlink: not null } && document.Version < 42)
-                throw new InvalidDataException("The Starlink layer requires scenario version 42.");
-            if (data.Sky is { HideSatellites: true } && document.Version < 28)
-                throw new InvalidDataException("Satellite visibility requires scenario version 28.");
-            if (data.Sky is { MinorBodyLabels: true } && document.Version < 27)
-                throw new InvalidDataException("Minor body labels require scenario version 27.");
-            if (data.Sky is { HasMeteorSettings: true } && document.Version < 26)
-                throw new InvalidDataException("Independent meteor settings require scenario version 26.");
-            if (data.Sky is { Meteors: true } && document.Version < 12)
-                throw new InvalidDataException("This scenario version does not support meteor layers.");
-            if (data.Sky is { } sky && (!sky.IsValid() || sky.HasCultureSettings && document.Version < 15 || sky.HasSurveySettings && document.Version < 16))
-                throw new InvalidDataException("The scene sky culture settings are invalid or unsupported.");
-            if (data.Sky is { ConstellationBoundaries: true } && document.Version < 25)
-                throw new InvalidDataException("Constellation boundaries require scenario version 25.");
-            if (data.Sky is { HasAlternateGrids: true } && document.Version < 24)
-                throw new InvalidDataException("Ecliptic and galactic layers require scenario version 24.");
-            if (data.Sky is not null && document.Version < 4)
-                throw new InvalidDataException("Sky layers require a version 4 scenario.");
-            if (data.Sky is { DeepSky: true } && document.Version < 5)
-                throw new InvalidDataException("The deep-sky layer requires a version 5 scenario.");
-            if ((data.FieldOfViewDegrees is { } field && !ObserverView.ValidFieldOfView(field)) ||
-                (document.Version < 6 && (data.FieldOfViewDegrees.HasValue || navigation?.Placement is not null)))
-                throw new InvalidDataException("The scene field or observer frame is unsupported.");
-            if (document.Version < 19 && navigation?.Placement?.CatalogueFrame is not null)
-                throw new InvalidDataException("Catalogue frames require scenario version 19.");
-            if (document.Version < 17 && navigation?.Placement?.Frame == NavigationFrame.Equatorial)
-                throw new InvalidDataException("Mean-equator observer frames require a version 17 scenario.");
-            if (document.Version < 8 && navigation?.Placement?.Reference is not null)
-                throw new InvalidDataException("Moving observer frames require a version 8 scenario.");
-            if (data.PlaybackRate is { } rate && (document.Version < 7 || !ObserverView.ValidPlaybackRate(rate)))
-                throw new InvalidDataException("The scene playback rate is unsupported.");
-            if ((data.ReferenceMarks & ~BodyReferenceMarks.All) != 0 ||
-                (document.Version < 9 && data.ReferenceMarks != BodyReferenceMarks.None))
-                throw new InvalidDataException("The scene reference marks are unsupported.");
-            if (data.Optics is { } optical && (document.Version < 14 || !optical.IsValid() ||
-                document.Version < 18 && optical.Finders is not null))
+            if (data.Sky is { } sky && !sky.IsValid())
+                throw new InvalidDataException("The scenario has invalid sky layer settings.");
+            if (data.FieldOfViewDegrees is { } field && !ObserverView.ValidFieldOfView(field))
+                throw new InvalidDataException("The scenario has an invalid field of view.");
+            if (data.PlaybackRate is { } rate && !ObserverView.ValidPlaybackRate(rate))
+                throw new InvalidDataException("The scenario has an invalid playback rate.");
+            if ((data.ReferenceMarks & ~BodyReferenceMarks.All) != 0)
+                throw new InvalidDataException("The scenario has unsupported reference marks.");
+            if (data.Optics is { } optical && !optical.IsValid())
                 throw new InvalidDataException("The scenario has an invalid optics profile.");
-            if (document.Version < 10 && data.LightTimeDelayed)
-                throw new InvalidDataException("Light-time correction requires a version 10 scenario.");
-            if (data.LightTimeOffsetNanoseconds is { } offset && (document.Version < 50 || offset < 0 || !data.LightTimeDelayed))
-                throw new InvalidDataException("The scene light-time offset is invalid or unsupported.");
-            if (data.AutoOrbit is { } orbit && (document.Version < 20 || !orbit.IsValid()))
-                throw new InvalidDataException("The scenario has an invalid or unsupported camera orbit period.");
-            if (data.MouseSensitivity is { } sensitivity && (document.Version < 21 || !ObserverView.ValidMouseSensitivity(sensitivity)))
-                throw new InvalidDataException("The scenario has an invalid or unsupported camera sensitivity.");
-            if (data.CameraInertia && document.Version < 22)
-                throw new InvalidDataException("Camera inertia requires scenario version 22.");
+            if (data.LightTimeOffsetNanoseconds is { } offset && (offset < 0 || !data.LightTimeDelayed))
+                throw new InvalidDataException("The scenario has an invalid light-time offset.");
+            if (data.AutoOrbit is { } orbit && !orbit.IsValid())
+                throw new InvalidDataException("The scenario has an invalid camera orbit period.");
+            if (data.MouseSensitivity is { } sensitivity && !ObserverView.ValidMouseSensitivity(sensitivity))
+                throw new InvalidDataException("The scenario has an invalid camera sensitivity.");
             views[i] = new(epoch, data.Camera, selection, data.Playing)
             {
                 Terrain = data.Terrain,
@@ -375,6 +261,7 @@ public static class ScenarioFile
 
     private sealed class Document
     {
+        public required string Format { get; init; }
         public required int Version { get; init; }
         public required bool Synchronized { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

@@ -201,24 +201,34 @@ public partial class WorkspaceInputSmoke : Node
                 "The ΔT control must reflect the restored scenario.");
             GD.Print("UI: saved, changed and reopened the scenario with both cameras and ΔT restored");
 
-            var oldScene = JsonNode.Parse(File.ReadAllText(scenario))!.AsObject();
-            oldScene["version"] = 2;
-            foreach (var view in oldScene["views"]!.AsArray())
+            var currentScene = JsonNode.Parse(File.ReadAllText(scenario))!.AsObject();
+            var retiredScene = currentScene.DeepClone().AsObject();
+            retiredScene["version"] = 52;
+            retiredScene.Remove("format");
+            const string retiredFilename = "retired-format.stscene";
+            File.WriteAllText(Path.Combine(scratch.FullName, retiredFilename), retiredScene.ToJsonString());
+            var beforeRetired = Session.CaptureScenario(0);
+            await UseScenarioDialog("OpenScenario", 0, scratch.FullName, retiredFilename);
+            Require(Find<Label>("WorkspaceStatus").Text.StartsWith("Could not open scenario.", StringComparison.Ordinal),
+                "A retired development scene must be rejected.");
+            RequireScenario(beforeRetired, Session.CaptureScenario(0), "Rejecting a retired scenario");
+
+            foreach (var view in currentScene["views"]!.AsArray())
             {
                 view!.AsObject().Remove("earthObserver");
-                view.AsObject().Remove("placeMemory"); // Version 2 did not persist observing place histories.
+                view.AsObject().Remove("placeMemory");
                 view.AsObject().Remove("sky");
-                view.AsObject().Remove("playbackRate"); // Shared rates are explicit now; v2 did not have this field.
-                view.AsObject().Remove("fieldOfViewDegrees"); // Physical layout changes can store a v6 field.
+                view.AsObject().Remove("playbackRate");
+                view.AsObject().Remove("fieldOfViewDegrees");
             }
-            const string oldFilename = "version-two.stscene";
-            File.WriteAllText(Path.Combine(scratch.FullName, oldFilename), oldScene.ToJsonString());
-            await UseScenarioDialog("OpenScenario", 0, scratch.FullName, oldFilename);
+            const string currentFilename = "current-defaults.stscene";
+            File.WriteAllText(Path.Combine(scratch.FullName, currentFilename), currentScene.ToJsonString());
+            await UseScenarioDialog("OpenScenario", 0, scratch.FullName, currentFilename);
             Require(Find<Label>("WorkspaceStatus").Text == "Scenario opened.",
-                "Opening the version 2 scene failed: " + Find<Label>("WorkspaceStatus").Text);
+                "Opening the current scene with optional fields omitted failed: " + Find<Label>("WorkspaceStatus").Text);
             Require(Session[1].EarthObserver is null && Session[1].Mode == CameraMode.Surface &&
                     Session[0].Navigation == expected.Views[0].Navigation,
-                "A version 2 scenario must restore tracking and keep the original default Earth camera.");
+                "The current format must restore tracking and supply the default Earth camera when the site is omitted.");
             await ExerciseObserverSites(scratch.FullName, science!);
             await ExerciseBrightSky(scratch.FullName);
             string? mission = System.Environment.GetEnvironmentVariable("SPACETANGENT_MISSION_CATALOG");

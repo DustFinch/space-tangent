@@ -34,9 +34,6 @@ public sealed class SurfaceObserverTests
                 { EarthObserver = EarthObserverCamera.Moscow };
             var scenario = new SimulationScenario([left, right], false, 0, 0, DeltaTModel.MorrisonStephenson2004);
             byte[] bytes = ScenarioFile.Encode(scenario);
-            string text = Encoding.UTF8.GetString(bytes);
-            Assert.Contains("\"version\": 51", text);
-            Assert.Throws<InvalidDataException>(() => ScenarioFile.Decode(Encoding.UTF8.GetBytes(text.Replace("\"version\": 51", "\"version\": 50"))));
             var session = new SimulationSession(world, epoch, DeltaTModel.FixedOffset);
             session.RestoreScenario(ScenarioFile.Decode(bytes));
             Assert.True(session.TryReplaceWorld(World()));

@@ -54,15 +54,13 @@ public sealed class ScenarioCoverageTests
     }
 
     [Fact]
-    public void AllPublishedVersionsAcceptMinimalScenesAndNestedLayoutsRoundTrip()
+    public void MinimalScenesAndNestedLayoutsRoundTrip()
     {
         var minimal = new SimulationScenario([Base], false, 0, 0, DeltaTModel.FixedOffset);
         var json = JsonNode.Parse(ScenarioFile.Encode(minimal))!.AsObject();
-        for (int version = 1; version <= 51; version++)
-        {
-            json["version"] = version;
-            Assert.Equal(Base, ScenarioFile.Decode(Encoding.UTF8.GetBytes(json.ToJsonString())).Views[0]);
-        }
+        Assert.Equal("spacetangent.scenario", (string)json["format"]!);
+        Assert.Equal(1, (int)json["version"]!);
+        Assert.Equal(Base, ScenarioFile.Decode(Encoding.UTF8.GetBytes(json.ToJsonString())).Views[0]);
         var session = SharedClockTests.Create();
         session.Split();
         session.SplitView(1, ViewSplit.Stacked);
@@ -97,8 +95,8 @@ public sealed class ScenarioCoverageTests
         Assert.Equal(before.Views.ToArray(), session.CaptureScenario(1).Views.ToArray());
         byte[] valid = ScenarioFile.Encode(before);
         foreach (string invalid in new[] {
-            Encoding.UTF8.GetString(valid).Replace("\"version\": 52", "\"version\": 999"),
-            Encoding.UTF8.GetString(valid).Replace("\"version\": 52", "\"version\": 52, \"version\": 52"),
+            Encoding.UTF8.GetString(valid).Replace("\"version\": 1", "\"version\": 999"),
+            Encoding.UTF8.GetString(valid).Replace("\"version\": 1", "\"version\": 1, \"version\": 1"),
             Encoding.UTF8.GetString(valid).Replace("\"camera\": \"solar\"", "\"camera\": \"unknown\""),
             "{}" })
         {

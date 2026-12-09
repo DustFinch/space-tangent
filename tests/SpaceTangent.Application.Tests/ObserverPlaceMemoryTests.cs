@@ -102,20 +102,18 @@ public sealed class ObserverPlaceMemoryTests
     }
 
     [Fact]
-    public void Scenario52RoundTripsInactivePlacesAndStableKeysWithoutChangingOldVersionGates()
+    public void ScenarioRoundTripsInactivePlacesAndStableKeys()
     {
         var session = SharedClockTests.Create();
         session.SetEarthObserver(0, Earth);
         session.SetEarthObserver(0, Moon);
         byte[] bytes = ScenarioFile.Encode(session.CaptureScenario(0));
         var json = JsonNode.Parse(bytes)!;
-        Assert.Equal(52, (int)json["version"]!);
+        Assert.Equal(1, (int)json["version"]!);
         var restored = Assert.Single(ScenarioFile.Decode(bytes).Views);
         Assert.Equal(session[0], restored);
         Assert.Equal(session[0].Places.ViewKey, restored.Places.ViewKey);
         Assert.Equal(Earth, restored.CameraForBody(SolarSystemSample.EarthId));
-        json["version"] = 51;
-        Assert.Throws<InvalidDataException>(() => ScenarioFile.Decode(Encoding.UTF8.GetBytes(json.ToJsonString())));
         var duplicate = session.CaptureScenario(0) with { Views = [session[0], session[0]] };
         Assert.Throws<InvalidDataException>(() => ScenarioFile.Encode(duplicate));
         Assert.Throws<InvalidDataException>(() => session.RestoreScenario(duplicate));
@@ -275,16 +273,16 @@ public sealed class ObserverPlaceMemoryTests
     }
 
     [Fact]
-    public void OnlyTheHistoryFormatAllowsFilesAboveTheOldSizeLimit()
+    public void OneSizeLimitAppliesToScenesWithAndWithoutPlaceHistory()
     {
         var session = SharedClockTests.Create();
         byte[] saved = ScenarioFile.Encode(session.CaptureScenario(0));
         byte[] padded = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(saved).PadRight(40000));
         Assert.Single(ScenarioFile.Decode(padded).Views);
-        var old = session.CaptureScenario(0) with { Views = [session[0] with { Places = default }] };
-        byte[] oldPadded = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(ScenarioFile.Encode(old)).PadRight(40000));
-        Assert.Throws<InvalidDataException>(() => ScenarioFile.Decode(oldPadded));
-        Assert.Throws<InvalidDataException>(() => ScenarioFile.Decode(new byte[ScenarioFile.MaximumHistoryBytes + 1]));
+        var withoutHistory = session.CaptureScenario(0) with { Views = [session[0] with { Places = default }] };
+        byte[] plainPadded = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(ScenarioFile.Encode(withoutHistory)).PadRight(40000));
+        Assert.Single(ScenarioFile.Decode(plainPadded).Views);
+        Assert.Throws<InvalidDataException>(() => ScenarioFile.Decode(new byte[ScenarioFile.MaximumBytes + 1]));
         var node = JsonNode.Parse(saved)!;
         node["views"]!.AsArray().Add(node["views"]![0]!.DeepClone());
         Assert.Throws<InvalidDataException>(() => ScenarioFile.Decode(Encoding.UTF8.GetBytes(node.ToJsonString())));

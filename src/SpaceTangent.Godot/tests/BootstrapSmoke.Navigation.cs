@@ -346,14 +346,13 @@ public partial class BootstrapSmoke
                 {"version":1,"synchronized":true,"clockOwner":0,"activeView":0,"deltaT":"morrisonStephenson2004",
                  "views":[{"dayTdb":2451545,"nanosecondsOfDay":0,"camera":"lunar","selection":null,"playing":false}]}
                 """);
-            Require(scene.LoadScenario(oldPath) && session.ViewCount == 1 &&
-                    session[0].Mode == CameraMode.Lunar && session[0].Navigation is null && scene.Renderer(0).MoonVisible,
-                "A version 1 scenario must still open with its original preset camera.");
             Require(scene.LoadScenario(path), "The saved camera scenario must still reopen.");
+            var reopened = session.CaptureScenario(0);
+            Require(!scene.LoadScenario(oldPath) && session.CaptureScenario(0).Views.SequenceEqual(reopened.Views),
+                "A scenario from an earlier development version must be rejected without changing the views.");
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_ACCEPTANCE_SCENES") is { Length: > 0 } scenes)
             {
                 File.Copy(path, Path.Combine(scenes, "two-cameras.stscene"), overwrite: true);
-                File.Copy(oldPath, Path.Combine(scenes, "version-one.stscene"), overwrite: true);
                 scene.ShowFullMoon(1);
                 scene.Seek(0, session[0].Epoch);
                 Require(scene.SaveScenario(Path.Combine(scenes, "jason-full-moon.stscene")), "The showcase scenario must save.");

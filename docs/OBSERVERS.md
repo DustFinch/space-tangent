@@ -20,7 +20,7 @@ Open **Search** or press **Enter**. Right-click a result and choose **Go to** to
 
 Selecting an object leaves the epoch unchanged. If an Earth satellite has no state at that epoch, starting a flight or tracking may move the clock to the satellite's catalogue epoch. An independent second view keeps its own epoch and camera.
 
-Saving a scenario writes both camera poses and tracking settings. Open the scenario again after restarting to restore those views. Version 1 scenarios open with their original preset cameras.
+Saving a scenario writes both camera poses and tracking settings. Open the scenario again after restarting to restore those views. Native scenario JSON uses `"format": "spacetangent.scenario"` and `"version": 1`. The format retains all current observer settings. Experimental files without this signature and other versions are rejected and leave the current views unchanged.
 
 ## Observing from Earth
 
@@ -28,11 +28,11 @@ Open **Location** to choose Greenwich/UTC or Tromsø, or enter latitude, east lo
 
 **Ephemerides** shows the selected object's geometric altitude and azimuth at the active view's site and epoch. It also estimates civil twilight from the Sun's centre crossing −6° and the conventional level-horizon sunrise and sunset altitude of −0.833°. The date follows local mean solar time. Event times are shown in UTC when covered by the leap-second table and in modeled UT1 at earlier dates. The model uses a spherical Earth and a mean equator. Terrain and local atmospheric refraction can affect observed rise and set times.
 
-Version 3 scenarios store each view's Earth observer camera and horizon overlays. Older scenarios without a saved site use the neutral Greenwich/UTC default. Explicit coordinates in saved scenarios are preserved.
+Scenarios store each view's Earth observer camera and horizon overlays. A view without a saved site uses the neutral Greenwich/UTC default. Explicit coordinates in saved scenarios are preserved.
 
 Each view remembers its last observing place on each body. Choosing Moon and then Earth returns to that view's previous Earth coordinates and direction. Splitting a view copies its places into an independent history; closing another view does not move that history to a different observer. Up to 16 bodies are remembered per view, retaining Earth when older entries are evicted.
 
-Places are saved automatically after a short pause and on exit, separately from **Save current views for startup**. A saved startup workspace restores its layout, epochs and cameras; automatic preferences update only the places belonging to its matching view identities. A fresh workspace resumes the last remaining primary place. Opening a scenario explicitly uses that scenario's places. Version 52 scenarios preserve view identities and inactive body history; older scenarios remain readable. An unavailable saved body falls back to the remembered Earth place while keeping its inactive entry. Corrupt preferences or a failed save leave the running views intact and show a status message.
+Places are saved automatically after a short pause and on exit, separately from **Save current views for startup**. A saved startup workspace restores its layout, epochs and cameras; automatic preferences update only the places belonging to its matching view identities. A fresh workspace resumes the last remaining primary place. Opening a scenario explicitly uses that scenario's places. Scenarios preserve view identities and inactive body history. An unavailable saved body falls back to the remembered Earth place while keeping its inactive entry. Corrupt preferences or a failed save leave the running views intact and show a status message.
 
 The surface camera and twilight also use the long-range ephemeris. Enter a historical Julian date in the TDB field to use the surface model with the active ΔT preference. The display labels that time as UT1 and scenarios retain the exact TDB epoch. Modern UTC and published leap seconds use the original conversion.
 
@@ -56,7 +56,7 @@ To measure distance, select the first object and press **Ctrl+M**, then select t
 
 Use J to start reverse playback, K and L to change the active clock's rate by a factor of ten, and Space to pause or resume. Changing the rate with K or L preserves pause. The existing UTC fields accept a published leap second, for example `2016-12-31 23:59:60`.
 
-With a body selected, press ? for its light travel time or − to move the clock back by that amount. Press − again to undo the original displacement exactly, even after changing the selection, splitting views, saving or reloading add-ons. The view caption shows the applied clock offset. This is a reversible clock shift, not continuous retarded-time rendering. Synchronized views share it; independent clocks shift only in their own view. Saved offsets use scenario version 50. Older scenes without a stored offset retain the measured-forward fallback when the shift is turned off.
+With a body selected, press ? for its light travel time or − to move the clock back by that amount. Press − again to undo the original displacement exactly, even after changing the selection, splitting views, saving or reloading add-ons. The view caption shows the applied clock offset. This is a reversible clock shift, not continuous retarded-time rendering. Synchronized views share it; independent clocks shift only in their own view. Scenarios save the offset. A scene without a stored offset uses the measured-forward fallback when the shift is turned off.
 
 Selecting or navigating to an orbit outside its coverage can move the clock to the object's available epoch. The status reports the object, new epoch and whether shared clocks moved. Object details also identify approximate barycentre positions and missing centre kernels or coverage.
 
@@ -82,7 +82,7 @@ The CSV records TDB Julian dates and geometric Sun and target altitude and azimu
 
 An archived site with a Bortle class applies its ground sky profile when opened. In an Earth surface view, **Ctrl+G** enables the profile or cycles through the nine classes. **Ctrl+Alt+G** switches the profile on or off. The Ephemerides page shows pressure and apparent altitude alongside the geometric values. Night tables and event calculations keep their geometric definitions.
 
-Version 11 scenarios store the optional `conditions` object inside each `earthObserver`. It accepts `bortle`, `temperatureCelsius`, `pressureHectopascals`, `extinction`, `refraction` and `scintillation`. Leave pressure empty to estimate it from altitude. Extinction is in visual magnitudes per zenith airmass. The profile refracts star and Moon directions, dims and scintillates stars, and adds modeled night sky glow. The Sun and clouds retain the geometric lighting calculation.
+Scenarios store the optional `conditions` object inside each `earthObserver`. It accepts `bortle`, `temperatureCelsius`, `pressureHectopascals`, `extinction`, `refraction` and `scintillation`. Leave pressure empty to estimate it from altitude. Extinction is in visual magnitudes per zenith airmass. The profile refracts star and Moon directions, dims and scintillates stars, and adds modeled night sky glow. The Sun and clouds retain the geometric lighting calculation.
 
 The sky quality and limiting magnitude table follows the archived sky profiles based on [John Bortle's scale](https://www.skyandtelescope.org/wp-content/uploads/BortleDarkSkyScale.pdf). Relative optical airmass uses [Kasten and Young's approximation](https://opg.optica.org/ao/abstract.cfm?URI=ao-28-22-4735).
 
@@ -90,19 +90,19 @@ The sky quality and limiting magnitude table follows the archived sky profiles b
 
 Press **Ctrl+H** in an Earth surface view to toggle shower radiants and animated trails. The renderer applies the current site's sky limit to the trail rate and fades the layer in daylight. **Ctrl+Shift+H** finds the next major annual peak from the active epoch. **Ctrl+Alt+H** seeks to that peak in the view that requested it. Variable outburst maxima are displayed as active radiants in season without counting them as recurring peak forecasts.
 
-Version 12 scenarios preserve the meteor layer per view. Shower and sporadic trails are a simulation of expected activity. The dates are geometric solar-longitude crossings from the installed ephemeris.
+Scenarios preserve the meteor layer per view. Shower and sporadic trails are a simulation of expected activity. The dates are geometric solar-longitude crossings from the installed ephemeris.
 
 ## Local panoramas
 
 Put landscape folders under `data/landscapes` or set `SPACETANGENT_LANDSCAPES` to their common parent. Each folder contains `landscape.ini` and its PNG or horizon files. The Earth observer reads spherical, old-style panel, fisheye and polygonal panoramas with their local lights and fog. Keep each panorama's original credits and license with its files.
 
-Press **Ctrl+P** to cycle the available Earth panoramas and **Ctrl+Alt+P** to clear the active view. Panorama changes leave the observer's coordinates and epoch in place. Version 13 scenarios save the chosen local folder ID. A missing panorama falls back to the geometric ground.
+Press **Ctrl+P** to cycle the available Earth panoramas and **Ctrl+Alt+P** to clear the active view. Panorama changes leave the observer's coordinates and epoch in place. Scenarios save the chosen local folder ID. A missing panorama falls back to the geometric ground.
 
 ## Virtual optics
 
 In a perspective flight or Earth surface view, use **Ctrl+0** to look through the current eyepiece or return to the normal view. **Ctrl+Shift+0** cycles telescopes, **Ctrl+Alt+0** cycles eyepieces, **Shift+0** cycles Barlow factors and **Alt+0** flips the image. The view reports its magnification and true field. The Earth observer can hold the selected target, and the lens applies diffraction and ground seeing.
 
-An archived `optics-v1.json` is loaded from the local user profile or the path set in `SPACETANGENT_OPTICS_FILE`. It uses a `Telescopes` array with `Name`, `ApertureMillimeters` and `FocalMillimeters`, and an `Eyepieces` array with `Name`, `FocalMillimeters` and `ApparentFieldDegrees`. Version 14 scenarios preserve each view's profile and whether the eyepiece is active. Closing the eyepiece returns to the observer's original field and camera.
+An archived `optics-v1.json` is loaded from the local user profile or the path set in `SPACETANGENT_OPTICS_FILE`. It uses a `Telescopes` array with `Name`, `ApertureMillimeters` and `FocalMillimeters`, and an `Eyepieces` array with `Name`, `FocalMillimeters` and `ApparentFieldDegrees`. Scenarios preserve each view's profile and whether the eyepiece is active. Closing the eyepiece returns to the observer's original field and camera.
 
 ## Screenshots, video and observer replay
 
@@ -126,7 +126,7 @@ The startup option `--startup-legacy-settings <path>` can also read archived sav
 
 Choose **Location → Observer body**, then enter geodetic latitude, east longitude, height and viewing direction. Bodies with a radius of at least 150 km and an available position and orientation can host a surface observer. The menu includes built-in planets/moons and suitable installed catalogue bodies; unavailable frames are reported instead of replaced by an Earth frame. Gas-planet positions refer to their reference ellipsoid, not a solid landing surface.
 
-The camera remains attached to that body while its clock advances. The view retains its surface mode, field of view, site, horizon grid and cardinal points; the other observer remains independent when time is unlinked. Scenario version 51 saves the body ID and can be used in scene links, bookmarks and frame recordings. Older Earth-only scenes retain their previous interpretation. Archived observing profiles now restore supported non-Earth sites into this structured camera.
+The camera remains attached to that body while its clock advances. The view retains its surface mode, field of view, site, horizon grid and cardinal points; the other observer remains independent when time is unlinked. Scenarios save the body ID, which also works in scene links, bookmarks and frame recordings. Archived observing profiles now restore supported non-Earth sites into this structured camera.
 
 Mapped natural bodies use a ray-intersected reference ellipsoid near the ground, with installed surface maps and solar illumination. This removes orbit-mesh faceting and near-plane clipping at metre-scale heights; it is not a terrain elevation model. Existing dedicated lunar/Martian relief modes remain available. Procedural worlds retain their terrain rendering. Horizontal coordinates are geometric; Earth atmospheric conditions, saved Earth places, civil twilight and local Earth eclipse/pass/flare searches do not apply to other bodies. Observing charts use UTC dates (modeled UT1 before UTC coverage) and a zero geometric horizon for these sites; a 24-hour chart is not a claim about the body's solar-day length.
 
@@ -168,6 +168,6 @@ Turning or repointing the camera does not invalidate the calculated site geometr
 
 Use `--startup-telrad` for the 0.5°, 2°, and 4° rings, and `--startup-camera 1` through `4` for APS-C, full frame, ASI533, and ASI2600. Use sensor index `0` to clear the camera frame. These options apply to the active view. The sensor footprint uses the selected telescope focal length and Barlow. An active eyepiece hides its own finder overlays. The observatory uses the physical lunar diameter when either a finder or eyepiece is active.
 
-Scenario version 18 stores each view's settings. Importing an archived observer profile also restores its Telrad, camera frame and eyepiece-circle settings.
+Scenarios store each view's settings. Importing an archived observer profile also restores its Telrad, camera frame and eyepiece-circle settings.
 
 The Location panel shows the Earth map when the surface view is available. Use the wheel to zoom and drag to pan. Click a catalogue marker or a point on the map to move the active observer. Enter a name and choose **Save site** to add it to the saved list. Saving again under the same name updates its coordinates and keeps the stored time zone.

@@ -117,11 +117,6 @@ public sealed class LegacyObserverProfileTests
             var scenario = new SimulationScenario([active, view], false, 0, 0, profile.DeltaT);
             ScenarioFile.Save(path, scenario);
             Assert.Equal(scenario.Views, ScenarioFile.Load(path).Views);
-            var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-            Assert.Equal(20, json["version"]!.GetValue<int>());
-            json["version"] = 19;
-            File.WriteAllText(path, json.ToJsonString());
-            Assert.Throws<InvalidDataException>(() => ScenarioFile.Load(path));
         }
         finally { File.Delete(path); }
     }
@@ -141,11 +136,6 @@ public sealed class LegacyObserverProfileTests
             var scene = new SimulationScenario([profile.Observer, view], false, 0, 0, profile.DeltaT);
             ScenarioFile.Save(path, scene);
             Assert.Equal(scene.Views, ScenarioFile.Load(path).Views);
-            var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-            Assert.Equal(21, json["version"]!.GetValue<int>());
-            json["version"] = 20;
-            File.WriteAllText(path, json.ToJsonString());
-            Assert.Throws<InvalidDataException>(() => ScenarioFile.Load(path));
 
             File.WriteAllText(path, """{"DeltaT":"MorrisonStephenson2004","MouseSensitivity":6}""");
             Assert.Equal(2.5, LegacyObserverProfiles.Read(path, profile.Observer, profile.DeltaT).Observer.MouseSensitivity);
@@ -169,11 +159,6 @@ public sealed class LegacyObserverProfileTests
             var scene = new SimulationScenario([profile.Observer, view], false, 0, 0, profile.DeltaT);
             ScenarioFile.Save(path, scene);
             Assert.Equal(scene.Views, ScenarioFile.Load(path).Views);
-            var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-            Assert.Equal(22, json["version"]!.GetValue<int>());
-            json["version"] = 21;
-            File.WriteAllText(path, json.ToJsonString());
-            Assert.Throws<InvalidDataException>(() => ScenarioFile.Load(path));
         }
         finally { File.Delete(path); }
     }
@@ -194,11 +179,6 @@ public sealed class LegacyObserverProfileTests
             var scene = new SimulationScenario([archived.Observer, defaultView], false, 0, 0, archived.DeltaT);
             ScenarioFile.Save(path, scene);
             Assert.Equal(scene.Views, ScenarioFile.Load(path).Views);
-            var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-            Assert.Equal(23, json["version"]!.GetValue<int>());
-            json["version"] = 22;
-            File.WriteAllText(path, json.ToJsonString());
-            Assert.Throws<InvalidDataException>(() => ScenarioFile.Load(path));
 
             File.WriteAllText(path, """{"Site":{}}""");
             Assert.True(LegacyObserverProfiles.Read(path, archived.Observer, archived.DeltaT).Observer.EarthObserver?.HideLandscapeFog);
@@ -223,11 +203,6 @@ public sealed class LegacyObserverProfileTests
             var scenario = new SimulationScenario([view, archived.Observer], false, 0, 0, archived.DeltaT);
             ScenarioFile.Save(path, scenario);
             Assert.Equal(scenario.Views, ScenarioFile.Load(path).Views);
-            var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-            Assert.Equal(28, json["version"]!.GetValue<int>());
-            json["version"] = 27;
-            File.WriteAllText(path, json.ToJsonString());
-            Assert.Throws<InvalidDataException>(() => ScenarioFile.Load(path));
 
             File.WriteAllText(path, """{"DeltaT":"MorrisonStephenson2004","Satellites":true}""");
             Assert.False(LegacyObserverProfiles.Read(path, archived.Observer, archived.DeltaT).Observer.Sky.HideSatellites);
@@ -252,11 +227,6 @@ public sealed class LegacyObserverProfileTests
             var scenario = new SimulationScenario([profile.Observer, view], false, 0, 0, profile.DeltaT);
             ScenarioFile.Save(path, scenario);
             Assert.Equal(scenario.Views, ScenarioFile.Load(path).Views);
-            var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-            Assert.Equal(29, json["version"]!.GetValue<int>());
-            json["version"] = 28;
-            File.WriteAllText(path, json.ToJsonString());
-            Assert.Throws<InvalidDataException>(() => ScenarioFile.Load(path));
         }
         finally { File.Delete(path); }
     }
@@ -278,11 +248,6 @@ public sealed class LegacyObserverProfileTests
             var scenario = new SimulationScenario([profile.Observer, view], false, 0, 0, profile.DeltaT);
             ScenarioFile.Save(path, scenario);
             Assert.Equal(scenario.Views, ScenarioFile.Load(path).Views);
-            var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-            Assert.Equal(31, json["version"]!.GetValue<int>());
-            json["version"] = 30;
-            File.WriteAllText(path, json.ToJsonString());
-            Assert.Throws<InvalidDataException>(() => ScenarioFile.Load(path));
         }
         finally { File.Delete(path); }
     }

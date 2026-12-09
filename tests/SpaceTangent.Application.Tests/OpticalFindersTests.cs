@@ -11,7 +11,6 @@ public sealed class OpticalFindersTests
     [Fact]
     public void PreservesIndependentFinderGeometryAndReadsArchivedSensorIndices()
     {
-        // Isolate the finder version gate from the later civil-clock field.
         var observer = new ObserverView(new(2451545, 0, TimeScale.Tdb), CameraMode.Surface, null, false)
             { EarthObserver = EarthObserverCamera.Greenwich with { CivilClock = null } };
         string path = Path.GetTempFileName();
@@ -31,11 +30,6 @@ public sealed class OpticalFindersTests
             var scene = new SimulationScenario([imported, observer], false, 0, 0, DeltaTModel.MorrisonStephenson2004);
             ScenarioFile.Save(path, scene);
             Assert.Equal(scene.Views, ScenarioFile.Load(path).Views);
-            var json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-            Assert.Equal(18, json["version"]!.GetValue<int>());
-            json["version"] = 17;
-            File.WriteAllText(path, json.ToJsonString());
-            Assert.Throws<InvalidDataException>(() => ScenarioFile.Load(path));
         }
         finally
         {

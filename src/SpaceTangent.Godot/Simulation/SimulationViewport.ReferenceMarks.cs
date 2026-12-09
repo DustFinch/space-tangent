@@ -6,7 +6,6 @@ namespace SpaceTangent.Godot.Simulation;
 internal partial class SimulationViewport
 {
     private ReferenceMarkRendering? _referenceMarkRendering;
-    internal bool ReferenceMarksVisible => _renderResourcesClosed ? false : (_referenceMarkRendering?.Visible == true);
     internal void DrawReferenceMarks(ObserverView view, BodyReferenceGeometry? sample)
     {
         if (_renderResourcesClosed) return;

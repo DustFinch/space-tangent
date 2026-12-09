@@ -8,7 +8,6 @@ namespace SpaceTangent.Godot.Simulation;
 internal partial class SimulationViewport
 {
     private readonly List<ArchivedComet> _archivedComets = [];
-    internal int ArchivedCometCount => _renderResourcesClosed ? 0 : (_archivedComets.Count(comet => comet.Visible));
 
     private void DrawArchivedComets(IReadOnlyList<RecordedCometTail> tails, double scale)
     {

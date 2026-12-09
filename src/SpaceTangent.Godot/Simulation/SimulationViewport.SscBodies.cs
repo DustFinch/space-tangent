@@ -52,7 +52,6 @@ internal partial class SimulationViewport
     internal MissionSensorRenderResult? MissionSensorResult(ObjectId id) => _missionSensorRendering?.Result(id);
 
     private readonly Dictionary<ObjectId, MissionObservationRendering> _missionObservations = new();
-    internal int ObservationFootprintCount(ObjectId id) => _renderResourcesClosed ? 0 : (_missionObservations.GetValueOrDefault(id)?.Count ?? 0);
 
     private IReadOnlyList<PreparedImportedBody>? _importedAssets;
     private readonly Dictionary<ShaderMaterial, ShaderMaterial> _missionTileMaterials = new();
@@ -354,7 +353,6 @@ internal partial class SimulationViewport
     private IReadOnlyDictionary<ObjectId, double> _satelliteMagnitudes = new Dictionary<ObjectId, double>();
     private readonly Dictionary<ObjectId, MeshInstance3D> _localSatelliteMarkers = new();
     private SphereMesh? _localSatelliteSphere;
-    internal bool LocalSatelliteVisible(ObjectId id) => _renderResourcesClosed ? false : (_localSatelliteMarkers.GetValueOrDefault(id)?.Visible == true);
 
     private void HideLocalSatelliteMarkers()
     {

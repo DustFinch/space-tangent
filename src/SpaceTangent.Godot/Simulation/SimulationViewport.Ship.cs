@@ -15,8 +15,6 @@ internal partial class SimulationViewport
     private ImmediateMesh? _shipTrailMesh;
 
     internal static bool ShipModelAvailable => ResourceLoader.Exists(ShipModel);
-    internal bool ShipHullVisible => _renderResourcesClosed ? false : (_shipModel?.Visible == true);
-    internal bool ShipTrailVisible => _renderResourcesClosed ? false : (_shipTrail?.Visible == true);
 
     internal void DrawShip(ShipView? ship, NavigationCamera? camera)
     {

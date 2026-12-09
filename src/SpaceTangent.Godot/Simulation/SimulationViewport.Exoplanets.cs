@@ -19,9 +19,6 @@ internal partial class SimulationViewport
         if (_renderResourcesClosed) return;
         _exoplanetTextures = textures;
     }
-    internal bool ExoplanetVisible(ObjectId id) => _renderResourcesClosed ? false : (_visibleExoplanets.ContainsKey(id));
-    internal bool ExoplanetTextured(ObjectId id) => _renderResourcesClosed ? false : (_visibleExoplanets.GetValueOrDefault(id)?.MaterialOverride is ShaderMaterial material &&
-        material.GetShaderParameter("has_globe_map").AsBool());
 
     private void DrawExoplanets(SimulationWorld world, NavigationCamera pose, WorldSnapshot snapshot,
         Vector3d eyeOffset, double units, bool labels, Func<Vector3d, (Vector3 Position, double Scale)> project)

@@ -85,8 +85,6 @@ internal partial class SimulationViewport
 
     internal BrightSkyOverlay? SpaceCultureOverlay => _spaceSky is { Visible: true } ? _spaceSky : null;
 
-    internal bool TransientStarVisible(ObjectId id) => _renderResourcesClosed ? false : (_spaceSky?.TransientVisible(id) == true);
-
     internal ObjectId? PickObject(Vector2 position) =>
         !_renderResourcesClosed && InsideEyepiece(position) ? PickNavigationBody(position) ?? _surface?.PickStar(position) ?? _spaceSky?.Pick(position) : null;
 }

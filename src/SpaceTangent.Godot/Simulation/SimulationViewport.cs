@@ -37,9 +37,6 @@ internal partial class SimulationViewport : Node3D
     internal MeshInstance3D? ScienceBodyNode(ObjectId id) => _satellites.TryGetValue(id, out var entry) ? entry.Node : null;
 
     internal ISolarSystemEphemeris? PlanetEphemeris { get; set; }
-    internal Vector3 EarthPosition => _renderResourcesClosed ? default : _earth.Position;
-    internal Vector3 MoonPosition => _renderResourcesClosed ? default : _moon.Position;
-    internal bool MoonVisible => _renderResourcesClosed ? false : (_moon.Visible);
     internal string? ProbeStatus => _missionRendering?.ProbeStatus;
     internal BodyTerrainProjection? Terrain => _terrain;
     internal BodyTerrainProjection? MarsTerrain => _marsTerrain;
@@ -151,7 +148,6 @@ internal partial class SimulationViewport : Node3D
     internal MeshInstance3D SatelliteMesh(ObjectId id) => _satellites[id].Node;
 
     internal MeshInstance3D MissionMesh => _missionRendering.MissionMesh;
-    internal bool MissionUsesSun => _renderResourcesClosed ? false : (_sun.Visible);
     internal bool MissionUsesSaturn => _renderResourcesClosed ? false : (_missionRendering.MissionUsesSaturn);
     internal MeshInstance3D MissionFrusta => _missionRendering.MissionFrusta;
     internal MeshInstance3D MissionProjectedFrusta => _missionRendering.MissionProjectedFrusta;

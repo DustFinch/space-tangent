@@ -29,9 +29,7 @@ internal partial class SimulationViewport
         _archivedEarthMaps = textures;
     }
 
-    internal bool EarthOrbitAtmosphereActive => _renderResourcesClosed ? false : (_earthOrbit?.Active == true);
     internal MeshInstance3D EarthOrbitGlobe => _navigationEarth;
-    internal bool NavigationCameraCurrent => _renderResourcesClosed ? false : (_navigationCamera.Current);
     internal Camera3D NavigationCameraNode => _navigationCamera;
 
     private void InitializeNavigation()

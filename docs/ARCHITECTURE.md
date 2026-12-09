@@ -42,7 +42,7 @@ Scenario restoration validates the complete input before changing live state. Sa
 
 Reload preserves the last successful world on rejected input and keeps the observers' epochs, cameras, selection and delta-T whenever the replacement supports them. Requested source preferences are saved for the successfully applied world. A failed synchronous preference commit restores the previous world, observer records and unfinished flights before the adapter switches its live generation. The previous distant-star index is retired after all live views have switched. SharedResourceRetirement holds it until captured reloads and observer calculations finish; weak retirement records do not retain disposed catalogues. Content hashes and recorded failed lookups determine cache validity. See [add-on cache contracts](ADDON_CACHE.md).
 
-Once a replacement world and its source preferences commit, the in-memory source list advances at the same boundary. A later view-binding failure retains the previous generation until binding can finish or the scene closes; the next reload repairs that binding before accepting another generation, so repeated failures cannot build a chain of retained generations. Closing a scene rejects late UI work; the underlying cancellation owners keep their explicit ObjectDisposedException contract after disposal.
+Once a replacement world and its source preferences commit, the in-memory source list advances at the same boundary. A later view-binding failure retains the previous generation until binding can finish or the scene closes; the next reload repairs that binding before accepting another generation, so repeated failures cannot build a chain of retained generations. `AddonPublication<T>` in the application layer owns this lifecycle (current generation, the one retiring generation, pending binding, single retirement on close) and is covered by unit tests; the scene supplies only the binding action and the release of engine resources. Closing a scene rejects late UI work; the underlying cancellation owners keep their explicit ObjectDisposedException contract after disposal.
 
 ## Frame evaluation
 
@@ -79,6 +79,7 @@ This maps production ownership, not a list of renamed files. Existing entry poin
 | SimulationSession.cs | Observer-compatible world replacement and rollback | WorldReplacementPlan and the session commit boundary |
 | Godot AddonLoader | Worker-side I/O, dependency capture and decoded assets | Application AddonPreparation with explicit inputs |
 | SolarSystemScene | Latest-request cancellation | AddonLoadCoordinator; native lifetime stays in adapter |
+| SolarSystemScene | Published add-on generation, retained generation after a binding failure | AddonPublication; engine resource release stays in adapter |
 | SolarSystemScene | View controls, layout and callback remapping | ObserverViewHost |
 | SolarSystemScene | Gesture state and navigation input | ObserverNavigationInput |
 | SolarSystemScene | Time/calendar and layer widgets | ObserverTimePanel and ObserverLayersPanel |

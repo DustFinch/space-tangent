@@ -21,7 +21,10 @@ public partial class SolarSystemScene : Control
     private List<ViewControls> _views => _viewHost.Views;
     private ObserverNavigationInput? _navigationInput;
     private ObserverNavigationInput Navigation => _navigationInput ??= new(this, _viewHost);
-    private AddonGeneration? _addOns;
+    private readonly AddonPublication<AddonGeneration> _addonPublication;
+    private AddonGeneration? _addOns => _addonPublication.Current;
+
+    public SolarSystemScene() => _addonPublication = new(RetireAddons);
     private LocalAddonSettings _localAddons = LocalAddonSettings.Empty;
     private LocalAddonSettingsFile _localAddonFile = null!;
     private LocalAddonsPanel _localAddonPanel = null!;
@@ -155,7 +158,7 @@ public partial class SolarSystemScene : Control
                 AddonLoader.Load(ephemeris, null, _localAddons, _localAddonFile, _brightSky?.Catalogue, token));
             if (!CanPublish(generation, token))
                 return;
-            _addOns = AddonDiagnostics.Read(AddonStage.RenderResources, null, () => AddonLoader.Publish(decoded, null));
+            _addonPublication.Start(AddonDiagnostics.Read(AddonStage.RenderResources, null, () => AddonLoader.Publish(decoded, null)));
             _galacticSky.SetDust(decoded.GalacticDust.Value);
             world = decoded.World;
             _status.Text = "";
@@ -692,10 +695,8 @@ public partial class SolarSystemScene : Control
         FlushObserverPlaces();
         _galacticSky.Dispose();
         _brightSky?.Surveys.Dispose();
-        _addonResources.Retire(_addOns?.Decoded.DistantStars.Value);
         foreach (var view in _views) view.Renderer.CloseOwnedResources();
-        _addOns?.Dispose();
-        RetirePreviousAddons();
+        _addonPublication.Close();
         _eventSearch.Dispose();
         _almanacSearch.Dispose();
         _chartSearch.Dispose();
@@ -1229,7 +1230,7 @@ public partial class SolarSystemScene : Control
         {
             // Repair before accepting another generation: at most one previous
             // generation can remain borrowed by partially switched views.
-            if (_addonBindingPending) BindPublishedAddons();
+            _addonPublication.Repair(BindPublishedAddons);
             _status.Text = "Reloading add-ons…";
             _localAddonPanel.SetBusy(true);
             LocalAddonSettings settings = requested ?? _localAddons;
@@ -1247,10 +1248,8 @@ public partial class SolarSystemScene : Control
                     throw new InvalidOperationException("The new world does not cover the current epochs.");
                 _localAddons = settings;
                 surfaceFallbacks = Session.SurfaceObserverFallbacks.ToArray();
-                _addOns = next;
-                _retiringAddons = previous;
-                _addonBindingPending = true;
-                BindPublishedAddons();
+                _addonPublication.Accept(next);
+                _addonPublication.Bind(BindPublishedAddons);
             }
             else if (requested is not null)
                 _localAddonFile.Save(requested);
@@ -1290,8 +1289,7 @@ public partial class SolarSystemScene : Control
         }
     }
 
-    private bool _sceneClosed, _addonBindingPending;
-    private AddonGeneration? _retiringAddons;
+    private bool _sceneClosed;
     private bool CanStartSceneWork => !_sceneClosed && GodotObject.IsInstanceValid(this) && IsInsideTree() && Session is not null;
 
     private void BindPublishedAddons()
@@ -1307,19 +1305,17 @@ public partial class SolarSystemScene : Control
         }
         OnAddonBinding(_views.Count);
         Refresh();
-        _addonBindingPending = false;
-        RetirePreviousAddons();
     }
 
     // Test configurations implement this checkpoint; release exports erase it.
     partial void OnAddonBinding(int view);
 
-    private void RetirePreviousAddons()
+    // Called once per generation that stops being published; keeps a star index the successor still uses.
+    private void RetireAddons(AddonGeneration retired, AddonGeneration? successor)
     {
-        var previous = _retiringAddons;
-        _retiringAddons = null;
-        DisposeSupersededStars(previous?.Decoded);
-        previous?.Dispose();
+        if (retired.Decoded.DistantStars.Value is { } index && !ReferenceEquals(index, successor?.Decoded.DistantStars.Value))
+            _addonResources.Retire(index);
+        retired.Dispose();
     }
 
     private void DisposeSupersededStars(AddonPreparation.DecodedAddOns? decoded)

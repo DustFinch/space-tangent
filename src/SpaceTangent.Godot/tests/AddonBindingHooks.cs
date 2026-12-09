@@ -7,7 +7,7 @@ public partial class SolarSystemScene
 {
     internal Action<int>? AddonBindingCheckpoint { get; set; }
     internal AddonGeneration? PublishedAddons => _addOns;
-    internal AddonGeneration? RetiringAddons => _retiringAddons;
+    internal AddonGeneration? RetiringAddons => _addonPublication.Retiring;
     internal LocalAddonSettings AppliedAddonSettings => _localAddons;
     internal Task CheckLateObserverCallbacks() => Task.WhenAll(FindNearbyEvents(), FindNextObserverEvent(),
         CalculateObserverCharts(), FindObserverNight(), CalculateTonight());

@@ -1610,7 +1610,7 @@ public partial class SolarSystemScene : Control
             controls.Renderer.IncrementalPaths = _addOns?.Decoded.AllowAddonLua != true && !PathsRequireImmediate;
             controls.Renderer.ShowSurfaceSiteLabels = view.Sky.SurfacePlaces;
             controls.Renderer.SetLandscape(ViewLandscape(view), view.EarthObserver?.HideLandscapeFog != true);
-            controls.Renderer.ArchivedGeometry = index == 0 ? (_replay as LegacyCameraSequence)?.CurrentGeometry : null;
+            controls.Renderer.ArchivedGeometry = index == 0 ? _replay?.ArchivedGeometry : null;
             bool available = controls.Renderer.Draw(view, snapshot, session.DeltaT);
             // Scale only the 3D buffer. Logical coordinates, 2D overlays and the physical ray integrator stay intact.
             var viewport = (SubViewport)controls.Renderer.GetViewport();

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Globalization;
 using Godot;
 using SpaceTangent.Application;
 
@@ -10,12 +9,9 @@ public partial class SolarSystemScene
     private WindowRecording? _movie;
     private int _moviePreviousFps;
     private int? _movieFrameLimit;
-    private string? _screenshotPath, _replayFinalScreenshot;
+    private string? _screenshotPath;
     private readonly Queue<string> _scriptScreenshots = new();
-    private bool _replayEndReached;
-    private IObserverReplay? _replay;
-    private FileStream? _replayFile;
-    private double _replayRemainder;
+    private ObserverReplayPlayback? _replay;
     private bool _captureConnected;
     private bool _finishingMovie;
     private bool _captureFailed;
@@ -74,32 +70,15 @@ public partial class SolarSystemScene
             _status.Text = "A rendered viewport is needed for a screenshot.";
             return;
         }
-        if (name.Length > 120 || name is "." or ".." || name.EndsWith('.') || name.EndsWith(' ') ||
-            name.Any(character => char.IsControl(character) || "<>:\"/\\|?*".Contains(character)) ||
-            ReservedWindowsName(name))
-            throw new InvalidDataException("A script screenshot needs a plain filename in the captures folder.");
+        CaptureNames.RequireScriptName(name);
         if (_scriptScreenshots.Count >= 32)
             throw new OperationUnavailableException("Too many script screenshots are queued.");
         string output = name.Length == 0 ? CaptureStem() + ".png" :
-            Path.Combine(CaptureDirectory(), name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? name : name + ".png");
+            Path.Combine(CaptureDirectory(), CaptureNames.WithPngExtension(name));
         // A script never replaces an existing capture: the name gets the first free numeric suffix instead.
-        string directory = Path.GetDirectoryName(output)!, stem = Path.GetFileNameWithoutExtension(output);
-        for (int suffix = 2; File.Exists(output) || _scriptScreenshots.Contains(output, StringComparer.OrdinalIgnoreCase); suffix++)
-        {
-            if (suffix > 9999)
-                throw new IOException("No free screenshot name remains for this script capture.");
-            output = Path.Combine(directory, FormattableString.Invariant($"{stem}-{suffix}.png"));
-        }
-        _scriptScreenshots.Enqueue(output);
+        _scriptScreenshots.Enqueue(CaptureNames.FirstFree(output,
+            path => File.Exists(path) || _scriptScreenshots.Contains(path, StringComparer.OrdinalIgnoreCase)));
         if (Session is not null) Refresh();
-    }
-
-    private static bool ReservedWindowsName(string name)
-    {
-        string device = name.Split('.')[0].TrimEnd().ToUpperInvariant();
-        return device is "CON" or "PRN" or "AUX" or "NUL" ||
-            device.Length == 4 && (device.StartsWith("COM", StringComparison.Ordinal) || device.StartsWith("LPT", StringComparison.Ordinal)) &&
-            device[3] is >= '1' and <= '9';
     }
 
     private void ToggleRecording()
@@ -229,18 +208,7 @@ public partial class SolarSystemScene
         CloseReplay();
         try
         {
-            _replayFile = File.OpenRead(path);
-            if (Path.GetExtension(path).Equals(".celframe", StringComparison.OrdinalIgnoreCase))
-            {
-                _replay = new LegacyCameraSequence(_replayFile, Session!.World, Session.DeltaT);
-                _replayFile.Dispose();
-                _replayFile = null;
-            }
-            else
-                _replay = new ObserverFrameSequence.Reader(_replayFile);
-            _replayRemainder = 0;
-            if (_replay.ReadNext() is not { } first)
-                throw new InvalidDataException("The replay is empty.");
+            _replay = ObserverReplayPlayback.Open(path, Session!.World, Session.DeltaT, out var first);
             ApplyScenario(first);
             _status.Text = $"Replaying {_replay.FrameCount} observer frames.";
             return true;
@@ -257,30 +225,28 @@ public partial class SolarSystemScene
     {
         if (_replay is not { } replay)
             return false;
-        if (_replayEndReached)
+        if (replay.FinalFrameHeld)
         {
             if (_screenshotPath is null)
                 CompleteReplay(replay.FrameCount);
             return true;
         }
-        _replayRemainder += delta;
-        double period = 1.0 / replay.FramesPerSecond;
-        if (_replayRemainder < period)
-            return true;
-        _replayRemainder %= period;
         try
         {
-            if (replay.ReadNext() is { } frame)
-                ApplyScenario(frame);
-            else if (_replayFinalScreenshot is { } output)
+            switch (replay.Advance(delta, out var frame))
             {
-                // Keep the final archive geometry alive until FramePostDraw has saved it.
-                _replayEndReached = true;
-                if (!QueueScreenshot(output))
-                    throw new InvalidDataException(_status.Text);
+                case ReplayStep.Frame:
+                    ApplyScenario(frame!);
+                    break;
+                case ReplayStep.CaptureFinalFrame:
+                    // Keep the final archive geometry alive until FramePostDraw has saved it.
+                    if (!QueueScreenshot(replay.FinalCapture))
+                        throw new InvalidDataException(_status.Text);
+                    break;
+                case ReplayStep.Complete:
+                    CompleteReplay(replay.FrameCount);
+                    break;
             }
-            else
-                CompleteReplay(replay.FrameCount);
         }
         catch (Exception error) when (IsLoadError(error))
         {
@@ -305,11 +271,7 @@ public partial class SolarSystemScene
     private void CloseReplay()
     {
         _replay?.Dispose();
-        _replayFile?.Dispose();
         _replay = null;
-        _replayFile = null;
-        _replayFinalScreenshot = null;
-        _replayEndReached = false;
     }
 
     private static string CaptureDirectory()
@@ -322,8 +284,6 @@ public partial class SolarSystemScene
 
     private static string CaptureStem()
     {
-        string directory = CaptureDirectory();
-        string date = DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff", CultureInfo.InvariantCulture);
-        return Path.Combine(directory, $"spacetangent-{date}-{Guid.NewGuid():N}");
+        return Path.Combine(CaptureDirectory(), CaptureNames.Stem(DateTime.UtcNow, Guid.NewGuid()));
     }
 }

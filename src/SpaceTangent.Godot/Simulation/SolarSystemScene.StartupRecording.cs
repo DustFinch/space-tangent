@@ -57,7 +57,7 @@ public partial class SolarSystemScene
                 {
                     if (!_captureConnected)
                         throw new InvalidDataException("A rendered viewport is needed for a screenshot.");
-                    _replayFinalScreenshot = Path.GetFullPath(screenshot);
+                    _replay!.FinalCapture = Path.GetFullPath(screenshot);
                     while (Replaying)
                         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 }

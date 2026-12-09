@@ -58,7 +58,7 @@ Failures are classified once, in `ExpectedFailures.IsExpected`. Input data, file
 
 Rendering consumes a world snapshot evaluated at the observer's epoch and delta-T model. Reuse is valid only for the same relevant world and time dependencies. Stateful imported Lua models retain their evaluation order; background observation calculations use the world's graph that excludes scripted models and their unsafe dependencies.
 
-Mission trails and selected-body paths retain their published data while preparing replacements. Changing their world, target, centre, style or time dependencies invalidates the appropriate work. At capture boundaries, screenshots, recording and replay require the complete current paths. Incremental budgets and synchronous freshness fallbacks are described in [runtime profiling](PERFORMANCE.md).
+Mission trails and selected-body paths retain their published data while preparing replacements. Changing their world, target, centre, style or time dependencies invalidates the appropriate work. At capture boundaries, screenshots, recording and replay require the complete current paths. `ObserverReplayPlayback` owns an opened recording: it yields at most one recorded frame per rendered frame at the recording's own rate and, when a final screenshot is requested, holds the last frame until the scene has saved it. `CaptureNames` validates script screenshot names and picks the first free numeric suffix, so a script never replaces an existing capture. Incremental budgets and synchronous freshness fallbacks are described in [runtime profiling](PERFORMANCE.md).
 
 ## Verification boundaries
 
@@ -86,6 +86,7 @@ This maps production ownership, not a list of renamed files. Existing entry poin
 | SolarSystemScene | Gesture state and navigation input | ObserverNavigationInput |
 | SolarSystemScene | Time/calendar and layer widgets | ObserverTimePanel and ObserverLayersPanel |
 | SolarSystemScene | Foreground scripting and media | ObserverScriptPlayer with narrow operation ports |
+| SolarSystemScene | Replay pacing, final-frame hold and recording file ownership; script screenshot names | ObserverReplayPlayback and CaptureNames; frame capture and movie encoding stay in adapter |
 | SolarSystemScene | Place autosave, bookmarks and workspace streams | ObserverPlaceAutosave, ObserverBookmarkStore, ObserverWorkspaceReader |
 | SolarSystemScene | Deferred catalogue retirement | SharedResourceRetirement and captured calculation scopes |
 | Implicit resource wrappers | Shared GPU candidate publication and release | GpuAssetPublication per-asset groups and PublishedRenderAssets |

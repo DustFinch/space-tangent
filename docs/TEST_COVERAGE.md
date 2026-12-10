@@ -35,6 +35,16 @@ This one-entry example describes the schema; it is not enough for the four-modul
 
 An incomplete prefix is retained for diagnosis, with failed status and source-stability information. It is not a successful matrix. Collect in a fresh directory after correcting a failure; never relabel a stale or failed report as fresh acceptance.
 
+## Verify final replay screenshot paths
+
+After building and importing the Godot Debug project, run the native-argument regression on an inactive Windows desktop. Supply a pinned data profile and a valid short recording in the current scene format:
+
+```powershell
+python scripts/testing/replay_capture_probe.py --engine C:/Tools/Godot/Godot_console.exe --project src/SpaceTangent.Godot --profile C:/TestData/replay-profile.json --recording C:/TestData/startup.stframes --output C:/TestResults/replay-capture
+```
+
+The probe checks a genuine empty final-screenshot argument, requiring exit 1 and the expected input diagnostic without engine errors. It then requires a successful replay and a written PNG with a valid path. Each case has a bounded native-process lifetime and isolated preferences; the Windows console wrapper is resolved to its native engine sibling so timeouts own the actual application. `status.json` records exits, markers and input/capture hashes. The general coverage runner continues to reject empty `UserArguments`; this regression exercises the application through its own native CLI boundary.
+
 ## Restore the upstream survey sample
 
 The original DSS metadata/tile test can run with a small pinned capture of the same upstream survey. `fetch_survey_sample.py` downloads the properties file, order-3 overview and order-5 Orion tile from the NASA IRSA mirror listed in the [CDS registry](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fcolor&get=record). It checks exact sizes and SHA-256 values before writing each resource, keeps the survey's original metadata and records provenance separately. A changed upstream resource fails; it is not silently accepted by recapturing a data profile.

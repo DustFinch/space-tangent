@@ -9,6 +9,17 @@ public static class CaptureNames
     public const int MaximumScriptNameLength = 120;
     private const int MaximumSuffix = 9999;
 
+    /// <summary>Resolves a user-supplied capture path and reports malformed paths as input data.</summary>
+    public static string ResolvePath(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        try { return Path.GetFullPath(path); }
+        catch (ArgumentException error)
+        {
+            throw new InvalidDataException("A capture path must be a valid filesystem path.", error);
+        }
+    }
+
     /// <summary>A fresh name without extension: UTC time to the millisecond plus a random id.</summary>
     public static string Stem(DateTime utc, Guid id) =>
         $"spacetangent-{utc.ToString("yyyyMMdd-HHmmssfff", CultureInfo.InvariantCulture)}-{id:N}";

@@ -7,6 +7,33 @@ public sealed class CaptureNamesTests
 {
     [Theory]
     [InlineData("")]
+    [InlineData("bad\0capture.png")]
+    public void MalformedCapturePathsAreExpectedInputFailures(string path)
+    {
+        var error = Assert.Throws<InvalidDataException>(() => CaptureNames.ResolvePath(path));
+        Assert.IsAssignableFrom<ArgumentException>(error.InnerException);
+        Assert.True(ExpectedFailures.IsExpected(error));
+    }
+
+    [Fact]
+    public void ANullCapturePathRemainsACallerDefect()
+    {
+        var error = Assert.Throws<ArgumentNullException>(() => CaptureNames.ResolvePath(null!));
+        Assert.False(ExpectedFailures.IsExpected(error));
+    }
+
+    [Theory]
+    [InlineData("moon.png")]
+    [InlineData("Луна.png")]
+    public void RelativeCapturePathsResolveWithoutChangingTheFilename(string filename)
+    {
+        string expected = Path.Combine(Environment.CurrentDirectory, "captures", filename);
+        Assert.Equal(expected, CaptureNames.ResolvePath(Path.Combine("captures", filename)));
+        Assert.Equal(expected, CaptureNames.ResolvePath(expected));
+    }
+
+    [Theory]
+    [InlineData("")]
     [InlineData("moon")]
     [InlineData("moon.png")]
     [InlineData("Луна 2026-12-09")]

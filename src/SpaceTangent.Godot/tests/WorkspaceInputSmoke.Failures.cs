@@ -40,7 +40,27 @@ public partial class WorkspaceInputSmoke
             "Invalid Lua must not leave a running foreground script.");
         Require(!_scene.StartReplay(invalid) && !_scene.Replaying, "Invalid replay must close its partially opened file.");
         Require(await _scene.StopRecording() is null, "Stopping an inactive recording is a no-op.");
-        Require(!_scene.QueueScreenshot("bad\0capture.png"), "An invalid screenshot path must be refused before capture.");
+        foreach (string path in new[] { "", "bad\0capture.png" })
+            Require(!_scene.QueueScreenshot(path) && status.Text.StartsWith("Could not prepare screenshot.", StringComparison.Ordinal),
+                "A malformed screenshot path must report its refusal before capture.");
+        const string captureVariable = "SPACETANGENT_CAPTURE_OUTPUT";
+        string? previousCaptureDirectory = System.Environment.GetEnvironmentVariable(captureVariable);
+        try
+        {
+            string blockedCaptureDirectory = Path.Combine(directory, "blocked-capture-directory");
+            File.WriteAllText(blockedCaptureDirectory, "This file cannot be used as a directory.");
+            System.Environment.SetEnvironmentVariable(captureVariable, blockedCaptureDirectory);
+            Require(!_scene.QueueScreenshot() && status.Text.StartsWith("Could not prepare screenshot.", StringComparison.Ordinal),
+                "An unusable configured capture directory must report its refusal.");
+        }
+        finally { System.Environment.SetEnvironmentVariable(captureVariable, previousCaptureDirectory); }
+        string recoveredCapture = Path.Combine(directory, "capture-recovery.png");
+        Require(_scene.QueueScreenshot(recoveredCapture), "A valid screenshot must queue after malformed paths.");
+        Require(!_scene.QueueScreenshot("bad\0replacement.png"), "An invalid replacement must preserve the queued capture.");
+        await Until(() => File.Exists(recoveredCapture), "Saving a screenshot after malformed paths");
+        using (var image = Image.LoadFromFile(recoveredCapture))
+            Require(image is not null && image.GetWidth() > 0 && image.GetHeight() > 0,
+                "Recovery must save a decodable rendered PNG.");
         RequireScenario(before, Session.CaptureScenario(0), "Failed input and filesystem operations");
         await ExerciseFileDialogActions(directory);
         await ExerciseTourAndPluginRecovery(directory);

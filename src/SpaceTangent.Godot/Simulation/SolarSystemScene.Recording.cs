@@ -52,7 +52,7 @@ public partial class SolarSystemScene
         }
         try
         {
-            _screenshotPath = output is null ? CaptureStem() + ".png" : Path.GetFullPath(output);
+            _screenshotPath = output is null ? CaptureStem() + ".png" : CaptureNames.ResolvePath(output);
             if (Session is not null) Refresh();
             return true;
         }
@@ -278,7 +278,7 @@ public partial class SolarSystemScene
     {
         string? configured = System.Environment.GetEnvironmentVariable("SPACETANGENT_CAPTURE_OUTPUT");
         string directory = string.IsNullOrWhiteSpace(configured)
-            ? ProjectSettings.GlobalizePath("user://captures") : Path.GetFullPath(configured);
+            ? ProjectSettings.GlobalizePath("user://captures") : CaptureNames.ResolvePath(configured);
         return Directory.CreateDirectory(directory).FullName;
     }
 

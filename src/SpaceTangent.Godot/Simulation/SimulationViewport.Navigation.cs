@@ -135,6 +135,7 @@ internal partial class SimulationViewport
             sky.SmallBodies ?? MinorBodyDisplay.Photometric, ProjectWithScale);
         DrawStellarObjects(pose, snapshot, sky, placement.OffsetKilometers, units, ProjectWithScale);
         DrawExtrasolarOrbits(pose, snapshot, units, ProjectWithScale);
+        DrawJourneyOverview(ProjectWithScale);
         DrawMissionTrail(snapshot, selection ?? pose.Target, ProjectWithScale);
         DrawCompactObjects(snapshot, sky, units, ProjectWithScale);
         DrawImportedBodies(snapshot, pose, placement.OffsetKilometers, units, sky, selection, ProjectWithScale);
@@ -295,6 +296,7 @@ internal partial class SimulationViewport
 
     private void HideNavigation()
     {
+        _journeyPathNode?.Hide();
         HideArchivedBodies();
         _navigationLight.Hide();
         _navigationSun.Hide();

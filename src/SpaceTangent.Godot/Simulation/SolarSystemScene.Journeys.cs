@@ -13,63 +13,94 @@ namespace SpaceTangent.Godot.Simulation;
 
 public partial class SolarSystemScene
 {
-    private sealed record JourneyContext(SimulationWorld World, int View, int Generation, DeltaTModel DeltaT,
+    private sealed record JourneyContext(SimulationWorld World, int View, int Generation, DeltaTModel DeltaT, int Kind,
         DateOnly Date, EarthSite Site, string SiteName);
     private readonly ObserverCalculationSlot _journeySearch = new();
     private JourneyContext? _journeyContext;
     private HalleyExperience? _halleyJourney;
+    private NewHorizonsExperience? _missionJourney;
+    private SimulationViewport? _journeyRenderer;
     private JourneyPlayback? _journeyPlayback;
     private JulianInstant _journeyExpectedEpoch;
+    private CameraMode _journeyExpectedMode;
+    private NavigationCamera? _journeyExpectedNavigation;
+    private ObjectId? _journeyExpectedSelection;
+    private string _journeyDistance = "";
     private LineEdit _journeyDate = null!;
-    private OptionButton _journeySite = null!;
-    private Label _journeySummary = null!, _journeyCaption = null!;
+    private OptionButton _journeySite = null!, _journeyChoice = null!;
+    private Label _journeySummary = null!, _journeyCaption = null!, _journeyDescription = null!, _journeyNotes = null!;
     private VBoxContainer _journeyChapters = null!;
     private HSlider _journeyProgress = null!;
-    private Button _journeyPlay = null!, _journeyPause = null!, _journeySpace = null!;
+    private Button _journeyPlay = null!, _journeyPause = null!, _journeySpace = null!, _journeyStart = null!;
 
     private void BuildJourneyControls()
     {
         var page = _workspace.AddPage("Journeys", WorkspaceText.Choose("Journeys", "Путешествия"), "Bookmarks");
-        page.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Halley from Earth", "Комета Галлея с Земли")));
-        page.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose(
-            "Watch the 1986 apparition from a southern observing site. The original comet catalogue is required. A two-minute presentation follows a visible night interval.",
-            "Наблюдайте возвращение 1986 года с южной площадки. Нужен оригинальный каталог кометы. Двухминутный просмотр охватывает видимый ночной интервал.")));
+        _journeyChoice = new() { Name = "JourneyChoice" };
+        _journeyChoice.AddItem(WorkspaceText.Choose("Halley from Earth · 2 min", "Галлея с Земли · 2 мин"));
+        _journeyChoice.AddItem(WorkspaceText.Choose("New Horizons · 15 min", "New Horizons · 15 мин"));
+        page.AddChild(_journeyChoice);
+        _journeyDescription = SimulatorTheme.Detail(""); page.AddChild(_journeyDescription);
         _journeyDate = new() { Name = "JourneyDate", Text = "1986-04-08", PlaceholderText = "YYYY-MM-DD" };
         _journeyDate.TextChanged += _ => InvalidateJourney(); page.AddChild(_journeyDate);
         _journeySite = new() { Name = "JourneySite" };
         _journeySite.AddItem("Siding Spring"); _journeySite.AddItem("La Silla");
         _journeySite.AddItem(WorkspaceText.Choose("This view's Earth site", "Земная площадка этого вида"));
         _journeySite.ItemSelected += _ => InvalidateJourney(); page.AddChild(_journeySite);
-        AddButton(page, WorkspaceText.Choose("Start Halley journey", "Начать наблюдение кометы"), () => _ = StartHalleyJourney()).Name = "StartHalleyJourney";
+        _journeyStart = AddButton(page, "", () => _ = StartJourney()); _journeyStart.Name = "StartJourney";
         _journeySummary = SimulatorTheme.Detail(WorkspaceText.Choose("Choose a date and site, then start.", "Выберите дату и площадку и начните просмотр."));
         _journeySummary.Name = "JourneySummary"; page.AddChild(_journeySummary);
         var transport = new HBoxContainer(); page.AddChild(transport);
         _journeyPlay = AddButton(transport, WorkspaceText.Choose("Play", "Смотреть"), PlayJourney); _journeyPlay.Name = "PlayJourney";
         _journeyPause = AddButton(transport, WorkspaceText.Choose("Pause", "Пауза"), PauseJourney); _journeyPause.Name = "PauseJourney";
         AddButton(transport, WorkspaceText.Choose("Restart", "Сначала"), () => { if (ValidJourney()) { _journeyPlayback!.Seek(0); PlayJourney(); } }).Name = "RestartJourney";
-        AddButton(transport, WorkspaceText.Choose("Stop", "Стоп"), PauseJourney).Name = "StopJourney";
+        AddButton(transport, WorkspaceText.Choose("Stop", "Стоп"), InvalidateJourney).Name = "StopJourney";
         _journeyProgress = new() { Name = "JourneyProgress", MinValue = 0, MaxValue = HalleyExperience.DurationSeconds, Step = .01 };
         _journeyProgress.ValueChanged += seconds => { if (ValidJourney()) { _journeyPlayback!.Seek(seconds); ApplyJourneyPosition(); Refresh(); } };
         page.AddChild(_journeyProgress);
         _journeyCaption = SimulatorTheme.Detail(""); _journeyCaption.Name = "JourneyCaption"; page.AddChild(_journeyCaption);
         _journeyChapters = new() { Name = "JourneyChapters" }; page.AddChild(_journeyChapters);
-        _journeySpace = AddButton(page, WorkspaceText.Choose("Compare in space · this view", "Сравнить из космоса · этот вид"), CompareHalleyInSpace);
+        _journeySpace = AddButton(page, "", CompareJourneyInSpace);
         _journeySpace.Name = "JourneySpace";
-        page.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose(
-            "Positions follow the imported orbit. Tail shape and brightness are illustrative. Clouds are hidden for a clear view. Escape stops playback. Independent views are preserved; the toolbar controls clock synchronization.",
-            "Положение — по импортированной орбите. Форма и яркость хвоста иллюстративные. Облака скрыты для ясного вида. Escape останавливает просмотр. Независимые виды сохраняются; синхронизация часов — вверху.")));
+        _journeyNotes = SimulatorTheme.Detail(""); page.AddChild(_journeyNotes);
+        _journeyChoice.ItemSelected += _ => ChooseJourney();
+        ChooseJourney();
         UpdateJourneyControls();
+    }
+
+    private void ChooseJourney()
+    {
+        InvalidateJourney();
+        bool mission = _journeyChoice.Selected == 1;
+        _journeyDate.Visible = _journeySite.Visible = !mission;
+        _journeyStart.Text = mission ? WorkspaceText.Choose("Start New Horizons", "Начать полёт New Horizons")
+            : WorkspaceText.Choose("Start Halley journey", "Начать наблюдение кометы");
+        _journeySpace.Text = mission ? WorkspaceText.Choose("Solar System overview · this view", "Общий вид системы · этот вид")
+            : WorkspaceText.Choose("Compare in space · this view", "Сравнить из космоса · этот вид");
+        _journeyDescription.Text = mission ? WorkspaceText.Choose(
+            "Ride beside New Horizons from Earth to Jupiter and Pluto. Fifteen minutes, with slow encounter chapters. Install the reconstructed SPICE catalogue and planet centre data first.",
+            "Пролетите рядом с New Horizons от Земли к Юпитеру и Плутону. Пятнадцать минут с замедлением у планет. Нужны реконструированный каталог SPICE и данные центров планет.") : WorkspaceText.Choose(
+            "Watch the 1986 apparition from a southern site. An original comet catalogue is required. Two minutes cover a calculated visible night interval.",
+            "Наблюдайте возвращение 1986 года с южной площадки. Нужен оригинальный каталог кометы. Две минуты охватывают рассчитанный ночной интервал.");
+        _journeyNotes.Text = mission ? WorkspaceText.Choose(
+            "The installed trajectory supplies positions. Camera pointing is illustrative, not reconstructed spacecraft attitude. Escape stops. Independent cameras and Delta-T are retained; clock synchronization follows the toolbar.",
+            "Положения — из установленной траектории. Направление камеры иллюстративное, а не восстановленная ориентация аппарата. Escape останавливает просмотр. Независимые камеры и ΔT сохраняются; синхронизация часов — вверху.") : WorkspaceText.Choose(
+            "Positions follow the imported orbit. Tail shape and brightness are illustrative. Clouds are hidden. Escape stops. Independent views are preserved; the toolbar controls clock synchronization.",
+            "Положение — по импортированной орбите. Форма и яркость хвоста иллюстративные. Облака скрыты. Escape останавливает просмотр. Независимые виды сохраняются; синхронизация часов — вверху.");
     }
 
     private JourneyContext? CurrentJourneyContext()
     {
-        if (Session is not { } session || !DateOnly.TryParseExact(_journeyDate.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (Session is not { } session) return null;
+        if (_journeyChoice.Selected == 1)
+            return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, 1, new(2006, 1, 20), default, "New Horizons");
+        if (!DateOnly.TryParseExact(_journeyDate.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var date)) return null;
         var observer = session[_active].ObserverCamera;
         if (_journeySite.Selected == 2 && !observer.IsEarth) return null;
         var site = _journeySite.Selected switch { 0 => HalleyExperience.SidingSpring, 1 => HalleyExperience.LaSilla, _ => observer.Site };
         string name = _journeySite.Selected switch { 0 => "Siding Spring", 1 => "La Silla", _ => observer.CivilClock?.Name ?? "Observer" };
-        return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, date, site, name);
+        return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, 0, date, site, name);
     }
 
     private bool ValidJourney() => CanStartSceneWork && _journeyContext is not null &&
@@ -79,30 +110,39 @@ public partial class SolarSystemScene
 
     private void InvalidateJourney()
     {
+        _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer = null;
         _journeySearch.Cancel(); _journeyPlayback?.Pause();
-        _journeyPlayback = null; _halleyJourney = null; _journeyContext = null;
+        _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _journeyContext = null; _journeyDistance = "";
         foreach (Node child in _journeyChapters.GetChildren()) { _journeyChapters.RemoveChild(child); child.QueueFree(); }
         _journeySummary.Text = WorkspaceText.Choose("Start again for the selected date and site.", "Начните заново для выбранной даты и площадки.");
         UpdateJourneyControls();
     }
 
-    private async Task StartHalleyJourney()
+    private async Task StartJourney()
     {
         if (!CanStartSceneWork) return;
         InvalidateJourney();
-        if (_surfaceTextures is null) { _journeySummary.Text = "Install the surface sky textures to watch from Earth."; return; }
+        if (_journeyChoice.Selected == 0 && _surfaceTextures is null) { _journeySummary.Text = "Install the surface sky textures to watch from Earth."; return; }
         if (CurrentJourneyContext() is not { } context) { _journeySummary.Text = "Enter YYYY-MM-DD and choose an Earth site."; return; }
         using var cancellation = _journeySearch.Begin();
         using var resourceUse = _addonResources.Borrow(context.World.DistantStars);
-        _journeySummary.Text = WorkspaceText.Choose("Finding a dark-sky interval…", "Выбирается ночной интервал…");
+        _journeySummary.Text = WorkspaceText.Choose("Preparing journey…", "Готовится путешествие…");
         try
         {
-            var story = await Task.Run(() => HalleyExperience.Find(context.World, context.Date, context.Site, context.DeltaT, cancellation.Token), cancellation.Token);
+            HalleyExperience? halley = null; NewHorizonsExperience? mission = null;
+            if (context.Kind == 0)
+                halley = await Task.Run(() => HalleyExperience.Find(context.World, context.Date, context.Site, context.DeltaT, cancellation.Token), cancellation.Token);
+            else
+                mission = await Task.Run(() => NewHorizonsExperience.Create(context.World, cancellation.Token), cancellation.Token);
             if (cancellation.IsCancellationRequested || !CanStartSceneWork || context != CurrentJourneyContext()) return;
-            _journeyContext = context; _halleyJourney = story; _journeyPlayback = new(story.Timeline);
-            _journeySummary.Text = WorkspaceText.Choose("Halley · ", "Галлея · ") + context.SiteName + "\n" +
-                FormattableString.Invariant($"{context.Date:yyyy-MM-dd} · UTC · {story.PeakAltitudeDegrees:F1}°");
-            foreach (var chapter in story.Timeline.Chapters)
+            var timeline = halley?.Timeline ?? mission!.Timeline;
+            _journeyContext = context; _halleyJourney = halley; _missionJourney = mission; _journeyPlayback = new(timeline);
+            _journeyRenderer = _views[_active].Renderer;
+            _journeyProgress.MaxValue = timeline.DurationSeconds;
+            _journeySummary.Text = halley is not null ? WorkspaceText.Choose("Halley · ", "Галлея · ") + context.SiteName + "\n" +
+                FormattableString.Invariant($"{context.Date:yyyy-MM-dd} · UTC · {halley.PeakAltitudeDegrees:F1}°") :
+                WorkspaceText.Choose("New Horizons · 2006–2015\nImported trajectory · 15 minutes", "New Horizons · 2006–2015\nИмпортированная траектория · 15 минут");
+            foreach (var chapter in timeline.Chapters)
             {
                 var button = AddButton(_journeyChapters, JourneyTitle(chapter), () =>
                 { if (ValidJourney()) { _journeyPlayback!.Seek(chapter.Seconds); ApplyJourneyPosition(); Refresh(); } });
@@ -118,16 +158,44 @@ public partial class SolarSystemScene
         }
     }
 
-    private void ApplyJourneyPosition()
+    private bool ApplyJourneyPosition()
     {
-        var session = Session!; var epoch = _journeyPlayback!.Position.Epoch!.Value;
-        session.SetPlaying(_active, false); session.Seek(_active, epoch);
-        session.SetEarthObserver(_active, _halleyJourney!.CameraAt(session.World, epoch, _journeyContext!.SiteName));
-        session.SetMode(_active, CameraMode.Surface); session.SetFieldOfView(_active, 25);
-        session.SelectObject(_active, _halleyJourney.Comet);
-        session.SetSkyLayers(_active, session[_active].Sky with { Stars = true, DeepSky = true, HideCometTails = false, HideClouds = true });
-        ClearCameraInertia(_views[_active]);
-        _journeyExpectedEpoch = session[_active].Epoch;
+        try
+        {
+            var session = Session!; var epoch = _journeyPlayback!.Position.Epoch!.Value;
+            _views[_active].Renderer.SetJourneyOverview(null);
+            if (_missionJourney is not null)
+            {
+                var view = _missionJourney.ViewAt(session.World, _journeyPlayback.Seconds);
+                session.OpenJourneyCamera(_active, epoch, view.Camera, view.FieldOfViewDegrees);
+                _journeyDistance = (view.LookingAt == NewHorizonsExperience.Jupiter ? WorkspaceText.Choose("Jupiter", "Юпитер") :
+                    view.LookingAt == SolarSystemSample.EarthId ? WorkspaceText.Choose("Earth", "Земля") : WorkspaceText.Choose("Pluto", "Плутон")) +
+                    FormattableString.Invariant($" · {view.DistanceKilometers:N0} km");
+                if (view.Turning) _journeyDistance = WorkspaceText.Choose("Turning towards ", "Поворот к цели · ") + _journeyDistance;
+                _journeyExpectedMode = CameraMode.Solar;
+            }
+            else
+            {
+                var camera = _halleyJourney!.CameraAt(session.World, epoch, _journeyContext!.SiteName);
+                session.SetPlaying(_active, false); session.Seek(_active, epoch);
+                session.SetEarthObserver(_active, camera);
+                session.SetMode(_active, CameraMode.Surface); session.SetFieldOfView(_active, 25);
+                session.SelectObject(_active, _halleyJourney.Comet);
+                _journeyExpectedMode = CameraMode.Surface;
+            }
+            session.SetSkyLayers(_active, session[_active].Sky with { Stars = true, DeepSky = true, HideCometTails = false, HideClouds = true });
+            ClearCameraInertia(_views[_active]);
+            _journeyExpectedEpoch = session[_active].Epoch;
+            _journeyExpectedNavigation = session[_active].Navigation;
+            _journeyExpectedSelection = session[_active].Selection;
+            return true;
+        }
+        catch (Exception error) when (IsLoadError(error))
+        {
+            _journeyPlayback?.Pause(); _journeyContext = null;
+            _journeySummary.Text = WorkspaceText.Choose("Journey stopped: ", "Путешествие остановлено: ") + error.Message;
+            UpdateJourneyControls(); return false;
+        }
     }
 
     private void PlayJourney()
@@ -140,17 +208,31 @@ public partial class SolarSystemScene
     private bool AdvanceJourney(double delta)
     {
         if (_journeyPlayback?.Playing != true) return false;
-        if (!ValidJourney() || Session![_active].Playing || Session[_active].Epoch != _journeyExpectedEpoch || Session[_active].Mode != CameraMode.Surface)
+        if (!ValidJourney() || Session![_active].Playing || Session[_active].Epoch != _journeyExpectedEpoch || Session[_active].Mode != _journeyExpectedMode ||
+            Session[_active].Navigation != _journeyExpectedNavigation || Session[_active].Selection != _journeyExpectedSelection)
         { _journeyPlayback.Pause(); return true; }
         if (!_journeyPlayback.Advance(delta)) return false;
         ApplyJourneyPosition(); return true;
     }
 
-    private void CompareHalleyInSpace()
+    private void CompareJourneyInSpace()
     {
         if (!ValidJourney()) return;
         PauseJourney();
         var session = Session!;
+        if (_missionJourney is not null)
+        {
+            var sun = session.World.Ephemeris.Sample(session[_active].Epoch).Sun.PositionKilometers;
+            double radius = _missionJourney.OverviewPaths.SelectMany(path => path.PointsKilometers).Max(point => (point - sun).Length);
+            var size = _views[_active].Renderer.GetViewport().GetVisibleRect().Size;
+            double halfField = Math.Atan(Math.Tan(55 * Math.PI / 360) * Math.Min(1, size.X / Math.Max(1, size.Y)));
+            double range = radius / Math.Sin(halfField) * 1.12;
+            session.OpenMissionViewpoint(_active, new("Mission overview", SolarSystemSample.SunId, null, range, 15, 55, false));
+            session.SelectObject(_active, _missionJourney.Spacecraft);
+            session.SetSkyLayers(_active, session[_active].Sky with { Labels = true, HideOrbits = false });
+            _views[_active].Renderer.SetJourneyOverview(_missionJourney.OverviewPaths);
+            session.SetFieldOfView(_active, 55); Refresh(); return;
+        }
         if (!session.OpenMissionViewpoint(_active, new("Halley tails", _halleyJourney!.Comet, SolarSystemSample.SunId, 20_000_000, 110, 30, false)))
         { _journeySummary.Text = "The comet's spatial state is unavailable."; return; }
         session.ToggleTracking(_active);
@@ -161,20 +243,34 @@ public partial class SolarSystemScene
     {
         if (_journeyPlay is null || !CanStartSceneWork) return;
         bool valid = ValidJourney();
-        if (!valid) _journeyPlayback?.Pause();
+        if (!valid)
+        {
+            _journeyPlayback?.Pause();
+            if (_journeyContext is { } context && (context.World != Session!.World || context.Generation != _loadGeneration ||
+                    !Enumerable.Range(0, Session.ViewCount).Any(i => Session.ViewIdentity(i) == context.View)))
+            { _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer = null; }
+        }
         _journeyPlay.Disabled = !valid || _journeyPlayback!.Playing;
         _journeyPause.Disabled = _journeyPlayback?.Playing != true;
         _journeySpace.Disabled = !valid; _journeyProgress.Editable = valid;
         _journeyProgress.SetValueNoSignal(_journeyPlayback?.Seconds ?? 0);
         foreach (var button in _journeyChapters.GetChildren().OfType<Button>()) button.Disabled = !valid;
         _journeyCaption.Text = valid ? JourneyTitle(_journeyPlayback!.Position.Chapter) + "\n" + JourneyCaption(_journeyPlayback.Position.Chapter) + "\n" +
-            CivilTimeLabel(Session![_active].Epoch, Session.DeltaT) : "";
+            (_journeyDistance.Length > 0 ? _journeyDistance + "\n" : "") + CivilTimeLabel(Session![_active].Epoch, Session.DeltaT) : "";
+        if (valid && Session![_active].Epoch != _journeyExpectedEpoch)
+            _journeyCaption.Text = WorkspaceText.Choose("View time changed. Choose a chapter or play to return to the journey.",
+                "Время вида изменилось. Выберите главу или продолжите просмотр, чтобы вернуться к путешествию.");
     }
 
     private static string JourneyTitle(JourneyChapter chapter) => WorkspaceText.Choose(chapter.Title, chapter.Id switch
     {
         "dark-sky" => "Комета в южном небе", "tracking" => "Слежение за кометой",
-        "best-view" => "Лучший вид этой ночью", "departure" => "Меняющееся небо", _ => chapter.Title
+        "best-view" => "Лучший вид этой ночью", "departure" => "Меняющееся небо",
+        "nh-departure" => "Покидая Землю", "nh-cruise" => "Через внутреннюю систему",
+        "nh-jupiter-approach" => "Приближение к Юпитеру", "nh-jupiter" => "Гравитационный манёвр у Юпитера",
+        "nh-jupiter-departure" => "Юпитер остаётся позади", "nh-outer-cruise" => "Восемь лет к Плутону",
+        "nh-pluto-approach" => "Приближение к Плутону", "nh-pluto-inbound" => "Последние часы",
+        "nh-pluto" => "Пролёт Плутона", "nh-pluto-outbound" => "За Плутоном", "nh-end" => "В пояс Койпера", _ => chapter.Title
     });
 
     private static string JourneyCaption(JourneyChapter chapter) => WorkspaceText.Choose(chapter.Caption, chapter.Id switch
@@ -183,6 +279,17 @@ public partial class SolarSystemScene
         "tracking" => "Земля вращается под кометой. Слежение удерживает ядро в центре, а окружающие звёзды перемещаются.",
         "best-view" => "Пылевой и ионный хвосты направлены от Солнца. Они не просто тянутся позади кометы вдоль её орбиты.",
         "departure" => "Поставьте просмотр на паузу, переместите ползунок времени или сравните вид из космоса. Escape останавливает просмотр, сохраняя другую камеру.",
+        "nh-departure" => "Камера рядом с аппаратом после старта. Положение — из установленной траектории. Направление камеры иллюстративное, а не восстановленная ориентация аппарата.",
+        "nh-cruise" => "До Юпитера проходит больше года. Секунды просмотра и физическое время UTC — разные часы.",
+        "nh-jupiter-approach" => "Просмотр замедляется перед гравитационным манёвром. Настоящий пролёт проходит более чем в двух миллионах километров от Юпитера.",
+        "nh-jupiter" => "28 февраля 2007 года: Юпитер изгибает траекторию и увеличивает скорость удаления аппарата от Солнца. Размер планеты физический.",
+        "nh-jupiter-departure" => "Посмотрите назад на удаляющийся Юпитер. Аппарат следует реконструированной траектории.",
+        "nh-outer-cruise" => "Долгий перелёт сжат во времени. Это настоящая траектория, а не прямая линия между планетами.",
+        "nh-pluto-approach" => "Камера поворачивается к Плутону, просмотр замедляется. Отдельные данные центра Плутона позволяют не спутать его с барицентром системы.",
+        "nh-pluto-inbound" => "Плутон превращается из далёкой точки в целый мир. Поле зрения меняется, сохраняя физический размер планеты.",
+        "nh-pluto" => "14 июля 2015 года: около 12 500 километров над поверхностью Плутона. Поставьте на паузу или перемотайте назад.",
+        "nh-pluto-outbound" => "Вид назад с удаляющегося аппарата. Направление камеры иллюстративное, траектория — из данных.",
+        "nh-end" => "Первый пролёт Плутона завершён. Остановитесь здесь, начните заново или сравните общий вид Солнечной системы.",
         _ => chapter.Caption
     });
 }

@@ -2,6 +2,8 @@
 
 Open the **Scenario** section (bookmark icon), then **Journeys**. Presentation seconds are separate from physical simulation time. Play, Pause, Restart, Stop, chapter buttons and the time slider control the presentation. Escape stops it at its current position.
 
+Pause and Escape retain the prepared chapters for resuming. Stop cancels preparation or discards the prepared journey; Start prepares it again. Both leave the current ordinary observer camera and clock intact. Manual target selection or a manual change to the guided space camera also pauses playback.
+
 A journey is attached to the view in which it was started. Switching to another view pauses it; return to the original view to resume. Independent views retain their cameras and clocks. When the normal clock-synchronization switch is enabled, chapter jumps and playback intentionally share the physical epoch. The Delta-T model is retained.
 
 Reloading add-ons preserves the current camera and time, stops playback and invalidates the prepared journey. Start again to resolve objects against the new catalogue. A saved scenario retains the ordinary observer state; it does not silently restart a presentation on opening.
@@ -17,3 +19,27 @@ The original 1986 conic elements are an approximation to the orbit, not a recons
 **Compare in space · this view** pauses the journey and opens a tracked three-dimensional camera 20 million kilometres from the nucleus. Choose a chapter to return to the ground. It changes the current view only; split the workspace beforehand to keep a second, independent comparison camera.
 
 The GPU/input regression runs through `WorkspaceInputSmoke.tscn` with `SPACETANGENT_HALLEY_JOURNEY_SMOKE_ONLY=1`. The pinned profile must supply DE440, surface textures, the original Jason-1 source and the actual comet catalogue through `SPACETANGENT_SSC_ADDON_ROOT`. `SPACETANGENT_JOURNEY_CAPTURE` selects the capture directory. The test compares rendered tail-on/tail-off images outside the coma and checks transport, view identity, clock synchronization, scenario restore, add-on reload and Delta-T. Rendering runs on an inactive Windows desktop; the system mouse is not used.
+
+## New Horizons in fifteen minutes
+
+Choose **New Horizons** in the journey picker and start. The presentation follows an installed spacecraft catalogue from Earth departure in January 2006 through the Jupiter gravity assist in February 2007 and the Pluto encounter in July 2015. The camera rides 25 metres beside the imported spacecraft position. It turns smoothly towards the next destination and adapts its field of view to keep the approaching globe readable. Positions are data driven; the camera direction is illustrative and does not claim to reconstruct spacecraft attitude.
+
+The fifteen-minute presentation has slow encounter chapters, pause, restart, scrubbing and Escape. **Solar System overview · this view** pauses it and opens a spatial view of the actual transfer with orbital context for eight planets. The transfer path is sampled from the installed trajectory; the planetary paths use the installed ephemeris within its supported interval. These are three-dimensional lines in the same coordinate system as the physical globes. Choose a chapter to return onboard.
+
+### Install the original mission inputs
+
+The regular planetary data must already provide DE440, globe textures and `center-5.bsp`. Fetch the pinned reconstructed mission kernels from the [NASA PDS New Horizons SPICE archive](https://naif.jpl.nasa.gov/pub/naif/pds/data/nh-j_p_ss-spice-6-v1.0/nhsp_1000/data/spk/):
+
+```shell
+python scripts/data/fetch_new_horizons.py --mission-directory src/SpaceTangent.Godot/.local-data/new-horizons --planet-directory src/SpaceTangent.Godot/.local-data/planets
+```
+
+The installer checks original file sizes and SHA-256 hashes, installs the small SSC adapter and copies the precise Pluto centre kernel as `center-9.bsp`. It refuses to overwrite different existing data. The kernels are not fitted or resampled. The early 2007 outbound segment is the archive's preliminary reconstruction. Source URLs and hashes are retained in `scripts/data/new-horizons-source.json`; the adapter uses explicit SPICE axes to preserve J2000 positions without changing the conventional SSC frame behavior.
+
+In **Packs and add-ons**, add the downloaded mission directory as a body catalogue and reload. If using another planet-data directory, pass its actual path to `--planet-directory`. A missing mission interval or encounter centre produces a refusal; the app does not substitute an invented transfer or treat the Pluto barycentre as the planet's surface.
+
+The [published Jupiter encounter](https://science.nasa.gov/mission/new-horizons/) is 28 February 2007 at 05:43:40 UTC. The Pluto chapter uses 14 July 2015 at 11:49:57 UTC, approximately 12,500 kilometres above the surface. The archive trajectory and planetary ephemeris are distinct solutions, so this is not an instrument-navigation reconstruction at arbitrary precision.
+
+The application regressions compare four imported barycentric J2000 states against independently generated native CSPICE values, inspect the complete presentation and its camera turns, verify encounter distances and reject disconnected trajectories before changing either observer. `SPACETANGENT_NEW_HORIZONS` and `SPACETANGENT_NEW_HORIZONS_PLANETS` point tests at the pinned input directories.
+
+The inactive-desktop GPU/input test uses `SPACETANGENT_MISSION_JOURNEY_SMOKE_ONLY=1`. It clicks every chapter, checks real Earth/Jupiter/Pluto images and spatial-path pixels, exercises the transport and view binding, restores the onboard camera after reload/save, and switches back to the Halley journey. Managed line coverage remains separate from the rendered evidence.

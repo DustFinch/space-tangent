@@ -20,7 +20,7 @@ public partial class WorkspaceInputSmoke
         Require(_scene.LoadScenario(path), "Halley and independent Jason-1 must open.");
         var other = Session[1];
         await Click(Find<Button>("JourneysTab"));
-        await Click(Find<Button>("StartHalleyJourney"));
+        await Click(Find<Button>("StartJourney"));
         var chapters = Find<VBoxContainer>("JourneyChapters");
         await Until(() => chapters.GetChildCount() == 4 || Find<Label>("JourneySummary").Text.Contains("unavailable:", StringComparison.Ordinal), "Preparing real Halley night", 45);
         Require(chapters.GetChildCount() == 4, Find<Label>("JourneySummary").Text);
@@ -94,7 +94,7 @@ public partial class WorkspaceInputSmoke
         Require(_scene.LoadScenario(path), "The saved Halley camera must reopen.");
         RequireScenario(expected, Session.CaptureScenario(0), "Halley scene round trip");
         await FillField("JourneyDate", "invalid");
-        await Click(Find<Button>("StartHalleyJourney"));
+        await Click(Find<Button>("StartJourney"));
         Require(Find<Button>("PlayJourney").Disabled && Session[1] == other, "Invalid dates must not start stale journeys.");
         GD.Print("UI: original Halley, ground tail, chapters, pause/restart/Escape, perspective comparison and reload/scene cameras/Delta-T passed.");
 

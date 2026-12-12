@@ -102,6 +102,7 @@ internal partial class SimulationViewport : Node3D
         DisconnectViewportSize();
         _missionRendering?.Close();
         _missionTrailRendering?.Close();
+        CloseJourneyOverview();
         _opticalRendering?.Close();
         _referenceMarkRendering?.Close();
         _stars?.Close();

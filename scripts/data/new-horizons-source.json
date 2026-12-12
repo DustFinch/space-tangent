@@ -1,0 +1,47 @@
+{
+  "source": "NASA PDS New Horizons SPICE archive",
+  "files": [
+    {
+      "file": "nh_recon_e2j_v1.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/nh-j_p_ss-spice-6-v1.0/nhsp_1000/data/spk/nh_recon_e2j_v1.bsp",
+      "bytes": 2531328,
+      "sha256": "cf8e3713785f04f62380eda1c44c706420c6d39314d86e9e709451b9c458b4ab"
+    },
+    {
+      "file": "nh_recon_j2sep07_prelimv1.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/nh-j_p_ss-spice-6-v1.0/nhsp_1000/data/spk/nh_recon_j2sep07_prelimv1.bsp",
+      "bytes": 359424,
+      "sha256": "56f843180d4e60e5c398ab383bedff4ea484ca7bb23b5936619befa9d6117187"
+    },
+    {
+      "file": "nh_recon_od077_v01.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/nh-j_p_ss-spice-6-v1.0/nhsp_1000/data/spk/nh_recon_od077_v01.bsp",
+      "bytes": 14873600,
+      "sha256": "a7304b7c7e6f6e5179cf3fb834b9390cca1934f5274db7761c8d23b7e9fe3da5"
+    },
+    {
+      "file": "nh_recon_od117_v01.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/nh-j_p_ss-spice-6-v1.0/nhsp_1000/data/spk/nh_recon_od117_v01.bsp",
+      "bytes": 2447360,
+      "sha256": "add442ff6bb4b043b518e0ef1249aab65f70a10f91cd33994e241190b8dbcd4e"
+    },
+    {
+      "file": "nh_plu047_od122.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/nh-j_p_ss-spice-6-v1.0/nhsp_1000/data/spk/nh_plu047_od122.bsp",
+      "bytes": 2158592,
+      "sha256": "259a83f892d7e98b2728c955cc13b9becc7e06ec594bb27ed5f69aa487d4caab"
+    },
+    {
+      "file": "nh_recon_pluto_od122_v01.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/nh-j_p_ss-spice-6-v1.0/nhsp_1000/data/spk/nh_recon_pluto_od122_v01.bsp",
+      "bytes": 1724416,
+      "sha256": "9c4186d6e444a55ebad769569ebe3640fc8bf5e1eb3f1766c249ae0379ecc434"
+    },
+    {
+      "file": "de418.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/nh-j_p_ss-spice-6-v1.0/nhsp_1000/data/spk/de418.bsp",
+      "bytes": 16456704,
+      "sha256": "43d6e951b730d54f703c435feb8a9a6f788212896e22d1edbef93694c96afa0c"
+    }
+  ]
+}

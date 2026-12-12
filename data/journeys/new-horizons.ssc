@@ -1,0 +1,16 @@
+"New Horizons" "Sol" {
+    Class "spacecraft"
+    Radius 0.0025
+    OrbitFrame { TwoVector {
+        Center "SSB"
+        Primary { Axis "x" ConstantVector { Vector [1 0 0] Frame { EquatorJ2000 {} } } }
+        Secondary { Axis "y" ConstantVector {
+            Vector [0 0.91748206206918181 0.39777715593191371] Frame { EquatorJ2000 {} }
+        } }
+    } }
+    SpiceOrbit {
+        Kernel [ "de418.bsp" "nh_recon_e2j_v1.bsp" "nh_recon_j2sep07_prelimv1.bsp" "nh_recon_od077_v01.bsp" "nh_recon_od117_v01.bsp" "nh_recon_pluto_od122_v01.bsp" ]
+        Target "-98" Origin "0" BoundingRadius 10000000000
+        Beginning 2453755.34 Ending 2457292.7
+    }
+}

@@ -1,0 +1,99 @@
+# Visual experiences implementation plan
+
+Status: active. These are user journeys, not additional import-file formats. Completion means a usable experience in the Windows simulator, with real rendered evidence and working controls. The completed ground solar-eclipse experience remains available.
+
+## Shared experience controls
+
+Add an accessible journey picker with a short description, prerequisites and a start action. Reuse the existing view host, navigation, observer sites and renderer. A shared presentation timeline supports pause/resume, scrubbing, chapters, captions, restart and Escape. Physical epochs and camera distances remain explicit; presentation seconds are separate from physical time.
+
+An experience belongs to a stable observer identity. It must not accidentally act on another view after switching, splitting or closing views. Independent cameras, epochs and the selected Delta-T model survive ordinary workspace operations. Clock synchronization follows the existing toolbar switch. Reload supersedes work safely; missing data must produce an actionable refusal rather than a substitute trajectory or a crash.
+
+Keep the application model independent of Godot. Engine code owns controls, meshes and render resources. Add focused components rather than a broad scene or importer rewrite.
+
+## 2. Halley's comet from Earth
+
+Build an observing experience around a documented apparition using an installed original comet source. Choose a ground site and a visible night interval from the loaded geometry. Point at and follow the comet, show its tail and nearby sky, and allow accelerated passage with readable captions. Offer a perspective comparison without changing an independent observer unexpectedly.
+
+Acceptance:
+
+- Resolve the real catalogue object, source and supported dates; preserve its import provenance.
+- Display a visible comet and tail in the ground view, with appropriate day/night visibility.
+- Support site selection, chapter jumps, pause, scrubbing and cancellation.
+- Test numerical time/direction handling and click the journey through the inactive-desktop UI.
+- Capture a genuine GPU frame and verify that the comet/tail is visible, not just a label.
+
+## 3. New Horizons in fifteen minutes
+
+Follow the spacecraft through a roughly fifteen-minute presentation of its journey, slowing near Jupiter and Pluto. Use verified local mission data or documented public trajectory kernels. Show milestone captions and a useful onboard/following camera, with wider context where appropriate.
+
+Acceptance:
+
+- Verify trajectory origin, time coverage, target/frame identifiers and representative states.
+- Use actual encounter epochs, with independent references and bounded interpolation.
+- Do not describe an invented transfer or orientation as reconstructed mission data.
+- Support play/pause, chapters, scrubbing and Escape without losing the other observer.
+- Exercise the real dataset and retain rendered flyby captures and source hashes.
+
+## 4. Milky Way to Andromeda and the Local Group
+
+Create a continuous journey from the local stellar neighbourhood to an exterior Milky Way view, then through the Local Group towards Andromeda. Reuse spatial catalogues and the existing volumetric galactic-light model. Explain changing scales in captions.
+
+Acceptance:
+
+- Use a coherent physical coordinate frame and finite, stable camera placements at every scale.
+- Show parallax and meaningful changes of viewpoint rather than a sequence of flat title cards.
+- Preserve readable transitions and captions when moving between interstellar and intergalactic scales.
+- Keep galactic-map computation and caches bounded; cancellation must retire unused work.
+- Verify endpoints, intermediate camera states, independent views and real GPU images.
+
+## 5. Illustrative evolution of the Solar System
+
+Implement a clearly labelled illustrative mode with its own age scale. Depict evolving orbital layouts, the Moon's changing distance and the Sun's red-giant stage. Reuse existing body assets where suitable, but keep this presentation separate from ordinary ephemeris evaluation.
+
+Acceptance:
+
+- Never sample the installed planetary ephemeris billions of years outside its coverage.
+- Label illustrative ages and assumptions; do not present this as a precise long-term forecast.
+- Make the Sun, orbital layout and lunar distance visibly change under the age slider.
+- Keep per-view presentation materials and resource ownership independent.
+- Leaving the mode restores ordinary operation without corrupting scientific time or saved cameras.
+- Verify finite states, reversible scrubbing, cancellation, rendering and cleanup.
+
+## 6. Volumetric nebulae and galaxies
+
+Add colourful planetary-nebula volumes and improve available galaxy presentations for nearby viewing and fly-throughs. Reuse catalogue positions and the existing deep-sky layer; distinguish measured placement from illustrative internal structure.
+
+Acceptance:
+
+- The cloud has depth and changes appearance from different directions and from inside it.
+- Preserve foreground occlusion and avoid hard billboard edges during a fly-through.
+- Use bounded steps, distance-dependent detail and explicit quality controls.
+- Provide usable catalogue/journey entry points and retain relevant per-view visibility settings.
+- Compare multiple rendered viewpoints and verify cleanup, reload and independent views.
+- Keep attribution and redistribution constraints for any external data or artwork.
+
+## 7. Black-hole journeys
+
+Expose ready-to-use approaches and fly-arounds for the existing compact-object renderer. Improve the visible disk, corona, jets and photon-ring presentation while preserving the choice between physical and illustrative emission. Reuse the existing lensing implementation and performance controls.
+
+Acceptance:
+
+- Offer safe camera paths outside the event horizon and clear object/scale labels.
+- Show observable background lensing and a readable disk/ring at the chosen viewpoint.
+- Make illustrative emission explicit and provide usable rendering-quality controls.
+- Keep sky captures, integration work and render resources bounded across two views and reloads.
+- Test camera limits and rendering modes; retain genuine GPU images and timings on the acceptance machine.
+
+## Delivery order and evidence
+
+1. Preserve and commit the working eclipse baseline, then add common journey controls and Halley.
+2. Verify mission inputs and implement New Horizons.
+3. Implement the Local Group journey and its scale transitions.
+4. Add the separate evolution presentation.
+5. Add nebula volumes and galaxy fly-through presentation.
+6. Finish compact-object journeys and the shared experience catalogue.
+7. Run the expanded full acceptance matrix, measure at least 95 percent executable-line coverage separately for Core, Contracts, Application and Godot, and produce one final Windows candidate.
+
+Each implementation commit must build and have passing relevant tests. Keep commits cohesive; do not make a nonworking intermediate feature look complete. Record each journey's model, UI and rendered acceptance separately. Existing scientific tests, imported original add-ons and inactive-desktop GPU probes remain required evidence; a populated menu alone is not completion.
+
+The final report will list delivered journeys, verified datasets and limitations, test results and skips, exact coverage, local commits, screenshots and the final build. Missing optional source archives and deliberately excluded network services remain explicit gaps. Shader execution, image quality and user acceptance remain separate from managed line coverage.

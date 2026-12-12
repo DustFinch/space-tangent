@@ -50,6 +50,13 @@ public partial class WorkspaceInputSmoke : Node
             Require(_scene.Session is not null && Session.World.Satellites.Any(satellite => satellite.Id == Jason),
                 "DE440 and the original Jason-1 add-on must load.");
             Tree.Root.NotifyMouseEntered();
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_NEBULA_JOURNEY_SMOKE_ONLY") == "1")
+            {
+                await ExerciseNebulaJourneys(scratch.FullName);
+                GD.Print("SpaceTangent nebula journeys input smoke passed");
+                exitCode = 0;
+                return;
+            }
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_EVOLUTION_JOURNEY_SMOKE_ONLY") == "1")
             {
                 await ExerciseSolarEvolution(scratch.FullName);

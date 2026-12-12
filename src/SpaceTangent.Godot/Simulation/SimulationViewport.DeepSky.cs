@@ -52,12 +52,16 @@ internal partial class SimulationViewport
             _deepSkyCandidates.Sort((left, right) => right.Score.CompareTo(left.Score));
         }
 
-        int shown = 0;
+        int shown = 0, considered = 0;
         foreach (var (body, center, _) in _deepSkyCandidates)
         {
+            // Volumes have a separate four-slot pool; they must not remove the CPU candidate budget.
+            if (considered++ == MaximumDeepSkyMeshes) break;
             var (position, scale) = project(center);
             float radius = (float)(body.RadiusKilometers * scale / units);
             if (radius < .12f)
+                continue;
+            if (DrawNebulaVolume(body, eye - center, position, radius, sky))
                 continue;
             if (_deepSkyPool.Count == shown)
                 _deepSkyPool.Add(CreateDeepSkyMesh());
@@ -125,6 +129,7 @@ internal partial class SimulationViewport
     private void HideDeepSky()
     {
         _deepSkyObjects.Clear();
+        _nebulae?.BeginFrame();
         foreach (var (mesh, label, _) in _deepSkyPool)
         {
             mesh.Hide();

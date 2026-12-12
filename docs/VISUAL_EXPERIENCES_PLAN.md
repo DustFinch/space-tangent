@@ -1,6 +1,6 @@
 # Visual experiences implementation plan
 
-Status: active. These are user journeys, not additional import-file formats. Completion means a usable experience in the Windows simulator, with real rendered evidence and working controls. The completed ground solar-eclipse experience remains available.
+Status: implemented and verified by the complete model, input and GPU acceptance matrix. These are user journeys, not additional import-file formats. The standalone Windows candidate and its delivery evidence are recorded separately from managed coverage. The completed ground solar-eclipse experience remains available.
 
 ## Shared experience controls
 
@@ -104,6 +104,19 @@ Each implementation commit must build and have passing relevant tests. Keep comm
 - Illustrative evolution: implemented with an independent, explicitly approximate age scale and an owned per-view render world. Inner-system, eight-orbit and Earth–Moon views depict stellar growth, orbital expansion, lunar separation and a white-dwarf remnant without changing scientific epochs or cameras. Seven new model tests pass; the full application suite passes 912 tests with 11 existing optional-data skips. Inactive-desktop GPU/input acceptance verifies actual giant/remnant geometry, lunar separation at a fixed phase, every chapter, view choices, transport, view identity and return/reload behavior. Saving retains the scientific workspace; an illustration is transient.
 - Planetary nebulae: implemented as two complete tours around and through catalogue-placed M57/M27 clouds. The core retains published placement references; the application and GPU own explicitly illustrative internal profiles. Eight new application cases pass; the full application suite passes 920 tests with 11 existing optional-data skips, and the core passes 1,047 with 23 existing skips. Inactive-desktop GPU/input acceptance verifies multiple directions and inside views, coloured layers, fixed-orientation boundary continuity, foreground/embedded depth clipping, quality/visibility, an imported shell/orientation override, the four-volume limit and independent camera/clock/Delta-T reload/save. The existing model-sprite path and Local Group journey pass their separate regressions. Live galaxies and their fly-through remain part of the verified Local Group experience.
 - Compact objects: implemented as three complete seven-chapter tours, with separate physical and illustrative emission, stable catalogue spin, safe supported camera placements and per-observer resolution/corona/jet preferences. Eleven new application cases pass; the full application suite passes 931 tests with 11 existing optional-data skips. Inactive-desktop GPU/input acceptance verifies each object and chapter, actual background lensing, mode and plasma differences, frozen animation, all quality levels with unchanged logical picking, view binding, reload/save and explicit retirement of the six owned background faces. The original compact-lens regression passes, and the runtime profile passes with real Jason-1 trails, repeated reloads and a full/half-resolution mean RGB difference of 0.006814 against the 0.02 bound.
-- All six journeys have passed their focused model/UI/GPU checks. A fresh expanded full coverage measurement and final Windows candidate are still required; individual focused runs are not evidence that the whole package has reached 95 percent.
+- All six journeys also pass the fresh expanded 107-run acceptance matrix, including the original regressions, eclipse and runtime-resolution checks. All source bytes remained unchanged throughout the run. Both complete unit suites pass: 1,047 core cases and 931 application cases, with 23 and 11 explicit existing optional-archive skips respectively. These skips are not counted as passed tests.
+
+### Fresh complete coverage
+
+The December 12, 2026 matrix combines only reports from the same verified source snapshot. It measures executable managed lines separately for each required module:
+
+| Module | Covered / executable lines | Coverage |
+| --- | ---: | ---: |
+| Core | 15,734 / 16,533 | 95.167% |
+| Contracts | 101 / 101 | 100.000% |
+| Application | 11,149 / 11,677 | 95.478% |
+| Godot | 14,931 / 15,650 | 95.406% |
+
+Each module independently clears 95 percent. Shader execution and image quality are assessed by actual rendered comparisons, not included in C# line coverage. The matrix repeats every new journey on an inactive Windows desktop, retaining captures, independent cameras/epochs/Delta-T checks, real-data profile hashes and render-resource lifecycle evidence. Standalone export, exported-startup validation and inspection of the resulting Windows candidate remain separate from this managed coverage result.
 
 The final report will list delivered journeys, verified datasets and limitations, test results and skips, exact coverage, local commits, screenshots and the final build. Missing optional source archives and deliberately excluded network services remain explicit gaps. Shader execution, image quality and user acceptance remain separate from managed line coverage.

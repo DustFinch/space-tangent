@@ -1518,6 +1518,8 @@ public partial class SolarSystemScene : Control
         Navigation.ClearKeys();
         _active = index;
         UpdateActiveFrame();
+        UpdateEclipseControls();
+        UpdateJourneyControls();
     }
 
     private void UpdateActiveFrame()

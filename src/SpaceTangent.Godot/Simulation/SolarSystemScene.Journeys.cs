@@ -20,6 +20,8 @@ public partial class SolarSystemScene
     private HalleyExperience? _halleyJourney;
     private NewHorizonsExperience? _missionJourney;
     private LocalGroupExperience? _galacticJourney;
+    private SolarEvolutionExperience? _evolutionJourney;
+    private OptionButton _evolutionView = null!;
     private SimulationViewport? _journeyRenderer;
     private JourneyPlayback? _journeyPlayback;
     private JulianInstant _journeyExpectedEpoch;
@@ -41,7 +43,14 @@ public partial class SolarSystemScene
         _journeyChoice.AddItem(WorkspaceText.Choose("Halley from Earth · 2 min", "Галлея с Земли · 2 мин"));
         _journeyChoice.AddItem(WorkspaceText.Choose("New Horizons · 15 min", "New Horizons · 15 мин"));
         _journeyChoice.AddItem(WorkspaceText.Choose("The Local Group · 4 min", "Местная группа · 4 мин"));
+        _journeyChoice.AddItem(WorkspaceText.Choose("Solar evolution · illustrative · 3 min", "Эволюция Солнца · иллюстрация · 3 мин"));
         page.AddChild(_journeyChoice);
+        _evolutionView = new() { Name = "EvolutionView", Visible = false };
+        _evolutionView.AddItem(WorkspaceText.Choose("Inner Solar System", "Внутренняя Солнечная система"));
+        _evolutionView.AddItem(WorkspaceText.Choose("All eight orbits", "Все восемь орбит"));
+        _evolutionView.AddItem(WorkspaceText.Choose("Earth–Moon comparison", "Сравнение Земли и Луны"));
+        _evolutionView.ItemSelected += _ => { if (ValidJourney() && _evolutionJourney is not null) { ApplyJourneyPosition(); Refresh(); } };
+        page.AddChild(_evolutionView);
         _journeyDescription = SimulatorTheme.Detail(""); page.AddChild(_journeyDescription);
         _journeyDate = new() { Name = "JourneyDate", Text = "1986-04-08", PlaceholderText = "YYYY-MM-DD" };
         _journeyDate.TextChanged += _ => InvalidateJourney(); page.AddChild(_journeyDate);
@@ -86,8 +95,20 @@ public partial class SolarSystemScene
         InvalidateJourney();
         bool mission = _journeyChoice.Selected == 1;
         bool galactic = _journeyChoice.Selected == 2;
+        bool evolution = _journeyChoice.Selected == 3;
+        _evolutionView.Visible = evolution;
         _journeyQuality.Visible = galactic;
-        _journeyDate.Visible = _journeySite.Visible = !mission && !galactic;
+        _journeyDate.Visible = _journeySite.Visible = _journeyChoice.Selected == 0;
+        if (evolution)
+        {
+            _journeyStart.Text = WorkspaceText.Choose("Start illustrative evolution", "Начать иллюстрацию эволюции");
+            _journeySpace.Text = WorkspaceText.Choose("Return to scientific view", "Вернуться к научному виду");
+            _journeyDescription.Text = WorkspaceText.Choose("An explicitly illustrative age scale: a changing Earth–Moon system, red giant and white dwarf. Three minutes; scientific date and camera held.",
+                "Отдельная иллюстративная шкала возраста: изменение системы Земля–Луна, красный гигант и белый карлик. Три минуты; научная дата и камера сохранены.");
+            _journeyNotes.Text = WorkspaceText.Choose("No far-future DE440 evaluation. Ages, stellar properties and orbital changes are prescribed assumptions, not a forecast. Planet sizes and motion are exaggerated and labelled. Stop or reload returns to the ordinary view; saving retains the scientific camera, not an active illustration.",
+                "DE440 в далёком будущем не вычисляется. Возрасты, свойства звезды и изменение орбит заданы упрощённо: это не прогноз. Размеры планет и движение увеличены и подписаны. Stop и reload возвращают обычный вид; сохраняется научная камера, а не активная иллюстрация.");
+            return;
+        }
         if (galactic)
         {
             _journeyStart.Text = WorkspaceText.Choose("Start the Local Group flight", "Начать полёт по Местной группе");
@@ -137,9 +158,9 @@ public partial class SolarSystemScene
 
     private void InvalidateJourney()
     {
-        _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer = null;
+        _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer = null;
         _journeySearch.Cancel(); _journeyPlayback?.Pause();
-        _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _galacticJourney = null; _journeyContext = null; _journeyDistance = "";
+        _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _galacticJourney = null; _evolutionJourney = null; _journeyContext = null; _journeyDistance = "";
         foreach (Node child in _journeyChapters.GetChildren()) { _journeyChapters.RemoveChild(child); child.QueueFree(); }
         _journeySummary.Text = WorkspaceText.Choose("Start again for the selected date and site.", "Начните заново для выбранной даты и площадки.");
         UpdateJourneyControls();
@@ -161,17 +182,20 @@ public partial class SolarSystemScene
                 halley = await Task.Run(() => HalleyExperience.Find(context.World, context.Date, context.Site, context.DeltaT, cancellation.Token), cancellation.Token);
             else if (context.Kind == 1)
                 mission = await Task.Run(() => NewHorizonsExperience.Create(context.World, cancellation.Token), cancellation.Token);
-            else
+            else if (context.Kind == 2)
                 galactic = new(context.World.StellarOrigin, context.World.DeepSky);
+            else
+                _evolutionJourney = new();
             if (cancellation.IsCancellationRequested || !CanStartSceneWork || context != CurrentJourneyContext()) return;
-            var timeline = halley?.Timeline ?? mission?.Timeline ?? galactic!.Timeline;
+            var timeline = halley?.Timeline ?? mission?.Timeline ?? galactic?.Timeline ?? _evolutionJourney!.Timeline;
             _journeyContext = context; _halleyJourney = halley; _missionJourney = mission; _galacticJourney = galactic; _journeyPlayback = new(timeline);
             _journeyRenderer = _views[_active].Renderer;
             _journeyProgress.MaxValue = timeline.DurationSeconds;
             _journeySummary.Text = halley is not null ? WorkspaceText.Choose("Halley · ", "Галлея · ") + context.SiteName + "\n" +
                 FormattableString.Invariant($"{context.Date:yyyy-MM-dd} · UTC · {halley.PeakAltitudeDegrees:F1}°") : mission is not null ?
                 WorkspaceText.Choose("New Horizons · 2006–2015\nImported trajectory · 15 minutes", "New Horizons · 2006–2015\nИмпортированная траектория · 15 минут") :
-                WorkspaceText.Choose("Milky Way → Andromeda\nIllustrative flight · physical date held", "Млечный Путь → Андромеда\nИллюстративный полёт · дата сохранена");
+                galactic is not null ? WorkspaceText.Choose("Milky Way → Andromeda\nIllustrative flight · physical date held", "Млечный Путь → Андромеда\nИллюстративный полёт · дата сохранена") :
+                WorkspaceText.Choose("Solar evolution · ILLUSTRATIVE\nScientific date and camera held", "Эволюция Солнца · ИЛЛЮСТРАЦИЯ\nНаучная дата и камера сохранены");
             foreach (var chapter in timeline.Chapters)
             {
                 var button = AddButton(_journeyChapters, JourneyTitle(chapter), () =>
@@ -194,7 +218,16 @@ public partial class SolarSystemScene
         {
             var session = Session!; var epoch = _journeyPlayback!.Position.Epoch ?? session[_active].Epoch;
             _views[_active].Renderer.SetJourneyOverview(null);
-            if (_galacticJourney is not null)
+            if (_evolutionJourney is not null)
+            {
+                session.SetPlaying(_active, false);
+                var frame = _evolutionJourney.At(_journeyPlayback.Seconds);
+                _views[_active].Renderer.SetEvolution(frame, (EvolutionView)_evolutionView.Selected, _journeyPlayback.Seconds);
+                _journeyDistance = WorkspaceText.Choose("Illustrative future age: +", "Иллюстративный возраст: +") +
+                    FormattableString.Invariant($"{frame.FutureGigayears:F2} Gyr");
+                _journeyExpectedMode = session[_active].Mode;
+            }
+            else if (_galacticJourney is not null)
             {
                 var view = _galacticJourney.ViewAt(_journeyPlayback.Seconds);
                 session.OpenJourneyCamera(_active, epoch, view.Camera, view.FieldOfViewDegrees);
@@ -222,7 +255,8 @@ public partial class SolarSystemScene
                 session.SelectObject(_active, _halleyJourney.Comet);
                 _journeyExpectedMode = CameraMode.Surface;
             }
-            session.SetSkyLayers(_active, session[_active].Sky with { Stars = true, DeepSky = true, LiveGalaxies = _galacticJourney is not null, HideCometTails = false, HideClouds = true });
+            if (_evolutionJourney is null)
+                session.SetSkyLayers(_active, session[_active].Sky with { Stars = true, DeepSky = true, LiveGalaxies = _galacticJourney is not null, HideCometTails = false, HideClouds = true });
             ClearCameraInertia(_views[_active]);
             _journeyExpectedEpoch = session[_active].Epoch;
             _journeyExpectedNavigation = session[_active].Navigation;
@@ -249,7 +283,7 @@ public partial class SolarSystemScene
         if (_journeyPlayback?.Playing != true) return false;
         if (!ValidJourney() || Session![_active].Playing || Session[_active].Epoch != _journeyExpectedEpoch || Session[_active].Mode != _journeyExpectedMode ||
             Session[_active].Navigation != _journeyExpectedNavigation || Session[_active].Selection != _journeyExpectedSelection)
-        { _journeyPlayback.Pause(); return true; }
+        { _journeyPlayback.Pause(); if (_evolutionJourney is not null) _journeyRenderer?.SetEvolution(null); return true; }
         if (!_journeyPlayback.Advance(delta)) return false;
         ApplyJourneyPosition(); return true;
     }
@@ -258,6 +292,7 @@ public partial class SolarSystemScene
     {
         if (!ValidJourney()) return;
         PauseJourney();
+        if (_evolutionJourney is not null) { InvalidateJourney(); Refresh(); return; }
         var session = Session!;
         if (_galacticJourney is not null)
         { _journeyPlayback!.Seek(185); ApplyJourneyPosition(); Refresh(); return; }
@@ -284,12 +319,16 @@ public partial class SolarSystemScene
     {
         if (_journeyPlay is null || !CanStartSceneWork) return;
         bool valid = ValidJourney();
+        if (valid && _evolutionJourney is not null &&
+            (Session![_active].Epoch != _journeyExpectedEpoch || Session[_active].Mode != _journeyExpectedMode ||
+             Session[_active].Navigation != _journeyExpectedNavigation || Session[_active].Selection != _journeyExpectedSelection))
+            _journeyRenderer?.SetEvolution(null);
         if (!valid)
         {
             _journeyPlayback?.Pause();
-            if (_journeyContext is { } context && (context.World != Session!.World || context.Generation != _loadGeneration ||
+            if (_journeyContext is { } context && (context.World != Session!.World || context.DeltaT != Session.DeltaT || context.Generation != _loadGeneration ||
                     !Enumerable.Range(0, Session.ViewCount).Any(i => Session.ViewIdentity(i) == context.View)))
-            { _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer = null; }
+            { _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer = null; }
         }
         _journeyPlay.Disabled = !valid || _journeyPlayback!.Playing;
         _journeyPause.Disabled = _journeyPlayback?.Playing != true;

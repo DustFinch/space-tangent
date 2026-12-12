@@ -197,6 +197,11 @@ internal sealed partial class SurfaceProjection
             forward, right, cameraUp);
         _material.SetShaderParameter("earth_to_sun", Convert(lighting.EarthToSun));
         _material.SetShaderParameter("earth_to_moon", Convert(lighting.EarthToMoon));
+        var sunOffset = TargetOffset(sample.Sun);
+        Vector3d sun = sunOffset / sunOffset.Length;
+        var sunSeen = observer.Conditions?.RefractDirection(sun, lighting.EastNorthUp.Z, observer.Site) ?? sun;
+        _material.SetShaderParameter("sun_seen", Convert(sunSeen));
+        _material.SetShaderParameter("sun_seen_distance", (float)sunOffset.Length);
         var moonOffset = TargetOffset(sample.Moon);
         Vector3d moon = moonOffset / moonOffset.Length;
         var moonSeen = observer.Conditions?.RefractDirection(moon, lighting.EastNorthUp.Z, observer.Site) ?? moon;

@@ -270,6 +270,7 @@ public partial class SolarSystemScene : Control
         _timePanel = new(_workspace, _viewHost,
             new(TogglePlaying, Synchronize, SeekUtc, SeekTimeline, Advance, SetDeltaT, UpdateActiveFrame), CivilTimeLabel);
         BuildAlmanacControls();
+        BuildEclipseControls();
         BuildObserverCharts();
 
         _layersPanel = new(_workspace,
@@ -668,6 +669,8 @@ public partial class SolarSystemScene : Control
                 TogglePlaying(_active);
                 break;
             case Key.Escape:
+                _eclipseWatching = false;
+                UpdateEclipseControls();
                 if (Replaying)
                 {
                     CloseReplay();
@@ -699,6 +702,7 @@ public partial class SolarSystemScene : Control
         _addonPublication.Close();
         _eventSearch.Dispose();
         _almanacSearch.Dispose();
+        _eclipseSearch.Dispose();
         _chartSearch.Dispose();
         _tonightSearch.Dispose();
         _landscapeLifetime.Cancel();
@@ -726,7 +730,8 @@ public partial class SolarSystemScene : Control
         if (MovieActive)
             delta = 1.0 / WindowRecording.FramesPerSecond;
         FlyShip(delta);
-        bool changed = Session?.Tick(delta) == true || PathsRequireImmediate;
+        bool changed = AdvanceEclipse(delta);
+        changed |= Session?.Tick(delta) == true || PathsRequireImmediate;
         if (Session is not null)
         {
             changed |= StepCameraInertia(delta);
@@ -1338,7 +1343,11 @@ public partial class SolarSystemScene : Control
         GD.Print($"SpaceTangent import [{issue.Code}] {context} · {issue.File ?? "-"} · {issue.Detail}");
     }
 
-    private CancellationToken BeginLoad() => _addonLoads.Begin();
+    private CancellationToken BeginLoad()
+    {
+        if (_eclipseContacts is not null) InvalidateEclipse();
+        return _addonLoads.Begin();
+    }
 
     private bool CanPublish(int generation, CancellationToken token) =>
         _addonLoads.IsCurrent(generation, token) &&
@@ -1673,6 +1682,7 @@ public partial class SolarSystemScene : Control
             controls.Selection.Select(selected);
         }
         UpdateActiveFrame();
+        UpdateEclipseControls();
     }
 
     private static bool IsLoadError(Exception error) => ExpectedFailures.IsExpected(error);

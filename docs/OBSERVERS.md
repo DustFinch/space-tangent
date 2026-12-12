@@ -24,6 +24,8 @@ Saving a scenario writes both camera poses and tracking settings. Open the scena
 
 ## Observing from Earth
 
+For a guided solar-eclipse close-up, open **Observing → Eclipses**. Start with Dallas on 8 April 2024, jump between contacts or watch the two-minute presentation. See [solar eclipses](SOLAR_ECLIPSES.md).
+
 Open **Location** to choose Greenwich/UTC or Tromsø, or enter latitude, east longitude and height from −12 to 100 kilometres. Set the azimuth clockwise from north and the elevation above the local horizon, then choose **Apply to this view**. Each view can show its own horizon grid and cardinal points. Find the location and ephemeris tabs inside **Observing**. **Full Moon · Greenwich** selects the independently checked lunar direction and demonstration epoch at Greenwich.
 
 **Ephemerides** shows the selected object's geometric altitude and azimuth at the active view's site and epoch. It also estimates civil twilight from the Sun's centre crossing −6° and the conventional level-horizon sunrise and sunset altitude of −0.833°. The date follows local mean solar time. Event times are shown in UTC when covered by the leap-second table and in modeled UT1 at earlier dates. The model uses a spherical Earth and a mean equator. Terrain and local atmospheric refraction can affect observed rise and set times.

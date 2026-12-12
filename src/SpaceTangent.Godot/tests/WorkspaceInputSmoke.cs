@@ -50,6 +50,13 @@ public partial class WorkspaceInputSmoke : Node
             Require(_scene.Session is not null && Session.World.Satellites.Any(satellite => satellite.Id == Jason),
                 "DE440 and the original Jason-1 add-on must load.");
             Tree.Root.NotifyMouseEntered();
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_ECLIPSE_EXPERIENCE_SMOKE_ONLY") == "1")
+            {
+                await ExerciseSolarEclipseExperience(scratch.FullName);
+                GD.Print("SpaceTangent solar eclipse experience input smoke passed");
+                exitCode = 0;
+                return;
+            }
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_OBSERVATION_EVENTS_SMOKE_ONLY") == "1")
             {
                 await ExerciseObservationEvents(scratch.FullName);
@@ -682,7 +689,7 @@ public partial class WorkspaceInputSmoke : Node
         string? section = control.Name.ToString() switch
         {
             "LayersTab" => "SearchTab",
-            "TimeTab" or "EphemeridesTab" or "CalendarsTab" or "EventsTab" or "ChartsTab" => "LocationTab",
+            "TimeTab" or "EphemeridesTab" or "CalendarsTab" or "EventsTab" or "ChartsTab" or "EclipsesTab" => "LocationTab",
             "ScriptsTab" => "BookmarksTab",
             "GoToObject" or "TrackObject" => "ObjectDetailsToggle",
             "LocalAddonKind" or "BrowseLocalAddon" or "UpdateSatelliteGroups" => "AddonImportOptions",

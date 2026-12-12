@@ -23,6 +23,8 @@ uniform vec3 right;
 uniform vec3 camera_up;
 uniform vec3 earth_to_sun;
 uniform vec3 earth_to_moon;
+uniform vec3 sun_seen;
+uniform float sun_seen_distance = 0.0;
 uniform vec3 moon_seen;
 uniform float moon_seen_distance = 0.0;
 uniform float sky_glow = 0.0;
@@ -79,8 +81,36 @@ float cloud_cover(vec3 cloud, float regional_cover) {
     return clamp(regional_cover * (0.35 + 1.35 * shape), 0.0, 1.0);
 }
 
+// The photosphere uses its physical angular radius. The corona is an illustrative
+// visible-light halo, shown only when the physical Moon fully covers the Sun.
+vec3 solar_disc(vec3 ray, vec3 background) {
+    if (sun_seen_distance <= 0.0 || dot(ray, sun_seen) <= 0.0) { return background; }
+    float radius = 695700.0 / sun_seen_distance;
+    float distance = length(cross(ray, sun_seen));
+    float pixel = max(fwidth(distance), 0.000001);
+    float disc = 1.0 - smoothstep(radius - pixel, radius + pixel, distance);
+    float limb = sqrt(max(0.0, 1.0 - pow(distance / radius, 2.0)));
+    float moon_angle = moon_radius / max(moon_seen_distance, 1.0);
+    float moon_distance = length(cross(ray, moon_seen));
+    float covered = dot(ray, moon_seen) > 0.0
+        ? 1.0 - smoothstep(moon_angle - pixel, moon_angle + pixel, moon_distance) : 0.0;
+    vec3 photosphere = vec3(3.0, 2.7, 2.2) * (0.4 + 0.6 * limb) * disc * (1.0 - covered);
+    float separation = length(cross(sun_seen, moon_seen));
+    float totality = moon_angle > radius && dot(sun_seen, moon_seen) > 0.0
+        ? 1.0 - smoothstep(moon_angle - radius - pixel, moon_angle - radius + pixel, separation) : 0.0;
+    float outside = max(0.0, distance / radius - 1.0);
+    float angle = atan(dot(ray, camera_up), dot(ray, right));
+    float streamers = 0.6 + 0.4 * pow(abs(cos(angle * 2.0 + 0.35)), 6.0);
+    vec3 corona = vec3(3.0, 3.2, 3.5) * totality * (1.0 - covered) * streamers *
+        (0.35 * exp(-outside * 5.0) + 0.08 * exp(-outside * 1.4));
+    return background + photosphere + corona;
+}
+
 vec3 lunar_disc(vec3 ray, vec3 moon_dir, float moon_distance, vec3 background) {
-    float radius = min(moon_disk_scale * moon_radius / moon_distance, 0.1);
+    // Display magnification must not manufacture a larger occulting Moon near the Sun.
+    float near_sun = 1.0 - smoothstep(radians(2.0), radians(3.0), length(cross(moon_seen, sun_seen)));
+    near_sun *= step(0.0, dot(moon_seen, sun_seen));
+    float radius = min(mix(moon_disk_scale, 1.0, near_sun) * moon_radius / moon_distance, 0.1);
     if (dot(ray, moon_seen) <= 0.0 || length(cross(ray, moon_seen)) >= radius) {
         return background;
     }
@@ -203,6 +233,9 @@ void fragment() {
     }
     if (!ground && ground_planet_count > 0) {
         background = planet_discs(ray, background);
+    }
+    if (!ground) {
+        background = solar_disc(ray, background);
     }
     if (!ground && dot(moon_seen, site_up) > 0.0) {
         background = lunar_disc(ray, moon_dir, moon_seen_distance > 0.0 ? moon_seen_distance : length(moon_delta), background);

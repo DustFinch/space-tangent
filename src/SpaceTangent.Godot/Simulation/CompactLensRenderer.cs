@@ -23,6 +23,8 @@ internal sealed class CompactLensRenderer
     private readonly MeshInstance3D _mesh;
     private readonly ShaderMaterial _material;
     private readonly Face[] _faces;
+    private readonly global::Godot.Environment _faceEnvironment;
+    private bool _closed;
     private (JulianInstant Epoch, SkyLayerSettings Sky, Texture2D? MilkyWay, bool Spatial)? _captured;
 
     private ulong _lastCaptureMilliseconds;
@@ -49,7 +51,7 @@ internal sealed class CompactLensRenderer
         };
         parent.AddChild(_mesh);
 
-        var environment = new global::Godot.Environment
+        var environment = _faceEnvironment = new global::Godot.Environment
         {
             BackgroundMode = global::Godot.Environment.BGMode.Canvas, BackgroundCanvasMaxLayer = 0
         };
@@ -92,14 +94,29 @@ internal sealed class CompactLensRenderer
         }
     }
 
-    internal bool Visible => _mesh.Visible;
+    internal bool Visible => !_closed && _mesh.Visible;
     internal int Captures { get; private set; }
-    internal void Hide() => _mesh.Hide();
+    internal void Hide() { if(!_closed) _mesh.Hide(); }
+
+    internal void Close()
+    {
+        if(_closed) return;
+        Hide(); _closed=true;
+        foreach(var face in _faces)
+        {
+            face.Viewport.RenderTargetUpdateMode=SubViewport.UpdateMode.Disabled;
+            face.Camera.Environment=null; face.Galaxy.Material=null; face.GalacticMaterial.Dispose();
+            face.Viewport.GetParent()?.RemoveChild(face.Viewport); face.Viewport.QueueFree();
+        }
+        var geometry=_mesh.Mesh; _mesh.Mesh=null; _mesh.MaterialOverride=null;
+        _material.Dispose(); geometry?.Dispose(); _faceEnvironment.Dispose();
+    }
 
     internal void Draw(Camera3D camera, BlackHole? hole, Vector3 center, float radius,
         JulianInstant epoch, SkyLayerSettings sky, Texture2D? milkyWay, bool spatial, bool cinematic,
-        Vector3? companionCenter, float companionRadius, bool diskEmission, RecordedSceneGeometry? archive = null)
+        Vector3? companionCenter, float companionRadius, bool diskEmission, RecordedSceneGeometry? archive = null, double? animationSeconds = null)
     {
+        if(_closed) return;
         var key = (epoch, sky, milkyWay, spatial);
         ulong now = Time.GetTicksMsec();
         bool refresh = _captured is not { } previous || !Visible || previous.Sky != sky ||
@@ -135,9 +152,12 @@ internal sealed class CompactLensRenderer
         _material.SetShaderParameter("clip_near", camera.Near);
         _material.SetShaderParameter("clip_far", camera.Far);
         _material.SetShaderParameter("pixel_angle", 2 * MathF.Tan(camera.Fov * MathF.PI / 360) /
-            Math.Max(1, camera.GetViewport().GetVisibleRect().Size.Y));
+            Math.Max(1, camera.GetViewport().GetVisibleRect().Size.Y * camera.GetViewport().Scaling3DScale));
+        _material.SetShaderParameter("visual_time", animationSeconds is { } seconds ? (float)seconds : -1f);
+        _material.SetShaderParameter("corona_scale", sky.HideCompactCorona ? 0f : 1f);
+        _material.SetShaderParameter("jet_scale", sky.HideCompactJets ? 0f : 1f);
 
-        Vector3d? diskAxis = hole?.DiskAxis();
+        Vector3d? diskAxis = hole is null ? null : CompactObjectAppearance.DiskAxis(hole,cinematic);
         bool disk = diskAxis.HasValue;
         Vector3 axis = disk ? SceneAxis(diskAxis.GetValueOrDefault()) : Vector3.Zero;
         _material.SetShaderParameter("disk_normal", inverse * axis);

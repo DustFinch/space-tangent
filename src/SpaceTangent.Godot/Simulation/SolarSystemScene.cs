@@ -1627,11 +1627,14 @@ public partial class SolarSystemScene : Control
             controls.Renderer.ShowSurfaceSiteLabels = view.Sky.SurfacePlaces;
             controls.Renderer.SetLandscape(ViewLandscape(view), view.EarthObserver?.HideLandscapeFog != true);
             controls.Renderer.ArchivedGeometry = index == 0 ? _replay?.ArchivedGeometry : null;
-            bool available = controls.Renderer.Draw(view, snapshot, session.DeltaT);
             // Scale only the 3D buffer. Logical coordinates, 2D overlays and the physical ray integrator stay intact.
             var viewport = (SubViewport)controls.Renderer.GetViewport();
-            float renderScale = controls.Renderer.CompactLensVisible ? LensRenderScale : 1;
+            float requestedScale = view.Sky.CompactQuality is { } quality ? (float)CompactObjectAppearance.RenderScale(quality) : LensRenderScale;
+            bool compactCamera = view.Navigation?.Target is { } compactId && session.World.BlackHoles.Find(compactId) is not null;
+            float renderScale = compactCamera || controls.Renderer.CompactLensVisible ? requestedScale : 1;
             if (viewport.Scaling3DScale != renderScale) viewport.Scaling3DScale = renderScale;
+            bool available = controls.Renderer.Draw(view, snapshot, session.DeltaT);
+            if (!controls.Renderer.CompactLensVisible && viewport.Scaling3DScale != 1) viewport.Scaling3DScale = 1;
             UpdatePointerReadout(controls, view.Sky);
             controls.Renderer.DrawShip(ship, view.Navigation);
             controls.Renderer.SetScriptNotice(session.Notice(index));

@@ -95,8 +95,10 @@ internal partial class SimulationViewport
             return;
         }
         _compactLens ??= new(this, _compactSky, CompactTables);
+        bool cinematic=sky.CompactEmission switch { CompactEmissionMode.Physical=>false, CompactEmissionMode.Illustrative=>true,
+            _=>CinematicCompactLens || sky.CinematicBlackHoles };
         _compactLens.Draw(_navigationCamera, strongest, location, physicalRadius, snapshot.Epoch, sky,
-            _galacticTexture, SpatialStarFieldVisible, CinematicCompactLens || sky.CinematicBlackHoles, companion, companionRadius, CompactDiskEmission);
+            _galacticTexture, SpatialStarFieldVisible || sky.CompactEmission.HasValue, cinematic, companion, companionRadius, CompactDiskEmission, animationSeconds:_compactJourneySeconds);
         _compactFocus = (strongest.Id, location, physicalRadius);
     }
 

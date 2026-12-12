@@ -56,6 +56,10 @@ uniform float disk_temperature = 1.0e6;
 uniform float disk_exposure = 0.4;
 // SceneDiskStyle: 0 physical (optically thick, smooth), 1 cinematic (streaked gas of optical depth DISK_DEPTH).
 uniform float disk_cinematic = 0.0;
+// Optional tour clock freezes plasma motion with presentation pause. Ordinary views retain engine time.
+uniform float visual_time = -1.0;
+uniform float corona_scale = 1.0;
+uniform float jet_scale = 1.0;
 const float DISK_DEPTH = 1.4, CINEMATIC_RANGE = 0.4;
 // Cinematic gas off the plane: the disk's scale height over r, the corona's and the jets' glow (per r_s of path, in
 // units of the disk's display exposure), the corona's scale (inner edges) and the jets' speed (c) and opening.
@@ -262,11 +266,11 @@ void cinematic_step(vec3 a, vec3 b, vec3 n, vec3 e1, float g, float time, inout 
     // The corona: a glow over the inner disk, hotter than the disk, falling off with distance from the hole.
     float r = length(mid);
     vec3 hot = blackbody(3.0 * disk_temperature).rgb * disk_exposure;
-    light += pass * hot * (CORONA_GLOW * exp(-r / (CORONA_SCALE * inner)) * smoothstep(1.0, 1.5, r) * len);
+    light += pass * hot * (corona_scale * CORONA_GLOW * exp(-r / (CORONA_SCALE * inner)) * smoothstep(1.0, 1.5, r) * len);
     // The jets: narrow cones along the axis from above the inner disk, fading out toward the disk's outer radius, the
     // one coming toward the light's path brightened by delta^3 (Doppler factor of gas at JET_SPEED).
     float height = abs(zm), width = 0.3 * inner + JET_OPENING * height;
-    float jet = JET_GLOW * exp(-rho * rho / (width * width)) * smoothstep(inner, 2.0 * inner, height) *
+    float jet = jet_scale * JET_GLOW * exp(-rho * rho / (width * width)) * smoothstep(inner, 2.0 * inner, height) *
         (1.0 - smoothstep(0.6 * disk_outer, disk_outer, height)) * inner / max(height, inner);
     if (jet > 1.0e-5) {
         float cosine = dot(sign(zm) * n, (a - b) / len), gamma = inversesqrt(1.0 - JET_SPEED * JET_SPEED);
@@ -510,7 +514,7 @@ void fragment() {
             vec3 ez = disk_normal, ex = disk_reference, ey = cross(ez, ex);
             mat3 to_hole = transpose(mat3(ex, ey, ez));
             vec3 sky, origin;
-            vec4 traced = kerr_trace(hole_spin, to_hole * (-lens_position / lens_radius * 2.0), to_hole * d, 2.0 * disk_outer, TIME, sky, origin);
+            vec4 traced = kerr_trace(hole_spin, to_hole * (-lens_position / lens_radius * 2.0), to_hole * d, 2.0 * disk_outer, visual_time >= 0.0 ? visual_time : TIME, sky, origin);
             vec3 sky_dir = ex * sky.x + ey * sky.y + ez * sky.z;
             vec3 line = lens_position + (ex * origin.x + ey * origin.y + ez * origin.z) * (0.5 * lens_radius);
             vec3 seen = dot(sky, sky) > 0.5 ? behind_hole(line, sky_dir, face_color(camera_to_sky * sky_dir), PROJECTION_MATRIX, SCREEN_UV,
@@ -525,7 +529,7 @@ void fragment() {
     // Below 1e-5 r_s / r the whole disk spans less than a pixel.
     vec4 disk = vec4(0.0, 0.0, 0.0, 1.0);
     if (u < 1.0 && u > 1.0e-5 && dot(disk_normal, disk_normal) > 0.5)
-        disk = disk_trace(-lens_position / lens_radius, d, disk_normal, disk_reference, TIME);
+        disk = disk_trace(-lens_position / lens_radius, d, disk_normal, disk_reference, visual_time >= 0.0 ? visual_time : TIME);
     vec3 behind = vec3(0.0);
     if (u < 1.0 && disk.a > 0.003) {
         float c = dot(d, h);

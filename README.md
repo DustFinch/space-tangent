@@ -33,6 +33,7 @@ On a fresh start, the simulator opens in a perspective view near Earth with time
 - Open a split view, track different targets and run the clocks independently or in sync. Save the cameras, epochs and ΔT in a scenario. [Observers and views](docs/OBSERVER_VIEWS.md)
 - Observe stars, constellations and deep-sky objects from Earth or space. Set a ground observing site, search for eclipses and satellite passes, and inspect local sky conditions. [Observing](docs/OBSERVERS.md) · [Star and deep-sky catalogues](docs/SPATIAL_SKY.md)
 - Follow Jason-1 and SORCE or replay Cassini and Huygens. Load supported SSC catalogues, sampled trajectories and SPICE mission data from local add-ons. [Science satellites](docs/SCIENCE_ADDONS.md) · [Cassini and Huygens](docs/CASSINI_MISSION.md) · [SSC catalogues](docs/SSC_BODY_CATALOGUES.md) · [Sampled missions](docs/SAMPLED_MISSIONS.md)
+- Explore guided Halley, New Horizons, Local Group, Solar evolution, planetary-nebula and black-hole journeys, with pause, chapters and independent observer cameras. Physical data and illustrative presentation are labelled separately. [Guided journeys](docs/JOURNEYS.md)
 - Run Lua observer scripts or convert supported CEL commands into tours. [Lua scripts](docs/LUA_SCRIPTS.md) · [Tours](docs/TOURS.md)
 
 DE440 supplies the base ephemeris. The maps and mission datasets shown above are optional local inputs with their own distribution terms. The format guides specify the supported catalogue fields and kernel types.

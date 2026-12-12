@@ -14,7 +14,7 @@ namespace SpaceTangent.Godot.Simulation;
 public partial class SolarSystemScene
 {
     private sealed record JourneyContext(SimulationWorld World, int View, int Generation, DeltaTModel DeltaT, int Kind,
-        DateOnly Date, EarthSite Site, string SiteName);
+        DateOnly Date, EarthSite Site, string SiteName, ObjectId? Object = null);
     private readonly ObserverCalculationSlot _journeySearch = new();
     private JourneyContext? _journeyContext;
     private HalleyExperience? _halleyJourney;
@@ -47,7 +47,9 @@ public partial class SolarSystemScene
         _journeyChoice.AddItem(WorkspaceText.Choose("Solar evolution · illustrative · 3 min", "Эволюция Солнца · иллюстрация · 3 мин"));
         _journeyChoice.AddItem(WorkspaceText.Choose("Ring Nebula · 2 min", "Туманность Кольцо · 2 мин"));
         _journeyChoice.AddItem(WorkspaceText.Choose("Dumbbell Nebula · 2 min", "Туманность Гантель · 2 мин"));
+        _journeyChoice.AddItem(WorkspaceText.Choose("Black holes · 2½ min", "Чёрные дыры · 2½ мин"));
         page.AddChild(_journeyChoice);
+        BuildCompactJourneyControls(page);
         _evolutionView = new() { Name = "EvolutionView", Visible = false };
         _evolutionView.AddItem(WorkspaceText.Choose("Inner Solar System", "Внутренняя Солнечная система"));
         _evolutionView.AddItem(WorkspaceText.Choose("All eight orbits", "Все восемь орбит"));
@@ -100,9 +102,20 @@ public partial class SolarSystemScene
         bool galactic = _journeyChoice.Selected == 2;
         bool evolution = _journeyChoice.Selected == 3;
         bool nebula = _journeyChoice.Selected is 4 or 5;
+        UpdateCompactJourneyControls();
         _evolutionView.Visible = evolution;
         _journeyQuality.Visible = galactic || nebula;
         _journeyDate.Visible = _journeySite.Visible = _journeyChoice.Selected == 0;
+        if(_journeyChoice.Selected==6)
+        {
+            _journeyStart.Text=WorkspaceText.Choose("Start the black-hole tour","Начать облёт чёрной дыры");
+            _journeySpace.Text=WorkspaceText.Choose("Wide view · this view","Общий вид · этот вид");
+            _journeyDescription.Text=WorkspaceText.Choose("Approach the disk, inspect the lensed ring, pass safely above the inner region and orbit to the opposite side. The scientific date stays fixed.",
+                "Подлетите к диску, рассмотрите линзированное кольцо, пройдите над внутренней областью и облетите её. Научная дата не меняется.");
+            _journeyNotes.Text=WorkspaceText.Choose("Mass, distance and supplied spin/orientation follow the catalogue. Both camera paths and emission models are approximations. Illustrative mode supplies unknown disk axes and visible plasma; physical mode does not invent an unknown disk. Quality changes 3D resolution, not the lens equations. Plasma motion pauses with the tour.",
+                "Масса, расстояние и заданные вращение/наклон — из каталога. Камерный маршрут и модели излучения приближённые. Иллюстрация добавляет неизвестные оси диска и видимую плазму; физический режим не выдумывает неизвестный диск. Качество меняет разрешение 3D, а не уравнения линзирования. Плазма замирает на паузе.");
+            return;
+        }
         if (nebula)
         {
             _journeyStart.Text = WorkspaceText.Choose("Enter the nebula", "Отправиться в туманность");
@@ -155,7 +168,8 @@ public partial class SolarSystemScene
     {
         if (Session is not { } session) return null;
         if (_journeyChoice.Selected > 0)
-            return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, _journeyChoice.Selected, new(2006, 1, 20), default, "Space journey");
+            return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, _journeyChoice.Selected, new(2006, 1, 20), default, "Space journey",
+                _journeyChoice.Selected==6 ? BlackHoleExperience.Featured[_compactObject.Selected] : null);
         if (!DateOnly.TryParseExact(_journeyDate.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var date)) return null;
         var observer = session[_active].ObserverCamera;
@@ -172,9 +186,9 @@ public partial class SolarSystemScene
 
     private void InvalidateJourney()
     {
-        _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer = null;
+        _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer = null;
         _journeySearch.Cancel(); _journeyPlayback?.Pause();
-        _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _galacticJourney = null; _evolutionJourney = null; _nebulaJourney = null; _journeyContext = null; _journeyDistance = "";
+        _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _galacticJourney = null; _evolutionJourney = null; _nebulaJourney = null; _compactJourney = null; _journeyContext = null; _journeyDistance = "";
         foreach (Node child in _journeyChapters.GetChildren()) { _journeyChapters.RemoveChild(child); child.QueueFree(); }
         _journeySummary.Text = WorkspaceText.Choose("Start again for the selected date and site.", "Начните заново для выбранной даты и площадки.");
         UpdateJourneyControls();
@@ -200,11 +214,18 @@ public partial class SolarSystemScene
                 galactic = new(context.World.StellarOrigin, context.World.DeepSky);
             else if (context.Kind == 3)
                 _evolutionJourney = new();
-            else
+            else if(context.Kind is 4 or 5)
                 _nebulaJourney = new(context.World.DeepSky.Find(new(context.Kind == 4 ? "dso/m57" : "dso/m27")) ??
                     throw new OperationUnavailableException("The selected planetary nebula is absent from the catalogue."), context.World.StellarOrigin);
+            else
+            {
+                if(_views[_active].Renderer.CompactTables is null) throw new OperationUnavailableException("The compact-object renderer is unavailable in this build.");
+                if(_views[_active].Snapshot is not { } snapshot || !ReferenceEquals(_views[_active].SnapshotWorld,context.World))
+                    throw new OperationUnavailableException("The observer snapshot is not ready. Start the tour again after the view updates.");
+                _compactJourney=BlackHoleExperience.FromSnapshot(context.World,snapshot,context.Object!.Value);
+            }
             if (cancellation.IsCancellationRequested || !CanStartSceneWork || context != CurrentJourneyContext()) return;
-            var timeline = halley?.Timeline ?? mission?.Timeline ?? galactic?.Timeline ?? _evolutionJourney?.Timeline ?? _nebulaJourney!.Timeline;
+            var timeline = halley?.Timeline ?? mission?.Timeline ?? galactic?.Timeline ?? _evolutionJourney?.Timeline ?? _nebulaJourney?.Timeline ?? _compactJourney!.Timeline;
             _journeyContext = context; _halleyJourney = halley; _missionJourney = mission; _galacticJourney = galactic; _journeyPlayback = new(timeline);
             _journeyRenderer = _views[_active].Renderer;
             _journeyProgress.MaxValue = timeline.DurationSeconds;
@@ -213,7 +234,8 @@ public partial class SolarSystemScene
                 WorkspaceText.Choose("New Horizons · 2006–2015\nImported trajectory · 15 minutes", "New Horizons · 2006–2015\nИмпортированная траектория · 15 минут") :
                 galactic is not null ? WorkspaceText.Choose("Milky Way → Andromeda\nIllustrative flight · physical date held", "Млечный Путь → Андромеда\nИллюстративный полёт · дата сохранена") :
                 _evolutionJourney is not null ? WorkspaceText.Choose("Solar evolution · ILLUSTRATIVE\nScientific date and camera held", "Эволюция Солнца · ИЛЛЮСТРАЦИЯ\nНаучная дата и камера сохранены") :
-                _nebulaJourney!.Model.Source.Name + WorkspaceText.Choose("\nIllustrative volume · physical date held", "\nИллюстративный объём · дата сохранена");
+                _nebulaJourney is not null ? _nebulaJourney.Model.Source.Name + WorkspaceText.Choose("\nIllustrative volume · physical date held", "\nИллюстративный объём · дата сохранена") :
+                _compactJourney!.Hole.Name+WorkspaceText.Choose("\nSupported camera tour · physical date held","\nИллюстративный облёт · дата сохранена");
             foreach (var chapter in timeline.Chapters)
             {
                 var button = AddButton(_journeyChapters, JourneyTitle(chapter), () =>
@@ -244,6 +266,17 @@ public partial class SolarSystemScene
                 _journeyDistance = WorkspaceText.Choose("Illustrative future age: +", "Иллюстративный возраст: +") +
                     FormattableString.Invariant($"{frame.FutureGigayears:F2} Gyr");
                 _journeyExpectedMode = session[_active].Mode;
+            }
+            else if(_compactJourney is not null)
+            {
+                var camera=_compactJourney.CameraAt(_journeyPlayback.Seconds);
+                session.OpenJourneyCamera(_active,epoch,camera,55);
+                session.SetSkyLayers(_active,session[_active].Sky with {CompactEmission=session[_active].Sky.CompactEmission??CompactEmissionMode.Illustrative,
+                    CompactQuality=session[_active].Sky.CompactQuality??CompactRenderQuality.Balanced});
+                _views[_active].Renderer.SetCompactJourneyTime(_journeyPlayback.Seconds);
+                _journeyDistance=FormattableString.Invariant($"{camera.RangeKilometers/_compactJourney.Hole.SchwarzschildRadiusKilometers:F1} r_s · r_s = {_compactJourney.Hole.SchwarzschildRadiusKilometers:N0} km\n")+
+                    WorkspaceText.Choose("Catalogue mass: ","Масса по каталогу: ")+FormattableString.Invariant($"{_compactJourney.Hole.MassSolar:G4} M☉");
+                _journeyExpectedMode=CameraMode.Solar;
             }
             else if (_nebulaJourney is not null)
             {
@@ -320,6 +353,7 @@ public partial class SolarSystemScene
         PauseJourney();
         if (_evolutionJourney is not null) { InvalidateJourney(); Refresh(); return; }
         if (_nebulaJourney is not null) { _journeyPlayback!.Seek(0); ApplyJourneyPosition(); Refresh(); return; }
+        if (_compactJourney is not null) { _journeyPlayback!.Seek(0); ApplyJourneyPosition(); Refresh(); return; }
         var session = Session!;
         if (_galacticJourney is not null)
         { _journeyPlayback!.Seek(185); ApplyJourneyPosition(); Refresh(); return; }
@@ -355,12 +389,13 @@ public partial class SolarSystemScene
             _journeyPlayback?.Pause();
             if (_journeyContext is { } context && (context.World != Session!.World || context.DeltaT != Session.DeltaT || context.Generation != _loadGeneration ||
                     !Enumerable.Range(0, Session.ViewCount).Any(i => Session.ViewIdentity(i) == context.View)))
-            { _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer = null; }
+            { _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer = null; }
         }
         _journeyPlay.Disabled = !valid || _journeyPlayback!.Playing;
         _journeyPause.Disabled = _journeyPlayback?.Playing != true;
         _journeySpace.Disabled = !valid; _journeyProgress.Editable = valid;
         _journeyQuality.Select(Session![_active].Sky.GalaxyQuality switch { GalacticVolumeQuality.Fast => 0, GalacticVolumeQuality.Detailed => 2, _ => 1 });
+        UpdateCompactJourneyControls();
         _journeyProgress.SetValueNoSignal(_journeyPlayback?.Seconds ?? 0);
         foreach (var button in _journeyChapters.GetChildren().OfType<Button>()) button.Disabled = !valid;
         _journeyCaption.Text = valid ? JourneyTitle(_journeyPlayback!.Position.Chapter) + "\n" + JourneyCaption(_journeyPlayback.Position.Chapter) + "\n" +

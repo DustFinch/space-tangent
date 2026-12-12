@@ -105,6 +105,7 @@ internal partial class SimulationViewport : Node3D
         CloseJourneyOverview();
         _evolution?.Close();
         _nebulae?.Close();
+        _compactLens?.Close();
         _opticalRendering?.Close();
         _referenceMarkRendering?.Close();
         _stars?.Close();

@@ -16,13 +16,21 @@ public readonly record struct SkyLayerSettings(bool Stars, bool Labels, bool Equ
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GalacticVolumeQuality? GalaxyQuality { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CompactRenderQuality? CompactQuality { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CompactEmissionMode? CompactEmission { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HideCompactCorona { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HideCompactJets { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DeepSkyVisibility? DeepSkyFilter { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? OpenClusterLabels { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? NebulaLabels { get; init; }
     [JsonIgnore]
-    internal bool HasDeepSkyPreferences => DeepSkyFilter.HasValue || OpenClusterLabels.HasValue || NebulaLabels.HasValue || LiveGalaxies || GalaxyQuality.HasValue;
+    internal bool HasDeepSkyPreferences => DeepSkyFilter.HasValue || OpenClusterLabels.HasValue || NebulaLabels.HasValue || LiveGalaxies || GalaxyQuality.HasValue || CompactQuality.HasValue || CompactEmission.HasValue || HideCompactCorona || HideCompactJets;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MinorBodyLabels { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -118,6 +126,7 @@ public readonly record struct SkyLayerSettings(bool Stars, bool Labels, bool Equ
     public bool Visible => Markings != SkyMarkings.None || Stars || Labels || EquatorialGrid || HasAlternateGrids || ConstellationBoundaries || Constellations || DeepSky || Meteors || ShowMeteorRadiants || ConstellationArt || SurveyId is not null;
 
     internal bool IsValid() => (Markings & ~SupportedMarkings) == 0 && (GalaxyQuality is null || Enum.IsDefined(GalaxyQuality.Value)) &&
+        (CompactQuality is null || Enum.IsDefined(CompactQuality.Value)) && (CompactEmission is null || Enum.IsDefined(CompactEmission.Value)) &&
         (CultureId is null || SkyCultureLibrary.ValidId(CultureId)) && Enum.IsDefined(CultureNames) &&
                 (SurveyId is null || LocalSkySurvey.ValidId(SurveyId)) && SurveyBrightness is null or (>= 0 and <= 2) &&
         (SmallBodies is not { } minorBodies || Enum.IsDefined(minorBodies)) && (MeteorRateMultiplier is not { } rate || ValidMeteorRate(rate)) && (DeepSkyFilter is not { } filter || filter.IsValid());

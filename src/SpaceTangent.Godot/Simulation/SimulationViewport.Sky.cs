@@ -54,7 +54,8 @@ internal partial class SimulationViewport
         if (_spaceSky is not null)
         {
             var frame = new ObserverRenderFrame(observer, snapshot, deltaT);
-            bool spatialSky = SpatialStarFieldVisible || observer.Sky.LiveGalaxies && observer.Navigation is { } volumePose && CatalogueWorld is { } volumeWorld &&
+            bool spatialSky = SpatialStarFieldVisible || observer.Sky.CompactEmission.HasValue && observer.Navigation?.Target is { } compactId && CatalogueWorld?.BlackHoles.Find(compactId) is not null ||
+                observer.Sky.LiveGalaxies && observer.Navigation is { } volumePose && CatalogueWorld is { } volumeWorld &&
                 (volumePose.AnchorKilometers + volumePose.ResolvePlacement(snapshot, deltaT).OffsetKilometers - volumeWorld.StellarOrigin).Length > .025 * StellarEntry.KilometersPerLightYear;
             var display = _skyPresentation!.PrepareSurveys(frame, spatialSky, CompactLensVisible, _galacticTexture is not null || _liveGalacticVolume);
             var camera = display.Camera;

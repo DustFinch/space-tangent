@@ -9,7 +9,7 @@ namespace SpaceTangent.Godot.Simulation;
 
 internal partial class SimulationViewport
 {
-    private const double CometFadeDistance = 5 * 149_597_870.7;
+    private const double CometFadeDistance = CometTailShape.FadeDistanceKilometers;
     private const int MaximumActiveComets = 16;
     private readonly List<(ObjectId Id, CartesianState State, double Radius, double Distance)> _cometCandidates = [];
     private readonly List<CometVisual> _cometVisuals = [];
@@ -28,16 +28,8 @@ internal partial class SimulationViewport
             if (_cometVisuals.Count <= i)
                 _cometVisuals.Add(new(this));
             var (id, state, radius, distance) = _cometCandidates[i];
-            CartesianState relative = state - sun;
-            Vector3d away = relative.PositionKilometers / distance;
-            Vector3d motion = relative.VelocityKilometersPerSecond;
-            Vector3d trail = away * Vector3d.Dot(motion, away) - motion;
-            if (trail.Length > 0)
-                trail /= trail.Length;
-            // A qualitative activity profile. Strong activity is confined to the inner system.
-            double length = 1e15 / distance * (radius / 5);
-            float brightness = .5f * (float)Math.Clamp((CometFadeDistance - distance) / (CometFadeDistance * .8), 0, 1);
-            _cometVisuals[i].Draw(id, state.PositionKilometers, away, trail, length, brightness,
+            var shape = CometTailShape.Sample(state, sun, radius)!.Value;
+            _cometVisuals[i].Draw(id, state.PositionKilometers, shape.Away, shape.Trail, shape.LengthKilometers, (float)shape.Brightness,
                 units, _navigationCamera, project);
         }
 

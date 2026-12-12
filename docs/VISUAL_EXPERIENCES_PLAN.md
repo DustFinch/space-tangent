@@ -96,4 +96,10 @@ Acceptance:
 
 Each implementation commit must build and have passing relevant tests. Keep commits cohesive; do not make a nonworking intermediate feature look complete. Record each journey's model, UI and rendered acceptance separately. Existing scientific tests, imported original add-ons and inactive-desktop GPU probes remain required evidence; a populated menu alone is not completion.
 
+### Verified milestones
+
+- Halley: implemented with shared presentation transport, a calculated 1986 dark-sky interval, ground dust/ion tails and a tracked space comparison. Twenty-nine new application tests pass, including the original comet catalogue with DE440 and both southern sites. The full application suite passes 891 tests with 11 existing optional-data skips. Inactive-desktop input/GPU acceptance verifies extended tail pixels, chapters, pause/restart/Escape, view switching, synchronized and independent clocks, scenario restore, reload and Delta-T.
+- New Horizons: public reconstructed kernels have been obtained and their segment/frame/coverage inventory independently inspected. Mission state comparison, presentation and rendering remain pending.
+- Local Group, illustrative evolution, nebula volumes and compact-object journeys remain pending. A fresh expanded full coverage measurement and final Windows candidate are still required; the focused Halley run is not evidence that the whole package has reached 95 percent.
+
 The final report will list delivered journeys, verified datasets and limitations, test results and skips, exact coverage, local commits, screenshots and the final build. Missing optional source archives and deliberately excluded network services remain explicit gaps. Shader execution, image quality and user acceptance remain separate from managed line coverage.

@@ -195,6 +195,7 @@ internal sealed partial class SurfaceProjection
         DrawSatelliteFlares(world, lighting, observer, sample, model, forward, optics);
         DrawPlanets(snapshot, sample, lighting, observer, trueAngularScale || optics is not null,
             forward, right, cameraUp);
+        DrawGroundComets(world, snapshot, sample, lighting, observer, sky, selection);
         _material.SetShaderParameter("earth_to_sun", Convert(lighting.EarthToSun));
         _material.SetShaderParameter("earth_to_moon", Convert(lighting.EarthToMoon));
         var sunOffset = TargetOffset(sample.Sun);

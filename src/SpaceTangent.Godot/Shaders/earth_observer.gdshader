@@ -204,6 +204,36 @@ float grid_line(float coordinate) {
     return 1.0 - smoothstep(0.0, max(fwidth(coordinate), 0.001), distance);
 }
 
+uniform int ground_comet_count = 0;
+uniform vec4 ground_comet_heads[4];
+uniform vec4 ground_comet_ion[4];
+uniform vec4 ground_comet_dust[4];
+
+// Qualitative dust/ion activity laid out using physical nucleus and anti-solar directions.
+float comet_ribbon(vec3 ray, vec3 head, vec4 tip) {
+    vec3 axis = tip.xyz - head;
+    float along = dot(ray - head, axis) / max(dot(axis, axis), 1e-12);
+    if (along < 0.0 || along > 1.0) return 0.0;
+    vec3 centre = normalize(mix(head, tip.xyz, along));
+    float width = max(tip.w * (0.15 + 0.85 * along), 1e-6);
+    vec3 delta = ray - centre;
+    return exp(-3.0 * dot(delta, delta) / (width * width)) * pow(1.0 - along, 1.5) * smoothstep(0.0, 0.02, along);
+}
+
+vec3 comet_glow(vec3 ray) {
+    vec3 glow = vec3(0.0);
+    for (int i = 0; i < ground_comet_count; i++) {
+        vec4 head = ground_comet_heads[i];
+        float radius = max(ground_comet_dust[i].w * 0.1, 1e-6);
+        vec3 delta = ray - head.xyz;
+        float coma = 1.5 * exp(-5.0 * dot(delta, delta) / (radius * radius));
+        glow += head.w * (vec3(0.89, 0.93, 1.0) * coma +
+            vec3(0.88, 0.83, 0.73) * comet_ribbon(ray, head.xyz, ground_comet_dust[i]) +
+            vec3(0.35, 0.55, 1.0) * 0.7 * comet_ribbon(ray, head.xyz, ground_comet_ion[i]));
+    }
+    return glow;
+}
+
 void fragment() {
     vec2 screen = vec2(2.0 * UV.x - 1.0, 1.0 - 2.0 * UV.y);
     screen.x *= SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
@@ -233,6 +263,10 @@ void fragment() {
     }
     if (!ground && ground_planet_count > 0) {
         background = planet_discs(ray, background);
+    }
+    if (!ground && ground_comet_count > 0) {
+        float dark = show_atmosphere ? 1.0 - smoothstep(-0.208, -0.087, dot(sun_dir, site_up)) : 1.0;
+        background += comet_glow(ray) * dark / (1.0 + 64.0 * sky_glow);
     }
     if (!ground) {
         background = solar_disc(ray, background);

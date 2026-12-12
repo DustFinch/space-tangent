@@ -271,6 +271,7 @@ public partial class SolarSystemScene : Control
             new(TogglePlaying, Synchronize, SeekUtc, SeekTimeline, Advance, SetDeltaT, UpdateActiveFrame), CivilTimeLabel);
         BuildAlmanacControls();
         BuildEclipseControls();
+        BuildJourneyControls();
         BuildObserverCharts();
 
         _layersPanel = new(_workspace,
@@ -669,6 +670,7 @@ public partial class SolarSystemScene : Control
                 TogglePlaying(_active);
                 break;
             case Key.Escape:
+                PauseJourney();
                 _eclipseWatching = false;
                 UpdateEclipseControls();
                 if (Replaying)
@@ -703,6 +705,7 @@ public partial class SolarSystemScene : Control
         _eventSearch.Dispose();
         _almanacSearch.Dispose();
         _eclipseSearch.Dispose();
+        _journeySearch.Dispose();
         _chartSearch.Dispose();
         _tonightSearch.Dispose();
         _landscapeLifetime.Cancel();
@@ -731,6 +734,7 @@ public partial class SolarSystemScene : Control
             delta = 1.0 / WindowRecording.FramesPerSecond;
         FlyShip(delta);
         bool changed = AdvanceEclipse(delta);
+        changed |= AdvanceJourney(delta);
         changed |= Session?.Tick(delta) == true || PathsRequireImmediate;
         if (Session is not null)
         {
@@ -1346,6 +1350,7 @@ public partial class SolarSystemScene : Control
     private CancellationToken BeginLoad()
     {
         if (_eclipseContacts is not null) InvalidateEclipse();
+        if (_journeyChapters is not null) InvalidateJourney();
         return _addonLoads.Begin();
     }
 
@@ -1683,6 +1688,7 @@ public partial class SolarSystemScene : Control
         }
         UpdateActiveFrame();
         UpdateEclipseControls();
+        UpdateJourneyControls();
     }
 
     private static bool IsLoadError(Exception error) => ExpectedFailures.IsExpected(error);

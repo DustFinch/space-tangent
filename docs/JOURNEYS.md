@@ -8,6 +8,16 @@ A journey is attached to the view in which it was started. Switching to another 
 
 Reloading add-ons preserves the current camera and time, stops playback and invalidates the prepared journey. Start again to resolve objects against the new catalogue. A saved scenario retains the ordinary observer state; it does not silently restart a presentation on opening.
 
+## Milky Way to Andromeda
+
+Choose **Milky Way → Andromeda** and start the four-minute tour. Eight chapters cross the Solar neighbourhood, nearby stars, the Milky Way disk and halo, the Local Group and Andromeda's disk. The camera moves continuously in one spatial coordinate frame. Nearby stars use the installed spatial catalogue, so a real HYG catalogue is needed for stellar parallax; the large-scale galactic shapes are available without downloading artwork.
+
+This is an explicitly illustrative, faster-than-light camera flight. The physical date stays fixed throughout; it is neither a spacecraft trajectory nor a cosmological evolution. Distances are shown in light years. The live Andromeda volume and the flight use the same installed catalogue centre, including an imported DSC override. Internal stellar distributions, dust and emission colours are illustrative. The normal static galactic sky retains its separate measured local dust-map path.
+
+**Local Group overview · this view** pauses at a wide view of the Milky Way and Andromeda. Chapter buttons return to other scales. Fast, Balanced and Detailed quality use bounded 32, 64 and 96 ray samples per intersected volume. Quality and the live-volume preference belong to each observer and survive scene save and add-on reload. Turning off **Deep-sky objects** hides the volumes without moving the camera. Ordinary navigation remains available after pausing or stopping the tour.
+
+The inactive-desktop input/GPU test uses `SPACETANGENT_LOCAL_GROUP_JOURNEY_SMOKE_ONLY=1` with a pinned real spatial catalogue. It exercises every chapter, continuous playback, layer toggling at an unchanged camera, all quality settings and reload/save with independent epochs, cameras and Delta-T. Rendered inside/outside views and per-viewport GPU timings are retained. The shader executes on the GPU; its visual acceptance is separate from managed line coverage.
+
 ## Halley from Earth
 
 Choose **8 April 1986**, **Siding Spring** or **La Silla**, then **Start Halley journey**. An installed SSC comet catalogue containing Halley is required. The application resolves the imported object and calculates its highest dark-sky position on that UTC date, requiring the comet to be above 15 degrees and the Sun below minus 12 degrees. It selects a continuous interval of up to three hours and presents it in two minutes. Other dates and the current view's Earth site are also available; unsuitable observing intervals are refused explicitly.

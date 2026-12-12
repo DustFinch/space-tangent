@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
+using SpaceTangent.Core.Observing;
 using SpaceTangent.Application;
 using SpaceTangent.Contracts;
 using SpaceTangent.Core.Time;
@@ -53,7 +54,9 @@ internal partial class SimulationViewport
         if (_spaceSky is not null)
         {
             var frame = new ObserverRenderFrame(observer, snapshot, deltaT);
-            var display = _skyPresentation!.PrepareSurveys(frame, SpatialStarFieldVisible, CompactLensVisible, _galacticTexture is not null);
+            bool spatialSky = SpatialStarFieldVisible || observer.Sky.LiveGalaxies && observer.Navigation is { } volumePose && CatalogueWorld is { } volumeWorld &&
+                (volumePose.AnchorKilometers + volumePose.ResolvePlacement(snapshot, deltaT).OffsetKilometers - volumeWorld.StellarOrigin).Length > .025 * StellarEntry.KilometersPerLightYear;
+            var display = _skyPresentation!.PrepareSurveys(frame, spatialSky, CompactLensVisible, _galacticTexture is not null || _liveGalacticVolume);
             var camera = display.Camera;
             float tangent = display.Tangent;
             bool catalogue = display.Catalogue;

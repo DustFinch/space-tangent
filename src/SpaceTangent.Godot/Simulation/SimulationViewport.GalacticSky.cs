@@ -35,6 +35,7 @@ internal partial class SimulationViewport
             return;
         _galacticMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/galactic_background.gdshader") };
         ConfigureGalacticAxes(_galacticMaterial);
+        ConfigureLiveGalaxies(_galacticMaterial, DeepSkyIndex.Default);
         _hasZodiacalMap = zodiacalMap is not null;
         if (zodiacalMap is not null)
             _galacticMaterial.SetShaderParameter("zodiacal_map", zodiacalMap);
@@ -46,6 +47,8 @@ internal partial class SimulationViewport
     private void PrepareGalacticSky(ObserverView observer, WorldSnapshot snapshot, DeltaTModel deltaT)
     {
         int previousMask = _volumetricNeighbours;
+        _liveGalacticVolume = false;
+        _galacticMaterial?.SetShaderParameter("live_galaxies", false);
         _volumetricNeighbours = 0;
         if (_galacticCanvas is null || GalacticCache is not { } cache || !observer.Sky.DeepSky)
         {
@@ -62,13 +65,27 @@ internal partial class SimulationViewport
         }
         var galactocentric = GalacticLight.Galactocentric(observerPosition / StellarEntry.KilometersPerLightYear);
         var filter = observer.Sky.DeepSkyFilter ?? DeepSkyVisibility.All;
+        bool live = observer.Sky.LiveGalaxies && observer.Navigation is { } navigation &&
+            (navigation.Target is not { } target || CatalogueWorld?.BlackHoles.Find(target) is null);
         int mask = 0;
         for (int index = 0; index < NearbyGalaxyIds.Length; index++)
         {
             var body = CatalogueWorld?.DeepSky.Find(NearbyGalaxyIds[index]);
             bool allowed = body is not null ? filter.Allows(body) : (filter.Kinds & 1) != 0 && filter.Catalogues is null;
-            if (allowed && GalacticLight.IsVolumetric(GalacticLight.Neighbours[index], galactocentric))
+            if (allowed && (live || GalacticLight.IsVolumetric(GalacticLight.Neighbours[index], galactocentric)))
                 mask |= 1 << index;
+        }
+        if (live)
+        {
+            ConfigureLiveGalaxies(_galacticMaterial!, CatalogueWorld?.DeepSky ?? DeepSkyIndex.Default);
+            _liveGalacticVolume = true; _volumetricNeighbours = mask;
+            GalacticSkyCenter = galactocentric; _galacticTexture = null;
+            _galacticMaterial!.SetShaderParameter("live_galaxies", true);
+            _galacticMaterial.SetShaderParameter("live_eye", new Vector3((float)galactocentric.X, (float)galactocentric.Y, (float)galactocentric.Z));
+            _galacticMaterial.SetShaderParameter("live_steps", (int)(observer.Sky.GalaxyQuality ?? GalacticVolumeQuality.Balanced));
+            _galacticMaterial.SetShaderParameter("live_mask", mask);
+            _surface?.SetGalacticSky(null);
+            return;
         }
         var (texture, center) = cache.Request(galactocentric, mask);
         if (texture is not null)
@@ -104,7 +121,7 @@ internal partial class SimulationViewport
         }
         else if (_hasZodiacalMap)
             material.SetShaderParameter("show_zodiacal_light", false);
-        _galacticCanvas.Visible = orbital && (galactic || zodiacal) && camera is not null;
+        _galacticCanvas.Visible = orbital && (galactic || _liveGalacticVolume || zodiacal) && camera is not null;
         if (!_galacticCanvas.Visible)
             return;
         Basis basis = camera!.GlobalBasis;

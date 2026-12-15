@@ -43,7 +43,7 @@ public sealed partial class SimulationSession
     public ObserverView this[int view] => DisplayView(view);
 
     public int ViewIdentity(int view) => _viewIds[view];
-    internal int IndexOfView(int identity) => _viewIds.IndexOf(identity);
+    public int IndexOfView(int identity) => _viewIds.IndexOf(identity);
 
     public SimulationScenario CaptureScenario(int activeView)
     {
@@ -57,7 +57,9 @@ public sealed partial class SimulationSession
             { SplitLayout = SplitLayout, Layout = Layout.IsDefault ? null : Layout, NightMode = NightMode };
     }
 
-    public void RestoreScenario(SimulationScenario scenario)
+    public void RestoreScenario(SimulationScenario scenario) => RestoreScenario(scenario, null);
+
+    private void RestoreScenario(SimulationScenario scenario, int[]? returningIds)
     {
         var validated = ScenarioRestoration.Validate(World, scenario);
         ClearGuidedSky();
@@ -77,12 +79,12 @@ public sealed partial class SimulationSession
         {
             _flights.Add(null);
             _trackingEpochs.Add(view.Navigation is { Tracking: true, Target: { } target } ? (target, view.Epoch) : null);
-            _viewIds.Add(_nextViewId++);
+            _viewIds.Add(returningIds is null ? _nextViewId++ : returningIds[_viewIds.Count]);
         }
         Layout = layout;
         _clocks.Restore(scenario.Synchronized, scenario.ClockOwner);
         NightMode = scenario.NightMode;
-        if (Synchronized)
+        if (Synchronized && returningIds is null)
             SharePlaybackRate(owner.PlaybackRate ?? DefaultPlaybackRate(owner.Mode));
         SplitLayout = scenario.SplitLayout;
         DeltaT = scenario.DeltaT;

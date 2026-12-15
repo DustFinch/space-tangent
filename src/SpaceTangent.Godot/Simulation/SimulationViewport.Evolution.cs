@@ -6,6 +6,7 @@ namespace SpaceTangent.Godot.Simulation;
 internal partial class SimulationViewport
 {
     private SolarEvolutionPresentation? _evolution;
+    internal void SetEvolutionLabels(bool visible) => _evolution?.ShowLabels(visible);
     internal bool EvolutionVisible => !_renderResourcesClosed && _evolution?.Visible == true;
 
     internal void SetEvolution(SolarEvolutionFrame? frame, EvolutionView view = EvolutionView.InnerSystem, double seconds = 0)

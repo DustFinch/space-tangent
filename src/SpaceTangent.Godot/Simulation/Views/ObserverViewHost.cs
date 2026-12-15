@@ -241,12 +241,15 @@ internal sealed class ObserverViewHost
         Active = 0;
     }
 
+    internal bool CleanFrame { get; set; }
+    private readonly StyleBoxEmpty _cleanFrame = new();
+
     internal void UpdateActiveStyle()
     {
         for (int index = 0; index < Views.Count; index++)
         {
             var frame = Views[index].Panel;
-            var style = index == Active ? _activeFrame : _inactiveFrame;
+            StyleBox style = CleanFrame ? _cleanFrame : index == Active ? _activeFrame : _inactiveFrame;
             if (frame.GetThemeStylebox("panel") != style)
                 frame.AddThemeStyleboxOverride("panel", style);
         }

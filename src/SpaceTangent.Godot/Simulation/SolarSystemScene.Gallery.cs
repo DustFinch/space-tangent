@@ -8,12 +8,23 @@ namespace SpaceTangent.Godot.Simulation;
 public partial class SolarSystemScene
 {
     private JourneyGallery? _gallery;
+    private Visit? _preparing;
+
+    private void CancelGalleryPreparation()
+    {
+        if (_preparing is not { } pending) return;
+        _preparing = null;
+        InvalidateJourney();
+        InvalidateEclipse();
+        _workspace.Open(pending.Page);
+    }
     private Button _galleryButton = null!;
     private FileDialog _openSceneDialog = null!;
 
     private void OpenGallery()
     {
         if (!CanStartSceneWork) return;
+        CancelGalleryPreparation();
         Navigation.ClearKeys();
         _shipKeys.Clear();
         PauseJourney();
@@ -41,6 +52,16 @@ public partial class SolarSystemScene
         CloseGallery();
         GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
         if (!offer.Available) { _workspace.Open("AddOns"); return; }
+        EndVisit(false);
+        var visit = new Visit(offer, Session!.CaptureJourneyOrigin(_active), Session.ViewIdentity(_active), _workspace.SelectedPage);
+        _preparing = visit;
+        try { await PrepareOffer(visit); }
+        finally { if (ReferenceEquals(_preparing, visit)) _preparing = null; }
+    }
+
+    private async Task PrepareOffer(Visit visit)
+    {
+        var offer = visit.Offer;
         InvalidateJourney();
         InvalidateEclipse();
         if (offer.Id == JourneyId.Eclipse)
@@ -49,7 +70,11 @@ public partial class SolarSystemScene
             _eclipseDate.Text = "2024-04-08";
             _eclipseSite.Select(0);
             await FindEclipse();
-            if (ValidEclipse()) PlayEclipse();
+            if (ReferenceEquals(visit, _preparing) && ValidEclipse())
+            {
+                PlayEclipse();
+                StartPlayer(visit);
+            }
             return;
         }
 
@@ -69,5 +94,6 @@ public partial class SolarSystemScene
         }
         ChooseJourney();
         await StartJourney();
+        if (ReferenceEquals(visit, _preparing)) StartPlayer(visit);
     }
 }

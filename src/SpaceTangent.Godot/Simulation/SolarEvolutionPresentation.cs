@@ -24,6 +24,11 @@ internal sealed class SolarEvolutionPresentation
     private readonly List<Resource> _owned = [];
     private bool _closed;
     internal bool Visible => !_closed && _layer.Visible;
+    internal void ShowLabels(bool enabled)
+    {
+        _legend.Visible = enabled;
+        foreach (var name in _names) name.Modulate = enabled ? Colors.White : Colors.Transparent;
+    }
 
     internal SolarEvolutionPresentation(Node parent, PlanetTextures? textures, EarthOrbitTextures? earth)
     {

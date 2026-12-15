@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using Godot;
+using SpaceTangent.Application;
+using SpaceTangent.Godot.UI;
+using static SpaceTangent.Godot.UI.WorkspaceText;
+
+namespace SpaceTangent.Godot.Simulation;
+
+public partial class SolarSystemScene
+{
+    private sealed record Visit(JourneyOffer Offer, SimulationSession.JourneyOrigin Source, int Owner, string? Page);
+    private Visit? _visit;
+    private JourneyPlayer? _player;
+    private bool Watching => _visit is not null && _player is { Exploring: false };
+
+    private void StartPlayer(Visit visit)
+    {
+        if (!CanStartSceneWork || Session!.ViewIdentity(_active) != visit.Owner) return;
+        bool eclipse = visit.Offer.Id == JourneyId.Eclipse;
+        if (eclipse ? !ValidEclipse() : !ValidJourney()) return;
+        _player ??= new JourneyPlayer(this, new(TogglePlayer, SeekPlayer, ChangePlayerAngle,
+            Explore, ResumeRoute, () => EndVisit(false), () => EndVisit(true), ToggleCleanFrame));
+        var title = JourneyGallery.Description(visit.Offer.Id).Title;
+        var angle = visit.Offer.Id switch
+        {
+            JourneyId.Halley or JourneyId.NewHorizons => Choose("Overview", "Общий план"),
+            JourneyId.Evolution => Choose("Next scale", "Сменить масштаб"),
+            JourneyId.LocalGroup => Choose("Group view", "Общий план"),
+            JourneyId.Nebula or JourneyId.BlackHole => Choose("Wide view", "Издалека"),
+            _ => ""
+        };
+        var story = _eclipseResult?.Story;
+        _player.Start(title, visit.Offer.Seconds, eclipse
+            ? story!.Moments.Select(m => (story.SecondsAt(m.Epoch), EclipseMomentTitle(m.Kind, story.Eclipse.Class))).ToArray()
+            : _journeyPlayback!.Timeline.Chapters.Select(c => (c.Seconds, JourneyTitle(c))).ToArray(), angle);
+        _visit = visit;
+        SetPlayerMode(false, false);
+        Refresh();
+    }
+
+    private void SetPlayerMode(bool explore, bool clean)
+    {
+        _player!.SetMode(explore, clean);
+        _workspace.SetPresentation(!explore || clean);
+        _viewHost.CleanFrame = clean;
+        foreach (var controls in _views)
+        {
+            controls.Play.GetParent<Control>().Visible = controls.Epoch.Visible = explore && !clean;
+            controls.Measurements.Visible = explore && !clean;
+            if (controls.PointerReadout is { } pointer) pointer.Hide();
+            controls.Renderer.SetEvolutionLabels(!clean);
+        }
+        GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
+        ResetPerspectiveScale();
+    }
+
+    private void UpdatePlayer()
+    {
+        if (_visit is not { } visit) return;
+        var session = Session!;
+        if (session.IndexOfView(visit.Owner) < 0 ||
+            (visit.Offer.Id == JourneyId.Eclipse ? _eclipseResult is null : _journeyPlayback is null))
+        {
+            EndVisit(false);
+            return;
+        }
+        if (!Watching) return;
+        if (session.ViewIdentity(_active) != visit.Owner) { Explore(); return; }
+        var view = session[_active];
+        string clock = CivilTimeLabel(view.Epoch, session.DeltaT);
+        if (visit.Offer.Id == JourneyId.Eclipse)
+        {
+            _player!.ShowFrame(_eclipseWatching, _eclipseSeconds, clock, _eclipsePhase.Text.Split('\n')[0]);
+            return;
+        }
+        var playback = _journeyPlayback!;
+        var chapter = WorkspaceText.Chapter(playback.Position.Chapter);
+        int period = chapter.Caption.IndexOf(". ", StringComparison.Ordinal);
+        string subtitle = period < 0 ? chapter.Caption : chapter.Caption[..(period + 1)];
+        if (visit.Offer.Id == JourneyId.Evolution) clock = _journeyDistance;
+        _player!.ShowFrame(playback.Playing, playback.Seconds, clock, subtitle);
+    }
+
+    private void TogglePlayer()
+    {
+        if (!Watching) return;
+        if (!ToggleGuidedPlayback()) ResumeRoute();
+        UpdatePlayer();
+    }
+
+    private void SeekPlayer(double seconds)
+    {
+        if (!Watching) return;
+        if (_visit!.Offer.Id == JourneyId.Eclipse) OpenEclipseAt(seconds);
+        else if (ValidJourney())
+        {
+            _journeyPlayback!.Seek(seconds);
+            ApplyJourneyPosition();
+            Refresh();
+        }
+    }
+
+    private void ChangePlayerAngle()
+    {
+        if (!Watching) return;
+        if (_visit!.Offer.Id == JourneyId.Evolution)
+        {
+            _evolutionView.Select((_evolutionView.Selected + 1) % _evolutionView.ItemCount);
+            ApplyJourneyPosition();
+            Refresh();
+        }
+        else CompareJourneyInSpace();
+    }
+
+    private void ToggleCleanFrame()
+    {
+        if (_visit is null) return;
+        SetPlayerMode(_player!.Exploring, !_player.Clean);
+        Refresh();
+    }
+
+    private void Explore()
+    {
+        if (_visit is null) return;
+        _eclipseWatching = false;
+        PauseJourney();
+        _journeyRenderer?.SetEvolution(null);
+        _workspace.Open(null);
+        SetPlayerMode(true, false);
+        Refresh();
+    }
+
+    private void ResumeRoute()
+    {
+        if (_visit is not { } visit) return;
+        int view = Session!.IndexOfView(visit.Owner);
+        if (view < 0) { EndVisit(false); return; }
+        ActivateView(view);
+        bool eclipse = visit.Offer.Id == JourneyId.Eclipse;
+        if (eclipse ? !ValidEclipse() : !ValidJourney())
+        {
+            _status.Text = Choose("The observer changed. Start the route again.", "Условия изменились. Запустите маршрут заново.");
+            EndVisit(false);
+            return;
+        }
+        SetPlayerMode(false, false);
+        if (eclipse) PlayEclipse();
+        else PlayJourney();
+    }
+
+    private void EndVisit(bool restore)
+    {
+        if (_visit is not { } visit) return;
+        _visit = null;
+        Session!.ClearGuidedSky(keepDestination: !restore);
+        InvalidateJourney();
+        InvalidateEclipse();
+        SetPlayerMode(true, false);
+        _player!.Close();
+        _workspace.Open(visit.Page);
+        if (restore) ApplyScenario(visit.Source.Scenario, visit.Source);
+        else _refreshPending = true;
+    }
+
+    private bool HandlePlayerKey(InputEvent input)
+    {
+        if (input is not InputEventKey { Pressed: true, Echo: false } key) return false;
+        if (_preparing is not null && key.Keycode == Key.Escape)
+        {
+            CancelGalleryPreparation();
+            GetViewport().SetInputAsHandled();
+            return true;
+        }
+        if (_visit is null || _gallery?.Visible == true) return false;
+        if (key.Keycode == Key.F9) ToggleCleanFrame();
+        else if (key.Keycode == Key.Escape && _player!.Clean) ToggleCleanFrame();
+        else if (key.Keycode == Key.Escape && Watching) Explore();
+        else return false;
+        GetViewport().SetInputAsHandled();
+        return true;
+    }
+}

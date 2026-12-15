@@ -77,6 +77,34 @@ public sealed class GuidedSkyTests
         Assert.Equal(display, session[0].Sky);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReturnToTheOriginalObserversAfterExploring(bool linked)
+    {
+        var session = Create();
+        session.OpenSpaceView(0);
+        session.Split();
+        session.Synchronize(linked, 0);
+        if (!linked) session.Seek(1, session[1].Epoch.AddSeconds(3600));
+        int right = session.ViewIdentity(1);
+        var before = session.CaptureScenario(1);
+        var origin = session.CaptureJourneyOrigin(1);
+        session.SetDeltaT(DeltaTModel.FixedOffset);
+        session.ShowGuidedSky(0, GuidedSky.Comet);
+        session.SetPlaying(0, true);
+        session.RemoveView(1);
+        session.Split();
+        int extra = session.ViewIdentity(1);
+        origin.Restore();
+        Assert.Equal(before.Views.ToArray(), session.CaptureScenario(1).Views.ToArray());
+        Assert.Equal(before.DeltaT, session.DeltaT);
+        Assert.Equal(linked, session.Synchronized);
+        Assert.Equal(1, session.IndexOfView(right));
+        Assert.Equal(-1, session.IndexOfView(extra));
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.CaptureJourneyOrigin(session.ViewCount));
+    }
+
     [Fact]
     public void PreviewFollowsIdentityUntilRemovalOrClockModelChange()
     {

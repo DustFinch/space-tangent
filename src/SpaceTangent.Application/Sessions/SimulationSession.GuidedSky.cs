@@ -5,6 +5,38 @@ public enum GuidedSky { Eclipse, Comet, Mission, MissionOverview, Volume, Compac
 
 public sealed partial class SimulationSession
 {
+    // A return point belongs to one live session. Unlike an imported file, its
+    // view identities and implicit clock rates are already authoritative.
+    public sealed class JourneyOrigin
+    {
+        private readonly SimulationSession _owner;
+        private readonly SimulationWorld _world;
+        private readonly int[] _identities;
+        public SimulationScenario Scenario { get; }
+
+        internal JourneyOrigin(SimulationSession session, int active)
+        {
+            _owner = session;
+            _world = session.World;
+            _identities = session._viewIds.ToArray();
+            Scenario = session.CaptureScenario(active);
+        }
+
+        public void Restore()
+        {
+            if (!ReferenceEquals(_owner.World, _world))
+                throw new InvalidOperationException("The journey catalogue has been replaced.");
+            _owner.RestoreScenario(Scenario, _identities);
+        }
+    }
+
+    public JourneyOrigin CaptureJourneyOrigin(int active)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(active);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(active, ViewCount);
+        return new(this, active);
+    }
+
     // A single transport owns one view. Keep the rendering overrides separate from
     // the observer's actual preferences, including when a view is copied or removed.
     private sealed record SkyPreview(int Identity, GuidedSky Kind, SkyLayerSettings Display);

@@ -549,6 +549,7 @@ public partial class SolarSystemScene : Control
 
     public override void _Input(InputEvent input)
     {
+        if (HandlePlayerKey(input)) return;
         if (_gallery?.Visible == true)
         {
             if (input is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false })
@@ -564,7 +565,7 @@ public partial class SolarSystemScene : Control
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (_views.Count < 2 || input is not InputEventKey { Keycode: Key.Tab, Pressed: true, Echo: false,
+        if (Watching || _views.Count < 2 || input is not InputEventKey { Keycode: Key.Tab, Pressed: true, Echo: false,
                 CtrlPressed: false, AltPressed: false, MetaPressed: false } ||
             GetViewport().GuiGetFocusOwner() is LineEdit)
             return;
@@ -577,6 +578,7 @@ public partial class SolarSystemScene : Control
         if (_gallery?.Visible == true) return;
         if (Session is null || input is not InputEventKey { Pressed: true } key)
             return;
+        if (Watching && key.Keycode is not (Key.Space or Key.F10)) return;
         if (TryFreeFlightKey(key))
         {
             GetViewport().SetInputAsHandled();
@@ -764,8 +766,9 @@ public partial class SolarSystemScene : Control
         if (MovieActive)
             delta = 1.0 / WindowRecording.FramesPerSecond;
         FlyShip(delta);
-        bool changed = AdvanceEclipse(delta);
-        changed |= AdvanceJourney(delta);
+        double presentationDelta = Watching && _player!.Reduced ? delta * .5 : delta;
+        bool changed = AdvanceEclipse(presentationDelta);
+        changed |= AdvanceJourney(presentationDelta);
         changed |= Session?.Tick(delta) == true || PathsRequireImmediate;
         if (Session is not null)
         {
@@ -1197,13 +1200,14 @@ public partial class SolarSystemScene : Control
         return true;
     }
 
-    private void ApplyScenario(SimulationScenario scenario)
+    private void ApplyScenario(SimulationScenario scenario, SimulationSession.JourneyOrigin? returnPoint = null)
     {
         if (_surfaceTextures is null && scenario.Views.Any(view => view.Mode == CameraMode.Surface && view.Navigation is null && view.EarthObserver?.IsEarth != false))
             throw new InvalidDataException("The scenario needs the Earth surface textures.");
         ObserverLayout previousLayout = Session!.Layout;
         ViewSplit previousDirection = Session.SplitLayout;
-        Session.RestoreScenario(scenario);
+        if (returnPoint is null) Session.RestoreScenario(scenario);
+        else returnPoint.Restore();
         Navigation.ClearKeys();
         foreach (var view in _views)
             ClearCameraInertia(view);
@@ -1381,6 +1385,8 @@ public partial class SolarSystemScene : Control
 
     private CancellationToken BeginLoad()
     {
+        CancelGalleryPreparation();
+        EndVisit(false);
         Session?.ClearGuidedSky(keepDestination: true);
         if (_eclipseContacts is not null) InvalidateEclipse();
         if (_journeyChapters is not null) InvalidateJourney();
@@ -1708,8 +1714,9 @@ public partial class SolarSystemScene : Control
             controls.FieldOfView.Visible = !preset || view.Mode == CameraMode.Surface;
             _viewHost.SetFieldValue(controls, view.EffectiveFieldOfView);
             controls.Selection.Visible = preset && view.Mode == CameraMode.Satellites;
-            controls.TimelineEpoch.Visible = preset && view.Mode is CameraMode.Timeline or CameraMode.Probe;
-            controls.TerrainTools.Visible = preset && view.Mode == CameraMode.LunarTerrain;
+            bool showTools = !Watching && _player?.Clean != true;
+            controls.TimelineEpoch.Visible = showTools && preset && view.Mode is CameraMode.Timeline or CameraMode.Probe;
+            controls.TerrainTools.Visible = showTools && preset && view.Mode == CameraMode.LunarTerrain;
             if (controls.TerrainTools.Visible && !controls.TerrainCoordinates.HasFocus())
             {
                 var camera = view.Terrain ?? LunarTerrainCamera.Globe;
@@ -1727,6 +1734,7 @@ public partial class SolarSystemScene : Control
         UpdateActiveFrame();
         UpdateEclipseControls();
         UpdateJourneyControls();
+        UpdatePlayer();
     }
 
     private static bool IsLoadError(Exception error) => ExpectedFailures.IsExpected(error);

@@ -43,6 +43,7 @@ public partial class WorkspaceInputSmoke
             Require(!active.Visible && Find<Button>("ShowJourneys").HasFocus(), "Escape must return to the opener.");
             RequireScenario(original, Session.CaptureScenario(0), "Browsing the gallery");
         }
+        var source = Session.CaptureScenario(0);
         await Click(Find<Button>("ShowJourneys"));
         await KeyPress(Key.Enter);
         await Until(() => Session[0].Mode == CameraMode.Surface && Find<HSlider>("EclipseProgress").Value > 0,
@@ -52,6 +53,78 @@ public partial class WorkspaceInputSmoke
         await KeyPress(Key.Space);
         Require(!Session[0].Playing && Find<Button>("PauseEclipse").Disabled, "The gallery must hand keyboard control to playback.");
         await CaptureGallery(output, "eclipse");
+        var player = Find<PanelContainer>("JourneyPlayer");
+        Require(player.IsVisibleInTree() && !Find<Control>("Toolbar").IsVisibleInTree(), "The player must replace ordinary tools.");
+        await Click(Find<CheckButton>("PlayerSubtitles"));
+        Require(!Find<Label>("PlayerCaption").IsVisibleInTree(), "Captions must be optional.");
+        await Click(Find<CheckButton>("PlayerSubtitles"));
+        await Click(Find<CheckButton>("PlayerGentle"));
+        Require(Find<CheckButton>("PlayerGentle").ButtonPressed, "Reduced playback must be available.");
+        var slider = Find<HSlider>("PlayerProgress");
+        slider.Value = 60;
+        var peak = Session[0];
+        await CaptureGallery(output, "player-peak");
+        await KeyPress(Key.F9);
+        await CaptureGallery(output, "player-clean");
+        Require(!player.Visible && !Find<Control>("Navigation").IsVisibleInTree() && Session[0] == peak,
+            "Removing the interface must preserve the eclipse camera.");
+        await KeyPress(Key.F9);
+        await Click(Find<Button>("PlayerExplore"));
+        Require(Find<Control>("Toolbar").IsVisibleInTree() && Session[0] == peak, "Exploration must begin at the paused event.");
+        _scene.Seek(0, peak.Epoch.AddSeconds(3600));
+        await Click(Find<Button>("PlayerResume"));
+        await Until(() => slider.Value > 60, "Resuming the eclipse at the saved position");
+        await Click(Find<Button>("PlayerToggle"));
+        Require(Session[0].Epoch.CompareTo(peak.Epoch.AddSeconds(300)) < 0, "Resume must return from manual time.");
+        await Click(Find<Button>("PlayerReturn"));
+        await CaptureGallery(output, "returned");
+        RequireScenario(source, Session.CaptureScenario(0), "Returning from the gallery eclipse");
+        Require(!player.Visible, "Returning must close the transport.");
+        await Click(Find<Button>("SplitViews"));
+        _scene.Synchronize(false, 0);
+        _scene.Seek(1, Session[0].Epoch.AddSeconds(3600));
+        _scene.Seek(0, Session[0].Epoch);
+        _scene.SetDeltaT(Core.Time.DeltaTModel.MorrisonStephenson2004);
+        await CaptureGallery(output, "two-views");
+        var paired = Session.CaptureScenario(0);
+        var offers = JourneyOffer.Inspect(Session.World, true, _scene.Renderer(0).CompactTables is not null);
+        foreach (var offer in offers.Where(x => x.Available && x.Id != JourneyId.Eclipse))
+        {
+            await Click(Find<Button>("ShowJourneys"));
+            await Click(Find<Button>("Watch" + offer.Id));
+            await Until(() => player.Visible && slider.Value > 0, "Opening " + offer.Id, 45);
+            await Click(Find<Button>("PlayerToggle"));
+            slider.Value = offer.Seconds * .5;
+            await CaptureGallery(output, "player-" + offer.Id);
+            Require(Session[1] == paired.Views[1] && !Session[0].Playing && slider.Value == offer.Seconds * .5,
+                "A gallery seek must preserve the independent view for " + offer.Id);
+            await Click(Find<Button>("PlayerAngle"));
+            await Click(Find<Button>("PlayerExplore"));
+            await Click(Find<Button>("PlayerResume"));
+            await Click(Find<Button>("PlayerReturn"));
+            await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
+            RequireScenario(paired, Session.CaptureScenario(0), "Returning from " + offer.Id);
+            GD.Print($"Gallery: {offer.Id} seek, angle, explore, resume and return passed.");
+        }
+        await Click(Find<Button>("ShowJourneys"));
+        await Click(Find<Button>("WatchEclipse"));
+        await Until(() => player.Visible && slider.Value > 0, "Reopening Dallas", 45);
+        slider.Value = 60;
+        var destination = Session.CaptureScenario(0);
+        await Click(Find<Button>("PlayerStay"));
+        RequireScenario(destination, Session.CaptureScenario(0), "Staying at the eclipse");
+        Require(!player.Visible, "Stay must exit the player.");
+        await Click(Find<Button>("ShowJourneys"));
+        await Click(Find<Button>("WatchEclipse"));
+        await Until(() => player.Visible && slider.Value > 0, "Opening the gallery before add-on reload", 45);
+        slider.Value = 60;
+        await KeyPress(Key.Escape);
+        Require(Find<Button>("PlayerResume").IsVisibleInTree(), "Escape must offer a way back to the route.");
+        var atReload = Session.CaptureScenario(0);
+        Require(await _scene.ReloadAddOns(), "Reload must retire the old gallery visit.");
+        RequireScenario(atReload, Session.CaptureScenario(0), "Reloading while exploring from the gallery");
+        Require(!player.Visible && !Find<Button>("PlayerResume").IsVisibleInTree(),
+            "The player must never resume a camera from a retired world.");
     }
 
     private async Task CaptureGallery(string output, string name)

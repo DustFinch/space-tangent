@@ -22,6 +22,12 @@ internal sealed class SimulatorWorkspace
     private CatalogueObject? _shownObject;
     private readonly Button _goTo, _track, _detailsToggle;
     private bool _detailsExpanded;
+    private readonly Control _navigation, _header;
+    private readonly PanelContainer _stage;
+    private readonly StyleBox _stageStyle = SimulatorTheme.Box(SimulatorTheme.Ground, SimulatorTheme.Ground, 8, 8);
+    private readonly StyleBoxEmpty _edgeToEdge = new();
+    private bool _presentation;
+    internal string? SelectedPage => _selectedPage;
 
     internal HFlowContainer Toolbar { get; }
     internal BoxContainer Views { get; }
@@ -38,6 +44,7 @@ internal sealed class SimulatorWorkspace
 
         var rail = new PanelContainer { Name = "Navigation", CustomMinimumSize = new(44, 0) };
         layout.AddChild(rail);
+        _navigation = rail;
         _rail = new VBoxContainer();
         _rail.AddThemeConstantOverride("separation", 2);
         rail.AddChild(_rail);
@@ -74,11 +81,13 @@ internal sealed class SimulatorWorkspace
         _sidebarContent.AddChild(new HSeparator());
 
         var stage = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        stage.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(SimulatorTheme.Ground, SimulatorTheme.Ground, 8, 8));
+        _stage = stage;
+        stage.AddThemeStyleboxOverride("panel", _stageStyle);
         layout.AddChild(stage);
         var stageContent = new VBoxContainer();
         stage.AddChild(stageContent);
         var header = new HBoxContainer();
+        _header = header;
         stageContent.AddChild(header);
         var modePanel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         modePanel.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(SimulatorTheme.Rail, SimulatorTheme.Border, 5, 4));
@@ -179,7 +188,16 @@ internal sealed class SimulatorWorkspace
         _detailsToggle.TooltipText = _detailsExpanded
             ? WorkspaceText.Choose("Collapse object details", "Свернуть сведения об объекте")
             : WorkspaceText.Choose("Show object details", "Показать сведения об объекте");
-        _card.Visible = _shownObject is not null && _detailsExpanded;
+        _card.Visible = !_presentation && _shownObject is not null && _detailsExpanded;
+    }
+
+    internal void SetPresentation(bool enabled)
+    {
+        _presentation = enabled;
+        _stage.AddThemeStyleboxOverride("panel", enabled ? _edgeToEdge : _stageStyle);
+        _header.Visible = _navigation.Visible = Status.Visible = !enabled;
+        _sidebar.Visible = !enabled && _selectedPage is not null;
+        UpdateObjectCard();
     }
 
     internal VBoxContainer AddPage(string id, string title, string? group = null, string? tabTitle = null)
@@ -252,6 +270,6 @@ internal sealed class SimulatorWorkspace
         }
         _shortcut.Text = id switch { "Search" => "Enter", "Time" => "Space", _ => "" };
         _shortcut.Visible = _shortcut.Text.Length != 0;
-        _sidebar.Visible = id is not null;
+        _sidebar.Visible = !_presentation && id is not null;
     }
 }

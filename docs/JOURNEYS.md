@@ -14,6 +14,14 @@ Reloading add-ons preserves the current camera and time, stops playback and inva
 
 Clear weather, a visible tail and the mission overview labels are temporary. Stop restores the original layers and keeps any adjustments you made by hand. Saving a view inside a nebula, galaxy or near a black hole keeps the rendering mode needed to see the destination when you reopen it.
 
+## Watch and explore
+
+The gallery opens a player over the live view. Use the chapter picker, slider and camera control to change the shot. Captions are optional. Gentle mode runs the presentation at half speed and dims highlights without changing the physical clock rate. F9 hides the controls for capture. F9 or Escape restores them.
+
+**Explore from here** or Escape pauses the player and exposes the observer controls. **Resume route** takes the original observer back to the saved chapter position. **Stay here** closes the player at your current camera. **Return to original view** restores the workspace from before the trip, including the other observers, split and clock settings. The future Sun is an illustration, so exploration there uses the underlying scientific view.
+
+Reloading add-ons ends the visit and keeps its destination. An old return point cannot be applied to the new catalogue. To exercise the player in the workspace input probe set `SPACETANGENT_GALLERY_SMOKE_ONLY=1` and point `SPACETANGENT_JOURNEY_CAPTURE` at a scratch directory.
+
 ### Gallery images
 
 The previews are viewport captures from the seven SpaceTangent journey probes. The New Horizons departure uses the cloud-free Earth view. Blue Marble imagery credit goes to NASA Earth Observatory, Reto Stöckli and Robert Simmon. Black Marble uses NASA and NOAA Suomi NPP VIIRS observations. See [planetary data](PLANET_DATA.md). The gallery loads the captures without loading the external maps or mission files.

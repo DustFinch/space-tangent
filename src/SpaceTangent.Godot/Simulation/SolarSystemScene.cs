@@ -250,18 +250,31 @@ public partial class SolarSystemScene : Control
     private void BuildWorkspaceControls()
     {
         var toolbar = _workspace.Toolbar;
+        // Wrapping commands when a sidebar opens must not zoom any observer.
+        float toolbarHeight = 0;
+        toolbar.Resized += () =>
+        {
+            if (toolbarHeight == toolbar.Size.Y) return;
+            toolbarHeight = toolbar.Size.Y;
+            ResetPerspectiveScale();
+        };
+        _galleryButton = AddButton(toolbar, WorkspaceText.Choose("Journeys", "Путешествия"), OpenGallery);
+        _galleryButton.Name = "ShowJourneys";
+        _galleryButton.AddThemeStyleboxOverride("normal", SimulatorTheme.Box(SimulatorTheme.Raised, SimulatorTheme.Highlight, 10, 5));
         _spaceMode = AddButton(toolbar, WorkspaceText.Choose("Space", "Космос"), () =>
         {
             Session!.OpenSpaceView(_active);
             Refresh();
         });
+        AddButton(toolbar, WorkspaceText.Choose("Free flight", "Свободный полёт"), StartFreeFlight).Name = "FlyFreely";
         _observatoryMode = AddButton(toolbar, WorkspaceText.Choose("Observatory", "Обсерватория"), () => SetMode(_active, CameraMode.Surface));
         _spaceMode.Name = "SpaceMode";
         _observatoryMode.Name = "ObservatoryMode";
         _spaceMode.ToggleMode = _observatoryMode.ToggleMode = true;
         _observatoryMode.Disabled = _surfaceTextures is null;
-        _split = AddButton(toolbar, "Split view", ToggleSplit);
+        _split = AddButton(toolbar, WorkspaceText.Choose("Split view", "Разделить вид"), ToggleSplit);
         _split.Name = "SplitViews";
+        AddButton(toolbar, WorkspaceText.Choose("Open scene", "Открыть сцену"), OpenSceneDialog).Name = "OpenSceneFile";
 
         var search = _workspace.AddPage("Search", WorkspaceText.Choose("Search and view", "Поиск и вид"), tabTitle: WorkspaceText.Choose("Search", "Поиск"));
         _objectSearch = new(search, Session!.World.Catalogue, SelectObject, AimAtSkyMarker,
@@ -536,6 +549,15 @@ public partial class SolarSystemScene : Control
 
     public override void _Input(InputEvent input)
     {
+        if (_gallery?.Visible == true)
+        {
+            if (input is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false })
+            {
+                CloseGallery();
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
         Navigation.HandleGlobalInput(input);
         if (input is InputEventKey shipKey && HandleShipInput(shipKey))
         {
@@ -552,6 +574,7 @@ public partial class SolarSystemScene : Control
 
     public override void _UnhandledKeyInput(InputEvent input)
     {
+        if (_gallery?.Visible == true) return;
         if (Session is null || input is not InputEventKey { Pressed: true } key)
             return;
         if (TryFreeFlightKey(key))
@@ -1003,6 +1026,7 @@ public partial class SolarSystemScene : Control
         toolbar.AddChild(menu);
         var open = new FileDialog { Name = "OpenScenario", Access = FileDialog.AccessEnum.Filesystem,
             FileMode = FileDialog.FileModeEnum.OpenFile, DeletingEnabled = false };
+        _openSceneDialog = open;
         var save = new FileDialog { Name = "SaveScenario", Access = FileDialog.AccessEnum.Filesystem,
             FileMode = FileDialog.FileModeEnum.SaveFile, DeletingEnabled = false };
         AddChild(open);
@@ -1038,7 +1062,7 @@ public partial class SolarSystemScene : Control
         {
             switch (id)
             {
-                case 0: open.PopupCentered(new Vector2I(700, 460)); break;
+                case 0: OpenSceneDialog(); break;
                 case 1: save.PopupCentered(new Vector2I(700, 460)); break;
                 case 2: import.PopupCentered(new Vector2I(700, 460)); break;
                 case 3: SaveStartupWorkspace(); break;

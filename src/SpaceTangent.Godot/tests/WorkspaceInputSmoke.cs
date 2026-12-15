@@ -50,6 +50,13 @@ public partial class WorkspaceInputSmoke : Node
             Require(_scene.Session is not null && Session.World.Satellites.Any(satellite => satellite.Id == Jason),
                 "DE440 and the original Jason-1 add-on must load.");
             Tree.Root.NotifyMouseEntered();
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_GALLERY_SMOKE_ONLY") == "1")
+            {
+                await ExerciseGallery(scratch.FullName);
+                GD.Print("SpaceTangent gallery input smoke passed");
+                exitCode = 0;
+                return;
+            }
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_COMPACT_JOURNEY_SMOKE_ONLY") == "1")
             {
                 await ExerciseCompactJourneys(scratch.FullName);
@@ -758,8 +765,9 @@ public partial class WorkspaceInputSmoke : Node
         Require(control.IsVisibleInTree() && control.Size.X > 0 && control.Size.Y > 0,
             $"Cannot click hidden or empty control {control.Name}.");
         Window root = Tree.Root;
-        Vector2 point = root.GetScreenTransform().AffineInverse() *
-            (control.GetScreenTransform() * (control.Size / 2));
+        Vector2 point = control.GetViewport() == root
+            ? control.GetGlobalTransformWithCanvas() * (control.Size / 2)
+            : root.GetScreenTransform().AffineInverse() * (control.GetScreenTransform() * (control.Size / 2));
         using var move = new InputEventMouseMotion { Position = point, GlobalPosition = point };
         root.PushInput(move, inLocalCoords: true);
         using var down = MouseButtonAt(point, true, button);

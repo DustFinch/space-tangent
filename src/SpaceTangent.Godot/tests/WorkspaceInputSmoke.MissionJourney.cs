@@ -49,6 +49,17 @@ public partial class WorkspaceInputSmoke
                 using var image = await Capture(chapter.Id + ".png");
                 double centre = CentralLight(image);
                 Require(centre > .005, $"The encounter frame must contain the rendered physical globe: {chapter.Id}, {centre:F5}.");
+                if (chapter.Id == "nh-departure")
+                {
+                    // Capture the gallery frame without the optional cloud map.
+                    var sky = Session[0].Sky;
+                    Session.SetSkyLayers(0, sky with { HideClouds = true });
+                    _scene.Seek(0, expected.Epoch);
+                    using var clear = await Capture("nh-departure-clear.png");
+                    Require(CentralLight(clear) > .005 && Session[0].Navigation == expected.Camera,
+                        "A cloud-free departure must retain the globe and mission framing.");
+                    Session.SetSkyLayers(0, sky);
+                }
                 GD.Print($"New Horizons GPU: {chapter.Id}, distance {expected.DistanceKilometers:F1} km, FOV {expected.FieldOfViewDegrees:F2}, central light {centre:F5}.");
             }
         }

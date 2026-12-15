@@ -23,7 +23,7 @@ internal sealed class SimulatorWorkspace
     private readonly Button _goTo, _track, _detailsToggle;
     private bool _detailsExpanded;
 
-    internal HBoxContainer Toolbar { get; }
+    internal HFlowContainer Toolbar { get; }
     internal BoxContainer Views { get; }
     internal Label Status { get; }
     internal Label Observation { get; }
@@ -80,13 +80,12 @@ internal sealed class SimulatorWorkspace
         stage.AddChild(stageContent);
         var header = new HBoxContainer();
         stageContent.AddChild(header);
-        var modePanel = new PanelContainer();
+        var modePanel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         modePanel.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(SimulatorTheme.Rail, SimulatorTheme.Border, 5, 4));
         header.AddChild(modePanel);
-        Toolbar = new HBoxContainer { Name = "Toolbar" };
-        Toolbar.AddThemeConstantOverride("separation", 0);
+        Toolbar = new HFlowContainer { Name = "Toolbar" };
+        Toolbar.AddThemeConstantOverride("h_separation", 2);
         modePanel.AddChild(Toolbar);
-        header.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         var readout = new PanelContainer();
         readout.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(SimulatorTheme.Rail, SimulatorTheme.Border, 9, 4));
         header.AddChild(readout);

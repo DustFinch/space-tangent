@@ -1,6 +1,8 @@
 # Guided journeys
 
-Open the **Scenario** section (bookmark icon), then **Journeys**. Presentation seconds are separate from physical simulation time. Play, Pause, Restart, Stop, chapter buttons and the time slider control the presentation. Escape stops it at its current position.
+Open **Journeys** on the main toolbar. Select a preview to start or press Enter for the Dallas eclipse. Tab moves between cards. Escape takes you back to the current workspace. The gallery checks the loaded catalogue and renderer each time it opens. Missing inputs lead to **Packs and add-ons**. Full trajectory validation runs when the route starts.
+
+Use **Route settings** for a different nebula, black hole or observing site. The **Scenario** section (bookmark icon) still includes **Journeys**. Presentation seconds are separate from physical simulation time. Play, Pause, Restart, Stop, chapter buttons and the time slider control the presentation. Escape stops it at its current position.
 
 With the view focused, **Space** pauses or resumes the journey or solar eclipse controlling that view. The clock button above the view starts or pauses ordinary simulation time. A focused button or text field keeps its usual keyboard behavior.
 
@@ -11,6 +13,10 @@ A journey is attached to the view in which it was started. Switching to another 
 Reloading add-ons preserves the current camera and time, stops playback and invalidates the prepared journey. Start again to resolve objects against the new catalogue. A saved scenario retains the ordinary observer state; it does not silently restart a presentation on opening.
 
 Clear weather, a visible tail and the mission overview labels are temporary. Stop restores the original layers and keeps any adjustments you made by hand. Saving a view inside a nebula, galaxy or near a black hole keeps the rendering mode needed to see the destination when you reopen it.
+
+### Gallery images
+
+The previews are viewport captures from the seven SpaceTangent journey probes. The New Horizons departure uses the cloud-free Earth view. Blue Marble imagery credit goes to NASA Earth Observatory, Reto Stöckli and Robert Simmon. Black Marble uses NASA and NOAA Suomi NPP VIIRS observations. See [planetary data](PLANET_DATA.md). The gallery loads the captures without loading the external maps or mission files.
 
 ## Milky Way to Andromeda
 

@@ -39,16 +39,22 @@ public sealed class NewHorizonsExperience
         ]);
     }
 
+    internal static CatalogueObject? ImportedMission(SimulationWorld world) =>
+        world.Catalogue.Objects.FirstOrDefault(body => body.Kind == CatalogueKind.Spacecraft &&
+            body.Name.Replace(" ", "", StringComparison.Ordinal).Equals("NewHorizons", StringComparison.OrdinalIgnoreCase));
+
+    internal static string? MissingKernel(SimulationWorld world) =>
+        PlanetEphemerides.CenterAt(world.Planets, Jupiter, JupiterEncounter)?.RequiredKernel ??
+        PlanetEphemerides.CenterAt(world.Planets, NaturalBodyCatalogue.PlutoId, PlutoEncounter)?.RequiredKernel;
+
     public static NewHorizonsExperience Create(SimulationWorld world, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(world);
         cancellation.ThrowIfCancellationRequested();
-        var target = world.Catalogue.Objects.FirstOrDefault(body => body.Kind == CatalogueKind.Spacecraft &&
-            body.Name.Replace(" ", "", StringComparison.Ordinal).Equals("NewHorizons", StringComparison.OrdinalIgnoreCase))
+        var target = ImportedMission(world)
             ?? throw new OperationUnavailableException("Install the New Horizons reconstructed SPICE catalogue to start this journey.");
-        foreach (var (body, epoch) in new[] { (Jupiter, JupiterEncounter), (NaturalBodyCatalogue.PlutoId, PlutoEncounter) })
-            if (PlanetEphemerides.CenterAt(world.Planets, body, epoch) is { } missing)
-                throw new OperationUnavailableException($"Install {missing.RequiredKernel} in the planet data directory for a correctly centred flyby.");
+        if (MissingKernel(world) is { } kernel)
+            throw new OperationUnavailableException($"Install {kernel} in the planet data directory for a correctly centred flyby.");
         var journey = new NewHorizonsExperience(target.Id);
         // Check the whole transfer, including every chapter; unavailable inputs never start playback.
         var missionPoints = new List<Vector3d>();

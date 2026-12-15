@@ -31,6 +31,11 @@ public sealed class HalleyExperience
         ]);
     }
 
+    internal static InstalledSscBody? ImportedComet(SimulationWorld world) =>
+        world.SscBodies.FirstOrDefault(body => body.Kind == CatalogueKind.Comet &&
+            body.Definition.Names.Split(':').Any(name => name.Equals("Halley", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("1P Halley", StringComparison.OrdinalIgnoreCase) || name.Equals("1P/Halley", StringComparison.OrdinalIgnoreCase)));
+
     /// <summary>Find the highest dark-sky position in the selected UTC day and a contiguous visible interval.</summary>
     public static HalleyExperience Find(SimulationWorld world, DateOnly date, EarthSite site,
         DeltaTModel deltaT, CancellationToken cancellation = default)
@@ -41,9 +46,7 @@ public sealed class HalleyExperience
         var to = TimeConversion.FromUtc(new(date.AddDays(1)), TimeScale.Tdb);
         if (from.CompareTo(world.Ephemeris.Start) < 0 || to.CompareTo(world.Ephemeris.End) > 0)
             throw new OperationUnavailableException("This date is outside the installed ephemeris coverage.");
-        var body = world.SscBodies.FirstOrDefault(body => body.Kind == CatalogueKind.Comet &&
-            body.Definition.Names.Split(':').Any(name => name.Equals("Halley", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("1P Halley", StringComparison.OrdinalIgnoreCase) || name.Equals("1P/Halley", StringComparison.OrdinalIgnoreCase)))
+        var body = ImportedComet(world)
             ?? throw new OperationUnavailableException("Install an original Halley comet catalogue to start this journey.");
         JulianInstant? peak = null;
         double altitude = -90;

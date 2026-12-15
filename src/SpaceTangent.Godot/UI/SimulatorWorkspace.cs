@@ -19,7 +19,7 @@ internal sealed class SimulatorWorkspace
     private readonly PanelContainer _card;
     private readonly Label _objectName, _objectKind;
     private readonly Label _objectDetails;
-    private ObjectId? _shownObject;
+    private CatalogueObject? _shownObject;
     private readonly Button _goTo, _track, _detailsToggle;
     private bool _detailsExpanded;
 
@@ -129,7 +129,7 @@ internal sealed class SimulatorWorkspace
             UpdateObjectCard();
         };
         cardHeader.AddChild(closeCard);
-        _objectName = new Label { ThemeTypeVariation = "WorkspaceTitle", ClipText = true };
+        _objectName = new Label { Name = "ObjectCardName", ThemeTypeVariation = "WorkspaceTitle", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         facts.AddChild(_objectName);
         var actions = new HBoxContainer();
         facts.AddChild(actions);
@@ -152,10 +152,12 @@ internal sealed class SimulatorWorkspace
 
     internal void ShowObject(CatalogueObject? target, string details, bool tracking, bool flying, bool star, bool surfaceAvailable)
     {
-        if (_shownObject != target?.Id)
+        if (_shownObject != target)
         {
-            _shownObject = target?.Id;
-            _detailsToggle.Text = target?.Name ?? "";
+            _shownObject = target;
+            _detailsToggle.Text = target is null ? "" : WorkspaceText.ObjectName(target);
+            _objectName.Text = _detailsToggle.Text;
+            _objectKind.Text = target is null ? "" : WorkspaceText.ObjectKind(target.Kind);
             UpdateObjectCard();
         }
         _goTo.Disabled = star ? !surfaceAvailable : target is null && !flying;
@@ -163,17 +165,11 @@ internal sealed class SimulatorWorkspace
         _track.Disabled = target is null || star;
         _goTo.Text = star ? WorkspaceText.Choose("Point at", "Навести камеру")
             : flying ? WorkspaceText.Choose("Stop flight", "Остановить перелёт") : WorkspaceText.Choose("Go to", "Перелететь");
-        _goTo.TooltipText = star ? "Point the surface observer at this star" : "Fly to the selected object · Esc cancels the flight";
+        _goTo.TooltipText = star ? WorkspaceText.Choose("Point the surface observer at this star", "Навести камеру на звезду с поверхности")
+            : WorkspaceText.Choose("Fly to the selected object · Esc cancels the flight", "Перелететь к объекту · Esc отменяет полёт");
         _track.Text = tracking ? WorkspaceText.Choose("Stop tracking", "Прекратить слежение") : WorkspaceText.Choose("Track", "Следить");
         if (target is null)
             return;
-        _objectKind.Text = target.Kind switch
-        {
-            CatalogueKind.DwarfPlanet => "DWARF PLANET",
-            CatalogueKind.SurfaceLocation => "SURFACE LOCATION",
-            _ => target.Kind.ToString().ToUpperInvariant()
-        };
-        _objectName.Text = target.Name;
         _objectDetails.Text = details;
     }
 

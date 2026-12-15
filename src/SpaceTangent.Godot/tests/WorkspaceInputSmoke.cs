@@ -226,7 +226,7 @@ public partial class WorkspaceInputSmoke : Node
             await Click(Find<Button>("AddOnsTab"));
             await Click(Find<Button>("ReloadAddOns"));
             await Until(() => !ReferenceEquals(oldWorld, Session.World), "Republishing the add-on world", 20);
-            Require(Find<Label>("WorkspaceStatus").Text == "Add-ons reloaded.",
+            Require(Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.Choose("Add-ons reloaded.", "Дополнения перечитаны."),
                 "The reload control must report success.");
             RequireScenario(expected, Session.CaptureScenario(1), "Reloading add-ons");
             Require(File.ReadAllText(settings).Trim() == nameof(DeltaTModel.MorrisonStephenson2004),
@@ -242,7 +242,7 @@ public partial class WorkspaceInputSmoke : Node
             Require(Session.ViewCount == 1, "Closing the second view must change the current state.");
             await ChooseDeltaT(DeltaTModel.EspenakMeeus2006);
             await UseScenarioDialog("OpenScenario", 0, scratch.FullName, filename);
-            await Until(() => Find<Label>("WorkspaceStatus").Text == "Scenario opened.", "Opening the saved scenario");
+            await Until(() => Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.Choose("Scenario opened.", "Сцена открыта."), "Opening the saved scenario");
             RequireScenario(expected, Session.CaptureScenario(1), "Reopening the saved scenario");
             Require(_scene.Renderer(0).NavigationCameraCurrent && _scene.Renderer(0).SatelliteMesh(Jason).Visible,
                 "The tracked Jason-1 camera and mesh must be restored.");
@@ -258,7 +258,7 @@ public partial class WorkspaceInputSmoke : Node
             File.WriteAllText(Path.Combine(scratch.FullName, retiredFilename), retiredScene.ToJsonString());
             var beforeRetired = Session.CaptureScenario(0);
             await UseScenarioDialog("OpenScenario", 0, scratch.FullName, retiredFilename);
-            Require(Find<Label>("WorkspaceStatus").Text.StartsWith("Could not open scenario.", StringComparison.Ordinal),
+            Require(Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Could not open scenario.", "Не удалось открыть сцену."), StringComparison.Ordinal),
                 "A retired development scene must be rejected.");
             RequireScenario(beforeRetired, Session.CaptureScenario(0), "Rejecting a retired scenario");
 
@@ -273,7 +273,7 @@ public partial class WorkspaceInputSmoke : Node
             const string currentFilename = "current-defaults.stscene";
             File.WriteAllText(Path.Combine(scratch.FullName, currentFilename), currentScene.ToJsonString());
             await UseScenarioDialog("OpenScenario", 0, scratch.FullName, currentFilename);
-            Require(Find<Label>("WorkspaceStatus").Text == "Scenario opened.",
+            Require(Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.Choose("Scenario opened.", "Сцена открыта."),
                 "Opening the current scene with optional fields omitted failed: " + Find<Label>("WorkspaceStatus").Text);
             Require(Session[1].EarthObserver is null && Session[1].Mode == CameraMode.Surface &&
                     Session[0].Navigation == expected.Views[0].Navigation,
@@ -431,8 +431,19 @@ public partial class WorkspaceInputSmoke : Node
         var search = Find<Button>("SearchTab");
         if (!search.ButtonPressed)
             await Click(search);
+        await FillField("ObjectQuery", "Pyra");
+        var pyra = Result(Core.World.DemoWorlds.Pyra);
+        string fictional = UI.WorkspaceText.Choose("Pyra · Fictional", "Pyra · Вымышленный мир");
+        Require(pyra.Text == fictional, "A fictional search result must keep its catalogue name and identify the demo.");
+        await Click(pyra);
+        var details = Find<Button>("ObjectDetailsToggle");
+        if (!details.ButtonPressed) await Click(details);
+        Require(details.Text == fictional && Find<Label>("ObjectCardName").Text == fictional,
+            "The object card and collapsed heading must identify the fictional world.");
+        await Click(Find<Button>("CloseObjectCard"));
         await FillField("ObjectQuery", "Moon");
         await Click(Result(SolarSystemSample.MoonId));
+        Require(details.Text == "Moon", "Real catalogue entries must not acquire the demo label.");
         await Click(canvas);
         Require(Session[0].Selection == earth && Session[0].Navigation == start.Navigation,
             "Clicking Earth in the scene must select it without moving the observer.");

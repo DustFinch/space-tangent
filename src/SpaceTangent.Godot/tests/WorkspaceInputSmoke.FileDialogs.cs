@@ -18,7 +18,7 @@ public partial class WorkspaceInputSmoke
         importer.Hide();
         string invalid = Path.Combine(directory, "invalid-observer.json"); File.WriteAllText(invalid, "{broken");
         importer.EmitSignal(FileDialog.SignalName.FileSelected, invalid);
-        Require(status.Text.StartsWith("Could not import observer settings.", StringComparison.Ordinal),
+        Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Could not import observer settings.", "Не удалось импортировать настройки наблюдателя."), StringComparison.Ordinal),
             "A damaged observer document must report its import failure through the normal dialog.");
         string valid = Path.Combine(directory, "dialog-observer.json");
         File.WriteAllText(valid, """{"DeltaT":"MorrisonStephenson2004"}""");

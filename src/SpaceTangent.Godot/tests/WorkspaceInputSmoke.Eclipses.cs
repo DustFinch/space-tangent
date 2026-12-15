@@ -84,7 +84,7 @@ public partial class WorkspaceInputSmoke
         ScenarioFile.Save(path, expected);
         await Click(Find<Button>("AddOnsTab"));
         await Click(Find<Button>("ReloadAddOns"));
-        await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith("Add-ons reloaded.", StringComparison.Ordinal), "Reloading at totality", 30);
+        await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Add-ons reloaded.", "Дополнения перечитаны."), StringComparison.Ordinal), "Reloading at totality", 30);
         RequireScenario(expected, Session.CaptureScenario(0), "Reloading at totality with independent Jason-1");
         await Click(Find<Button>("EclipsesTab"));
         Require(Find<Button>("PlayEclipse").Disabled, "Results from the old data generation must be invalidated.");

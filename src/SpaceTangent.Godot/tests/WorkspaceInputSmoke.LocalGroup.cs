@@ -84,7 +84,7 @@ public partial class WorkspaceInputSmoke
         await Click(Find<Button>("JourneyChapter_lg-arrival"));
         var saved = Session.CaptureScenario(0); ScenarioFile.Save(path, saved);
         await Click(Find<Button>("AddOnsTab")); await Click(Find<Button>("ReloadAddOns"));
-        await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith("Add-ons reloaded.", StringComparison.Ordinal), "Reloading at Andromeda", 45);
+        await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Add-ons reloaded.", "Дополнения перечитаны."), StringComparison.Ordinal), "Reloading at Andromeda", 45);
         RequireScenario(saved, Session.CaptureScenario(0), "Reload with independent Andromeda/Jason cameras and Delta-T");
         Require(_scene.LoadScenario(path), "The intergalactic camera must reopen.");
         RequireScenario(saved, Session.CaptureScenario(0), "Intergalactic scene and per-view quality round trip");

@@ -32,11 +32,11 @@ public partial class WorkspaceInputSmoke
         Require(delete.Disabled && status.Text == "Bookmark deleted.", "Delete must recover when the destination becomes writable.");
 
         string invalid = Path.Combine(directory, "invalid.stscene"); File.WriteAllText(invalid, "{broken");
-        Require(!_scene.LoadScenario(invalid) && status.Text.StartsWith("Could not open scenario.", StringComparison.Ordinal),
+        Require(!_scene.LoadScenario(invalid) && status.Text.StartsWith(UI.WorkspaceText.Choose("Could not open scenario.", "Не удалось открыть сцену."), StringComparison.Ordinal),
             "A malformed scenario must show its error.");
-        Require(!_scene.SaveScenario(directory) && status.Text.StartsWith("Could not save scenario.", StringComparison.Ordinal),
+        Require(!_scene.SaveScenario(directory) && status.Text.StartsWith(UI.WorkspaceText.Choose("Could not save scenario.", "Не удалось сохранить сцену."), StringComparison.Ordinal),
             "A directory cannot be overwritten by a scenario.");
-        Require(_scene.RunScript(invalid) is null && status.Text.StartsWith("Could not open script.", StringComparison.Ordinal),
+        Require(_scene.RunScript(invalid) is null && status.Text.StartsWith(UI.WorkspaceText.Choose("Could not open script.", "Не удалось открыть скрипт."), StringComparison.Ordinal),
             "Invalid Lua must not leave a running foreground script.");
         Require(!_scene.StartReplay(invalid) && !_scene.Replaying, "Invalid replay must close its partially opened file.");
         Require(await _scene.StopRecording() is null, "Stopping an inactive recording is a no-op.");
@@ -70,7 +70,7 @@ public partial class WorkspaceInputSmoke
         if (File.Exists(settings)) File.Delete(settings);
         Directory.CreateDirectory(settings);
         _scene.SetDeltaT(DeltaTModel.MorrisonStephenson2004);
-        Require(Session.DeltaT == DeltaTModel.MorrisonStephenson2004 && status.Text.StartsWith("Could not save ΔT.", StringComparison.Ordinal),
+        Require(Session.DeltaT == DeltaTModel.MorrisonStephenson2004 && status.Text.StartsWith(UI.WorkspaceText.Choose("Could not save ΔT.", "Не удалось сохранить ΔT."), StringComparison.Ordinal),
             "An unwritable preference file must report failure while retaining the selected in-memory Delta T.");
         Directory.Delete(settings);
         _scene.SetDeltaT(DeltaTModel.EspenakMeeus2006);
@@ -170,7 +170,7 @@ public partial class WorkspaceInputSmoke
             foreach(var pair in new[]{("bad","12:00:00"),("2024-01-01","25:00:00")})
             {
                 await FillField("UtcDate",pair.Item1); await FillField("UtcTime",pair.Item2); await KeyPress(Key.Enter);
-                Require(Session[0]==before&&status.Text.StartsWith("Enter a date",StringComparison.Ordinal),"Malformed calendar input changed the clock.");
+                Require(Session[0]==before&&status.Text.StartsWith(UI.WorkspaceText.Choose("Enter a date", "Введите дату"),StringComparison.Ordinal),"Malformed calendar input changed the clock.");
             }
             await FillField("UtcDate","1950-01-01"); await FillField("UtcTime","12:00:00"); await KeyPress(Key.Enter);
             Require(HistoricalDate.TryParse("1950-01-01",out var historical,out _),"The historical date fixture is invalid.");
@@ -178,9 +178,9 @@ public partial class WorkspaceInputSmoke
             Require(Session[0].Epoch==expected,"Pre-UTC input must use the selected modeled UT1 conversion.");
             before=Session[0];
             await FillField("UtcTime","12:00:60"); await KeyPress(Key.Enter);
-            Require(Session[0]==before&&status.Text.Contains("outside",StringComparison.Ordinal),"A leap second cannot be interpreted in modeled UT1.");
+            Require(Session[0]==before&&status.Text.Contains(UI.WorkspaceText.Choose("outside", "за пределами"),StringComparison.Ordinal),"A leap second cannot be interpreted in modeled UT1.");
             var epoch=Find<LineEdit>("TimePanelEpoch"); epoch.Text="not-a-date"; epoch.EmitSignal(LineEdit.SignalName.TextSubmitted,epoch.Text);
-            Require(Session[0]==before&&status.Text.StartsWith("Could not set the epoch.",StringComparison.Ordinal),"Invalid TDB input must preserve the existing epoch.");
+            Require(Session[0]==before&&status.Text.StartsWith(UI.WorkspaceText.Choose("Could not set the epoch.", "Не удалось задать эпоху."),StringComparison.Ordinal),"Invalid TDB input must preserve the existing epoch.");
             var now=date.GetParent().GetParent().FindChildren("*","Button",recursive:true,owned:false).OfType<Button>().Single(button=>button.Text=="Now");
             var low=DateTime.UtcNow.AddSeconds(-3); await Click(now); var high=DateTime.UtcNow.AddSeconds(3);
             var utc=TimeConversion.ToUtc(Session[0].Epoch);

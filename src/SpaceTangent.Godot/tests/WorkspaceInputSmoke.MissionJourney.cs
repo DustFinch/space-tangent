@@ -100,7 +100,7 @@ public partial class WorkspaceInputSmoke
         Require(_scene.Renderer(0).JourneyOverviewPathCount == 0, "Returning onboard must retire the overview overlay.");
         var saved = Session.CaptureScenario(0); ScenarioFile.Save(path, saved);
         await Click(Find<Button>("AddOnsTab")); await Click(Find<Button>("ReloadAddOns"));
-        await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith("Add-ons reloaded.", StringComparison.Ordinal), "Reloading at Pluto", 40);
+        await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Add-ons reloaded.", "Дополнения перечитаны."), StringComparison.Ordinal), "Reloading at Pluto", 40);
         RequireScenario(saved, Session.CaptureScenario(0), "Reload during reconstructed mission with independent cameras and Delta-T");
         await Click(Find<Button>("JourneysTab"));
         Require(Find<Button>("PlayJourney").Disabled, "Reload must retire the old mission playback.");

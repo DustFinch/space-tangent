@@ -39,7 +39,7 @@ public partial class SolarSystemScene
         page.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose(
             "Try 8 April 2024 in Dallas. Watch the Moon cross the Sun, then slow down for totality. All contact times below are UTC.",
             "Начните с 8 апреля 2024 года в Далласе. Луна закрывает Солнце, а полная фаза показана медленнее. Времена контактов ниже — UTC.")));
-        _eclipseDate = new() { Name = "EclipseDate", Text = "2024-04-08", PlaceholderText = "YYYY-MM-DD" };
+        _eclipseDate = new() { Name = "EclipseDate", Text = "2024-04-08", PlaceholderText = WorkspaceText.Choose("YYYY-MM-DD", "ГГГГ-ММ-ДД") };
         _eclipseDate.TextChanged += _ => InvalidateEclipse();
         page.AddChild(_eclipseDate);
         _eclipseSite = new() { Name = "EclipseSite" };
@@ -131,7 +131,7 @@ public partial class SolarSystemScene
                 EclipseClass.Annular => WorkspaceText.Choose("Annular solar eclipse", "Кольцеобразное солнечное затмение"),
                 _ => WorkspaceText.Choose("Partial solar eclipse", "Частное солнечное затмение")
             };
-            _eclipseSummary.Text = kind + " · " + context.Name + "\n" + WorkspaceText.Choose("Maximum covered: ", "Максимальное покрытие: ") +
+            _eclipseSummary.Text = kind + " · " + (_eclipseSite.Selected < 2 ? _eclipseSite.GetItemText(_eclipseSite.Selected) : context.Name) + "\n" + WorkspaceText.Choose("Maximum covered: ", "Максимальное покрытие: ") +
                 FormattableString.Invariant($"{story.Eclipse.Obscuration * 100:F1}%");
             foreach (var moment in story.Moments)
             {
@@ -145,7 +145,7 @@ public partial class SolarSystemScene
         catch (Exception error) when (IsLoadError(error))
         {
             if (CanStartSceneWork && context == CurrentEclipseContext())
-                _eclipseSummary.Text = WorkspaceText.Choose("Could not calculate eclipse: ", "Не удалось рассчитать затмение: ") + error.Message;
+                _eclipseSummary.Text = WorkspaceText.Choose("Could not calculate eclipse: ", "Не удалось рассчитать затмение: ") + WorkspaceText.JourneyError(error.Message);
         }
     }
 

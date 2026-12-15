@@ -99,7 +99,7 @@ public partial class WorkspaceInputSmoke
         var saved=Session.CaptureScenario(0); ScenarioFile.Save(path,saved);
         using(var workspace=_scene.GetViewport().GetTexture().GetImage()) workspace.SavePng(Path.Combine(output,"compact-workspace.png"));
         await Click(Find<Button>("AddOnsTab")); await Click(Find<Button>("ReloadAddOns"));
-        await Until(()=>Find<Label>("WorkspaceStatus").Text.StartsWith("Add-ons reloaded.",StringComparison.Ordinal),"Reloading at the compact object",45);
+        await Until(()=>Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Add-ons reloaded.", "Дополнения перечитаны."),StringComparison.Ordinal),"Reloading at the compact object",45);
         RequireScenario(saved,Session.CaptureScenario(0),"Reload of compact/Jason cameras, clocks, quality, emission and Delta-T");
         Require(_scene.LoadScenario(path),"The compact camera must reopen."); RequireScenario(saved,Session.CaptureScenario(0),"Compact scenario round trip");
         using(var restored=await Capture("compact-restored.png")) { }

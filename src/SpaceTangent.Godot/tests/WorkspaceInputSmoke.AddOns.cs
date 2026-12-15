@@ -122,7 +122,7 @@ public partial class WorkspaceInputSmoke
     }
 
     private Task WaitForAddOns(string action) =>
-        Until(() => Find<Label>("WorkspaceStatus").Text == "Add-ons reloaded.", action, 20);
+        Until(() => Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.Choose("Add-ons reloaded.", "Дополнения перечитаны."), action, 20);
 
     private static void CopyDirectory(string source, string destination)
     {

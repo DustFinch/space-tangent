@@ -167,7 +167,7 @@ internal sealed class ObjectSearchPanel
             }
             var button = new Button
             {
-                Text = body.Name, TooltipText = body.Id.Value, ToggleMode = true, ClipText = true,
+                Text = WorkspaceText.ObjectName(body), TooltipText = body.Id.Value, ToggleMode = true, ClipText = true,
                 ButtonPressed = body.Id == _selection, ThemeTypeVariation = "RailButton",
                 Alignment = HorizontalAlignment.Left, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 FocusMode = Control.FocusModeEnum.None

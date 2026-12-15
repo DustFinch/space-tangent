@@ -76,7 +76,7 @@ public partial class SolarSystemScene : Control
         {
             GD.PushError($"SpaceTangent startup failed: {error}");
             if (_status is not null)
-                _status.Text = "Startup failed: " + error.Message;
+                _status.Text = WorkspaceText.Choose("Startup failed: ", "Ошибка запуска. ") + error.Message;
             InitializationFinished = true;
         }
     }
@@ -95,7 +95,7 @@ public partial class SolarSystemScene : Control
         ConnectCapture();
         var activeFrame = SimulatorTheme.Box(SimulatorTheme.Ground, SimulatorTheme.Highlight, 5, 5);
         var inactiveFrame = SimulatorTheme.Box(SimulatorTheme.Ground, SimulatorTheme.Border, 5, 5);
-        _status.Text = "Loading ephemeris…";
+        _status.Text = WorkspaceText.Choose("Loading ephemeris…", "Загрузка эфемерид…");
 
         ISolarSystemEphemeris ephemeris;
         string ephemerisPath = LocalDataPaths.Find("SPACETANGENT_DE440", "de440.440");
@@ -116,7 +116,7 @@ public partial class SolarSystemScene : Control
         {
             if (!CanPublish(generation, token))
                 return;
-            _status.Text = "Set SPACETANGENT_DE440 to a classic JPL DE440 file to start the simulation.";
+            _status.Text = WorkspaceText.Choose("Set SPACETANGENT_DE440 to a classic JPL DE440 file to start the simulation.", "Укажите путь к классическому файлу JPL DE440 в SPACETANGENT_DE440 для запуска симуляции.");
             InitializationFinished = true;
             return;
         }
@@ -124,7 +124,7 @@ public partial class SolarSystemScene : Control
         {
             if (!CanPublish(generation, token))
                 return;
-            _status.Text = error.Message;
+            _status.Text = WorkspaceText.Choose("Could not load the ephemeris. ", "Не удалось загрузить эфемериды. ") + error.Message;
             InitializationFinished = true;
             return;
         }
@@ -153,7 +153,7 @@ public partial class SolarSystemScene : Control
         AddonPreparation.DecodedAddOns? candidate = null;
         try
         {
-            _status.Text = "Loading add-ons…";
+            _status.Text = WorkspaceText.Choose("Loading add-ons…", "Загрузка дополнений…");
             var decoded = candidate = await RuntimeProfile.RunAsync("startup.addons", () =>
                 AddonLoader.Load(ephemeris, null, _localAddons, _localAddonFile, _brightSky?.Catalogue, token));
             if (!CanPublish(generation, token))
@@ -171,7 +171,7 @@ public partial class SolarSystemScene : Control
         {
             if (!CanPublish(generation, token))
                 return;
-            ShowAddonFailure("Could not load add-ons.", error);
+            ShowAddonFailure(WorkspaceText.Choose("Could not load add-ons.", "Не удалось загрузить дополнения."), error);
         }
         finally
         {
@@ -185,7 +185,7 @@ public partial class SolarSystemScene : Control
         catch (OperationCanceledException) when (!CanPublish(generation, token)) { return; }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = error.Message;
+            _status.Text = WorkspaceText.Choose("Could not load surface textures. ", "Не удалось загрузить текстуры поверхности. ") + error.Message;
         }
 
         try
@@ -234,7 +234,7 @@ public partial class SolarSystemScene : Control
             activeFrame, inactiveFrame, _surfaceTextures is not null);
         BuildWorkspaceControls();
         if (settingsError is not null)
-            ShowAddonFailure("Could not read local add-on settings.", settingsError);
+            ShowAddonFailure(WorkspaceText.Choose("Could not read local add-on settings.", "Не удалось прочитать настройки дополнений."), settingsError);
         AddView();
         Refresh();
         RestoreStartupWorkspace();
@@ -283,7 +283,7 @@ public partial class SolarSystemScene : Control
             if (!SurfaceObserver.TryFrame(Session!.World, camera,
                 Session.World.Graph.Evaluate(Session[_active].Epoch, Session.DeltaT), Session.DeltaT, out _))
             {
-                _status.Text = "This body's state or orientation is unavailable at the current epoch.";
+                _status.Text = WorkspaceText.Choose("This body's state or orientation is unavailable at the current epoch.", "На эту дату нет данных о положении или ориентации тела.");
                 Refresh();
                 return;
             }
@@ -292,7 +292,7 @@ public partial class SolarSystemScene : Control
             {
                 Session.OpenSpaceView(_active);
                 Refresh();
-                _status.Text = "Observer site updated. Install Earth surface maps for its sky view.";
+                _status.Text = WorkspaceText.Choose("Observer site updated. Install Earth surface maps for its sky view.", "Место обновлено. Для наблюдения установите карты поверхности Земли.");
                 return;
             }
             _status.Text = "";
@@ -478,7 +478,7 @@ public partial class SolarSystemScene : Control
         }
         catch (ArgumentOutOfRangeException)
         {
-            _status.Text = "The Earth observer is unavailable at this epoch.";
+            _status.Text = WorkspaceText.Choose("The Earth observer is unavailable at this epoch.", "Наблюдение с Земли на эту дату недоступно.");
         }
     }
 
@@ -775,18 +775,18 @@ public partial class SolarSystemScene : Control
         if (clear)
         {
             overlay.ClearDistance();
-            _status.Text = "Distance measurement cleared.";
+            _status.Text = WorkspaceText.Choose("Distance measurement cleared.", "Измерение расстояния сброшено.");
             return;
         }
         if (Session![_active].Selection is not { } selected)
         {
-            _status.Text = "Select an object to measure from or to.";
+            _status.Text = WorkspaceText.Choose("Select an object to measure from or to.", "Выберите начальный или конечный объект измерения.");
             return;
         }
         overlay.SelectDistancePoint(selected);
         Refresh();
         _status.Text = overlay.WaitingForSecondPoint ? "Select the second object and press Ctrl+M." :
-            overlay.DistanceKilometers.HasValue ? overlay.DistanceText : "The two positions are unavailable at this epoch.";
+            overlay.DistanceKilometers.HasValue ? overlay.DistanceText : WorkspaceText.Choose("The two positions are unavailable at this epoch.", "На эту дату положения объектов недоступны.");
     }
 
     internal void SetMode(int view, CameraMode mode)
@@ -847,7 +847,7 @@ public partial class SolarSystemScene : Control
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            _status.Text = $"Could not save ΔT. {error.Message}";
+            _status.Text = WorkspaceText.Choose("Could not save ΔT.", "Не удалось сохранить ΔT.") + " " + error.Message;
         }
         Refresh();
     }
@@ -864,7 +864,7 @@ public partial class SolarSystemScene : Control
     {
         if (!Session!.SplitView(_active, direction))
         {
-            _status.Text = "The workspace has reached its view limit.";
+            _status.Text = WorkspaceText.Choose("The workspace has reached its view limit.", "Достигнут предел числа видов.");
             return;
         }
         UpdateViewLayout();
@@ -909,7 +909,7 @@ public partial class SolarSystemScene : Control
     private void StartFreeFlight()
     {
         Session!.StartFreeFlight(_active);
-        _status.Text = "Free flight · WASD to move, Q/E or R/F for height, Shift to accelerate, right-drag to turn.";
+        _status.Text = WorkspaceText.Choose("Free flight · WASD to move, Q/E or R/F for height, Shift to accelerate, right-drag to turn.", "Свободный полёт · WASD для движения, Q/E или R/F для высоты, Shift для ускорения. Для поворота удерживайте правую кнопку мыши.");
         Refresh();
     }
 
@@ -941,7 +941,7 @@ public partial class SolarSystemScene : Control
         {
             if (key.ShiftPressed && Session!.ApproachProceduralSurface(_active))
             {
-                _status.Text = "Approaching the selected surface.";
+                _status.Text = WorkspaceText.Choose("Approaching the selected surface.", "Приближение к выбранной поверхности.");
                 Refresh();
             }
             else
@@ -956,7 +956,7 @@ public partial class SolarSystemScene : Control
                 PointAtStar(star);
             else
             {
-                _status.Text = Session.FocusSelection(_active) ? "Centering the selected object." : "The object cannot be centered from this position.";
+                _status.Text = Session.FocusSelection(_active) ? WorkspaceText.Choose("Centering the selected object.", "Центрирование объекта.") : WorkspaceText.Choose("The object cannot be centered from this position.", "Из этой точки невозможно центрировать объект.");
                 Refresh();
             }
             return true;
@@ -1032,7 +1032,7 @@ public partial class SolarSystemScene : Control
         import.FileSelected += async path =>
         {
             try { await ImportStartupSettings(path); }
-            catch (Exception error) when (IsLoadError(error)) { _status.Text = $"Could not import observer settings. {error.Message}"; }
+            catch (Exception error) when (IsLoadError(error)) { _status.Text = WorkspaceText.Choose("Could not import observer settings.", "Не удалось импортировать настройки наблюдателя.") + " " + error.Message; }
         };
         popup.IdPressed += id =>
         {
@@ -1129,7 +1129,7 @@ public partial class SolarSystemScene : Control
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = $"Could not open script. {error.Message}";
+            _status.Text = WorkspaceText.Choose("Could not open script.", "Не удалось открыть скрипт.") + " " + error.Message;
             GD.PushWarning(_status.Text);
             return null;
         }
@@ -1141,12 +1141,12 @@ public partial class SolarSystemScene : Control
         try
         {
             ScenarioFile.Save(path, Session!.CaptureScenario(_active));
-            _status.Text = "Scenario saved.";
+            _status.Text = WorkspaceText.Choose("Scenario saved.", "Сцена сохранена.");
             return true;
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = $"Could not save scenario. {error.Message}";
+            _status.Text = WorkspaceText.Choose("Could not save scenario.", "Не удалось сохранить сцену.") + " " + error.Message;
             return false;
         }
     }
@@ -1166,10 +1166,10 @@ public partial class SolarSystemScene : Control
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = $"Could not open scenario. {error.Message}";
+            _status.Text = WorkspaceText.Choose("Could not open scenario.", "Не удалось открыть сцену.") + " " + error.Message;
             return false;
         }
-        _status.Text = "Scenario opened.";
+        _status.Text = WorkspaceText.Choose("Scenario opened.", "Сцена открыта.");
         return true;
     }
 
@@ -1230,7 +1230,7 @@ public partial class SolarSystemScene : Control
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            ShowAddonFailure("Could not add local source.", error);
+            ShowAddonFailure(WorkspaceText.Choose("Could not add local source.", "Не удалось добавить локальный источник."), error);
         }
     }
 
@@ -1248,7 +1248,7 @@ public partial class SolarSystemScene : Control
             // Repair before accepting another generation: at most one previous
             // generation can remain borrowed by partially switched views.
             _addonPublication.Repair(BindPublishedAddons);
-            _status.Text = "Reloading add-ons…";
+            _status.Text = WorkspaceText.Choose("Reloading add-ons…", "Перечитывание дополнений…");
             _localAddonPanel.SetBusy(true);
             LocalAddonSettings settings = requested ?? _localAddons;
             AddonGeneration? previous = _addOns;
@@ -1272,8 +1272,8 @@ public partial class SolarSystemScene : Control
                 _localAddonFile.Save(requested);
             _localAddons = settings;
             _brightSky?.Surveys.SetOffline(settings.HipsOffline);
-            _status.Text = "Add-ons reloaded." + (surfaceFallbacks.Length == 0 ? "" :
-                " Reset unavailable sites: " + string.Join(", ", surfaceFallbacks.Select(index => index + 1)) + ".");
+            _status.Text = WorkspaceText.Choose("Add-ons reloaded.", "Дополнения перечитаны.") + (surfaceFallbacks.Length == 0 ? "" :
+                WorkspaceText.Choose(" Reset unavailable sites: ", " Сброшены недоступные площадки в видах: ") + string.Join(", ", surfaceFallbacks.Select(index => index + 1)) + ".");
             _status.TooltipText = "";
             LastAddonDiagnostic = null;
             GD.Print($"SpaceTangent add-ons reloaded: {Assets.Count} science satellites. " +
@@ -1290,7 +1290,7 @@ public partial class SolarSystemScene : Control
         catch (Exception error) when (IsLoadError(error))
         {
             if (CanPublish(generation, token))
-                ShowAddonFailure("Could not reload add-ons.", error);
+                ShowAddonFailure(WorkspaceText.Choose("Could not reload add-ons.", "Не удалось перечитать дополнения."), error);
             return false;
         }
         finally
@@ -1439,7 +1439,7 @@ public partial class SolarSystemScene : Control
             clock.Length != 3 || !Parse(clock[0], out int hour) || !Parse(clock[1], out int minute) ||
             !Parse(clock[2], out int second) || hour > 23 || minute > 59 || second > 60)
         {
-            _status.Text = "Enter a date as YYYY-MM-DD (Julian before 1582-10-15) and a time as HH:MM:SS.";
+            _status.Text = WorkspaceText.Choose("Enter a date as YYYY-MM-DD (Julian before 1582-10-15) and a time as HH:MM:SS.", "Введите дату ГГГГ-ММ-ДД (до 1582-10-15 по юлианскому календарю) и время ЧЧ:ММ:СС.");
             return;
         }
         try
@@ -1458,7 +1458,7 @@ public partial class SolarSystemScene : Control
         }
         catch (ArgumentOutOfRangeException)
         {
-            _status.Text = "The date or time is outside the supported calendar or ephemeris.";
+            _status.Text = WorkspaceText.Choose("The date or time is outside the supported calendar or ephemeris.", "Дата или время за пределами календаря или эфемерид.");
         }
 
         static bool Parse(string value, out int field) =>
@@ -1489,13 +1489,13 @@ public partial class SolarSystemScene : Control
         try
         {
             if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
-                throw new FormatException("Enter a Julian date in TDB, for example 2453167.5.");
+                throw new FormatException(WorkspaceText.Choose("Enter a Julian date in TDB, for example 2453167.5.", "Введите юлианскую дату в TDB, например 2453167.5."));
             Seek(view, JulianInstant.FromJulianDate(value, TimeScale.Tdb));
             _status.Text = "";
         }
         catch (Exception error) when (error is ArgumentException or FormatException)
         {
-            _status.Text = $"Could not set the epoch. {error.Message}";
+            _status.Text = WorkspaceText.Choose("Could not set the epoch.", "Не удалось задать эпоху.") + " " + error.Message;
         }
     }
 
@@ -1513,7 +1513,7 @@ public partial class SolarSystemScene : Control
                 return;
             }
         }
-        _status.Text = "Enter longitude (−180–180°), latitude (−90–90°) and width (50–4600 km), separated by commas.";
+        _status.Text = WorkspaceText.Choose("Enter longitude (−180–180°), latitude (−90–90°) and width (50–4600 km), separated by commas.", "Введите через запятую долготу (−180–180°), широту (−90–90°) и ширину (50–4600 км).");
 
         bool Read(int index, out double value) =>
             double.TryParse(fields[index], NumberStyles.Float, CultureInfo.InvariantCulture, out value);

@@ -78,7 +78,7 @@ public partial class WorkspaceInputSmoke
         RequireScenario(before, Session.CaptureScenario(0), "Playback and Escape retain both scientific observers");
         using (var workspace = _scene.GetViewport().GetTexture().GetImage()) workspace.SavePng(Path.Combine(output, "evolution-workspace.png"));
         await Click(Find<Button>("AddOnsTab")); await Click(Find<Button>("ReloadAddOns"));
-        await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith("Add-ons reloaded.", StringComparison.Ordinal), "Reloading during illustrative evolution", 45);
+        await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Add-ons reloaded.", "Дополнения перечитаны."), StringComparison.Ordinal), "Reloading during illustrative evolution", 45);
         Require(!_scene.Renderer(0).EvolutionVisible, "Reload must retire the transient illustrative world.");
         RequireScenario(before, Session.CaptureScenario(0), "Reload returns to the saved scientific cameras, epochs and Delta-T");
         using (var restored = await Capture("scientific-restored.png")) { }

@@ -2,6 +2,7 @@
 using Godot;
 using SpaceTangent.Application;
 using SpaceTangent.Core.Ephemerides;
+using SpaceTangent.Godot.UI;
 using SkyEnvironment = Godot.Environment;
 
 namespace SpaceTangent.Godot.Simulation;
@@ -45,7 +46,7 @@ internal sealed class SolarEvolutionPresentation
             body.Id == SolarSystemSample.EarthId ? earth?.Day : textures?.Surfaces.GetValueOrDefault(body.Id))).ToArray();
         _names = PlanetCatalogue.Planets.Select(body =>
         {
-            var label = new Label3D { Text = body.Name, FontSize = 32, PixelSize = .015f,
+            var label = new Label3D { Text = WorkspaceText.PlanetName(body.Name), FontSize = 32, PixelSize = .015f,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Modulate = new("ced8ef"), NoDepthTest = true };
             _viewport.AddChild(label); return label;
         }).ToArray();
@@ -102,11 +103,19 @@ internal sealed class SolarEvolutionPresentation
             _moon.Scale = Vector3.One * (float)(1737.4 * units * 12);
             Orbit((float)(frame.MoonDistanceKilometers * units));
         }
-        string stage = frame.FutureGigayears >= 7 ? "White dwarf" : frame.SunRadiusAu > .1 ? "Red giant" : "Changing Sun";
-        _legend.Text = FormattableString.Invariant($"ILLUSTRATIVE · +{frame.FutureGigayears:F2} billion years\n{stage} · scientific date held\n") +
-            (lunar ? frame.EarthSurvives ? FormattableString.Invariant($"Earth–Moon: {frame.MoonDistanceKilometers:N0} km\nBody radii ×12; separation to scale") :
-                "Earth and Moon no longer survive in this illustrative case.\nChoose an earlier age to compare them." :
-                FormattableString.Invariant($"Sun: {frame.SunRadiusAu:F4} AU · mass {frame.SunMassRatio:F2} solar\nPlanet radii ×220; minimum visible size applies\nOrbit distances to scale; orbital phases illustrative"));
+        string stage = frame.FutureGigayears >= 7 ? WorkspaceText.Choose("White dwarf", "Белый карлик") :
+            frame.SunRadiusAu > .1 ? WorkspaceText.Choose("Red giant", "Красный гигант") : WorkspaceText.Choose("Changing Sun", "Эволюция Солнца");
+        _legend.Text = WorkspaceText.Choose(
+            FormattableString.Invariant($"ILLUSTRATIVE · +{frame.FutureGigayears:F2} billion years\n{stage} · scientific date held\n"),
+            $"ИЛЛЮСТРАЦИЯ · +{frame.FutureGigayears:F2} млрд лет\n{stage} · дата симуляции сохранена\n") +
+            (lunar ? frame.EarthSurvives ? WorkspaceText.Choose(
+                FormattableString.Invariant($"Earth–Moon: {frame.MoonDistanceKilometers:N0} km\nBody radii ×12; separation to scale"),
+                $"Земля — Луна · {frame.MoonDistanceKilometers:N0} км\nРадиусы увеличены в 12 раз, расстояние в масштабе") :
+                WorkspaceText.Choose("Earth and Moon no longer survive in this illustrative case.\nChoose an earlier age to compare them.",
+                    "В этой модели Земля и Луна уже поглощены.\nДля сравнения выберите более ранний этап.") :
+                WorkspaceText.Choose(
+                    FormattableString.Invariant($"Sun: {frame.SunRadiusAu:F4} AU · mass {frame.SunMassRatio:F2} solar\nPlanet radii ×220; minimum visible size applies\nOrbit distances to scale; orbital phases illustrative"),
+                    $"Радиус Солнца · {frame.SunRadiusAu:F4} а. е. · масса {frame.SunMassRatio:F2} солнечной\nРадиусы планет увеличены в 220 раз с учётом порога видимости\nОрбиты в масштабе, положения планет условны"));
     }
 
     internal void Hide()

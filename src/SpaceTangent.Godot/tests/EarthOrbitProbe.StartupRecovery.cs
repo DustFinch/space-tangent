@@ -15,9 +15,9 @@ public partial class EarthOrbitProbe
         File.WriteAllBytes(Path.Combine(surface, "moon.jpg"), [1, 2, 3]);
         foreach (var (variable, value, diagnostic, hasSession) in new[]
         {
-            ("SPACETANGENT_DE440", missing, "Set SPACETANGENT_DE440", false),
+            ("SPACETANGENT_DE440", missing, UI.WorkspaceText.Choose("Set SPACETANGENT_DE440", "Укажите путь к классическому файлу JPL DE440 в SPACETANGENT_DE440"), false),
             ("SPACETANGENT_VSOP87", missing, "historical planetary series file is missing", false),
-            ("SPACETANGENT_ADDONS_SETTINGS_PATH", malformed, "Could not read local add-on settings.", true),
+            ("SPACETANGENT_ADDONS_SETTINGS_PATH", malformed, UI.WorkspaceText.Choose("Could not read local add-on settings.", "Не удалось прочитать настройки дополнений."), true),
             ("SPACETANGENT_BOOKMARKS_PATH", malformed, "Could not read bookmarks.", true),
             ("SPACETANGENT_MISSION_CATALOG", malformed, "Could not load add-ons.", true),
             ("SPACETANGENT_SURFACE_TEXTURES", surface, "Could not decode the planetary texture", true)

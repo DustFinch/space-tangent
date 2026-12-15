@@ -22,7 +22,7 @@ public partial class WorkspaceInputSmoke
         await Click(Find<Button>("JourneysTab"));
         await Click(Find<Button>("StartJourney"));
         var chapters = Find<VBoxContainer>("JourneyChapters");
-        await Until(() => chapters.GetChildCount() == 4 || Find<Label>("JourneySummary").Text.Contains("unavailable:", StringComparison.Ordinal), "Preparing real Halley night", 45);
+        await Until(() => chapters.GetChildCount() == 4 || Find<Label>("JourneySummary").Text.Contains(UI.WorkspaceText.Choose("unavailable:", "недоступно:"), StringComparison.Ordinal), "Preparing real Halley night", 45);
         Require(chapters.GetChildCount() == 4, Find<Label>("JourneySummary").Text);
         await Click(Find<Button>("JourneyChapter_best-view"));
         Require(Session[0].Mode == CameraMode.Surface && Session[0].Selection is { } selected &&
@@ -109,7 +109,7 @@ public partial class WorkspaceInputSmoke
             "The comet journey must not save its temporary clear-sky layer.");
         ScenarioFile.Save(path, expected);
         await Click(Find<Button>("AddOnsTab")); await Click(Find<Button>("ReloadAddOns"));
-        await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith("Add-ons reloaded.", StringComparison.Ordinal), "Reloading at Halley", 30);
+        await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Add-ons reloaded.", "Дополнения перечитаны."), StringComparison.Ordinal), "Reloading at Halley", 30);
         RequireScenario(expected, Session.CaptureScenario(0), "Halley reload with independent cameras, clocks and Delta-T");
         await Click(Find<Button>("JourneysTab"));
         Require(Find<Button>("PlayJourney").Disabled, "Reload must invalidate the old journey generation.");

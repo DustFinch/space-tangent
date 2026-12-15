@@ -87,7 +87,7 @@ public partial class WorkspaceInputSmoke
         }
         using (var split = new InputEventKey { Keycode = Key.U, CtrlPressed = true, ShiftPressed = true, Pressed = true })
             _scene._UnhandledKeyInput(split);
-        Require(Session.ViewCount == 16 && Find<Label>("WorkspaceStatus").Text.Contains("view limit", StringComparison.Ordinal),
+        Require(Session.ViewCount == 16 && Find<Label>("WorkspaceStatus").Text.Contains(UI.WorkspaceText.Choose("view limit", "предел числа видов"), StringComparison.Ordinal),
             "The seventeenth view must be refused without altering the layout.");
         Require(_scene.ViewSnapshot(0) is not null, "Every published diagram must have a valid scene snapshot.");
         await KeyPress(Key.M, ctrl: true);

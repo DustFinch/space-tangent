@@ -12,9 +12,14 @@ public sealed partial class SimulationSession
         if (!camera.IsValid()) throw new ArgumentOutOfRangeException(nameof(camera));
         if (!ObserverView.ValidFieldOfView(fieldOfView)) throw new ArgumentOutOfRangeException(nameof(fieldOfView));
         if (!Covers(World, epoch)) throw new OperationUnavailableException("The journey epoch is outside the installed ephemeris.");
-        var snapshot = World.Graph.Evaluate(epoch, DeltaT);
-        if (camera.Target is { } target && !World.TryNavigationState(target, snapshot, out _, DeltaT))
-            throw new OperationUnavailableException("The journey camera target is unavailable at this time.");
+        // Absolute camera poses need no target lookup. Scripted models may still
+        // depend on callback order, even while the scientific clock is paused.
+        if (camera.Target.HasValue || World.HasScriptedModels)
+        {
+            var snapshot = World.Graph.Evaluate(epoch, DeltaT);
+            if (camera.Target is { } target && !World.TryNavigationState(target, snapshot, out _, DeltaT))
+                throw new OperationUnavailableException("The journey camera target is unavailable at this time.");
+        }
         SetPlaying(view, false);
         Seek(view, epoch);
         CancelFlight(view);

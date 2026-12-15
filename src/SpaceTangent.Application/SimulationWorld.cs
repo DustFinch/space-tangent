@@ -39,6 +39,7 @@ public sealed partial class SimulationWorld
         Probe = assembled.Probe;
         HasLunarTerrain = assembled.HasLunarTerrain;
         SscBodies = assembled.SscBodies;
+        HasScriptedModels = SscBodies.Any(body => body.Definition.UsesScriptedModels);
         EarthPlaces = assembled.EarthPlaces;
         DistantStars = assembled.DistantStars;
         Catalogue = assembled.Catalogue;
@@ -67,6 +68,7 @@ public sealed partial class SimulationWorld
     public LocalTleSatellite? FindLocalSatellite(ObjectId id) => _localSatellites.GetValueOrDefault(id);
     public SampledMission? FindSampledMission(ObjectId id) => _sampledMissions.GetValueOrDefault(id);
     public IReadOnlyList<InstalledSscBody> SscBodies { get; }
+    internal bool HasScriptedModels { get; }
     public ObjectCatalogue Catalogue { get; }
     public BrightStarCatalogue BrightStars { get; }
     public StellarCatalogue Stellar { get; }

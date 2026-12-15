@@ -1,12 +1,50 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using SpaceTangent.Contracts;
+using SpaceTangent.Core.Addons;
 using SpaceTangent.Core.Observing;
+using SpaceTangent.Core.Time;
 using Xunit;
 
 namespace SpaceTangent.Application.Tests;
 
 public sealed class LocalGroupExperienceTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AbsolutePosesSkipPureGraphWorkButKeepScriptedSamplesAndTargetChecks(bool scripted)
+    {
+        var samples = new List<JulianInstant>();
+        var witness = new SscBodyDefinition("Witness", "Sol", "Sol", "asteroid", 1,
+            default, null, default, Basis3d.Identity, null, epoch =>
+            {
+                samples.Add(epoch);
+                return new CartesianState(new(1e8, 0, 0), default);
+            }) { UsesScriptedModels = scripted };
+        var world = new SimulationWorld(new SharedClockTests.StaticEphemeris(), [], bodyCatalog: [witness]);
+        var start = JulianInstant.FromJulianDate(2451545, TimeScale.Tdb);
+        var session = new SimulationSession(world, start, DeltaTModel.MorrisonStephenson2004);
+        var flight = new LocalGroupExperience(world.StellarOrigin);
+        samples.Clear();
+        foreach (var time in new[] { 0, 100, 240 })
+        {
+            var pose = flight.ViewAt(time);
+            session.OpenJourneyCamera(0, start, pose.Camera, pose.FieldOfViewDegrees);
+            Assert.Equal(pose.Camera, session[0].Navigation);
+        }
+        Assert.Equal(scripted ? 3 : 0, samples.Count);
+        Assert.All(samples, epoch => Assert.Equal(start, epoch));
+
+        var saved = session[0];
+        var missing = flight.ViewAt(35).Camera with { Target = new("missing/target") };
+        samples.Clear();
+        Assert.Throws<OperationUnavailableException>(() => session.OpenJourneyCamera(0, start.AddSeconds(1), missing, 60));
+        Assert.Equal(start.AddSeconds(1), Assert.Single(samples));
+        Assert.Throws<OperationUnavailableException>(() => session.OpenJourneyCamera(0,
+            world.Ephemeris.End.AddSeconds(1), flight.ViewAt(0).Camera, 60));
+        Assert.Equal(saved, session[0]);
+    }
+
     [Fact]
     public void TheContinuousFlightCrossesStellarGalacticAndLocalGroupScalesWithoutPhysicalTime()
     {

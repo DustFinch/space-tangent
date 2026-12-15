@@ -35,9 +35,18 @@ public sealed class NebulaExperience
         while (index + 1 < Timeline.Chapters.Count && Timeline.Chapters[index + 1].Seconds <= seconds) index++;
         int next = Math.Min(index + 1, Eyes.Length - 1); double t = position.Fraction; t = t * t * (3 - 2 * t);
         var eye = Eye(index) * (1 - t) + Eye(next) * t; var aim = Aims[index] * (1 - t) + Aims[next] * t;
-        var forward = Model.Axes.Transform(aim - eye); forward /= forward.Length;
-        var up = Model.Axes.Z - forward * Vector3d.Dot(Model.Axes.Z, forward);
-        if (up.Length < 1e-6) up = Model.Axes.Y - forward * Vector3d.Dot(Model.Axes.Y, forward);
+        var sight = aim - eye;
+        var forward = Model.Axes.Transform(sight); forward /= forward.Length;
+        // The ring tour starts and ends on the local Z axis. At a pole the adjacent
+        // segment fixes the limiting azimuth, even when seeking directly to that frame.
+        var heading = sight;
+        if (Math.Abs(heading.X) + Math.Abs(heading.Y) < 1e-10)
+        {
+            int adjacent = index == 0 ? 1 : Eyes.Length - 2;
+            heading = Aims[adjacent] - Eye(adjacent);
+        }
+        var right = Model.Axes.Transform(new(heading.Y, -heading.X, 0));
+        var up = Vector3d.Cross(right, forward);
         up /= up.Length;
         return new(CentreKilometers, Model.Source.RadiusKilometers * Math.Max(1, eye.Length), 0, 0, Model.Source.Id, false)
         { Placement = new(Model.Axes.Transform(eye) * Model.Source.RadiusKilometers, forward, up) };

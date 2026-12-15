@@ -33,6 +33,48 @@ public sealed class NebulaExperienceTests
         }
     }
 
+    [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(120)]
+    public void GuidedSpaceCamerasKeepTheirRollAcrossFramesAndSeeks(int framesPerSecond)
+    {
+        foreach (string id in new[] { "dso/m57", "dso/m27" })
+        {
+            var tour = new NebulaExperience(DeepSkyIndex.Default.Find(new(id))!, default);
+            Check(tour.Timeline, tour.CameraAt);
+        }
+        var galaxies = new LocalGroupExperience(default);
+        Check(galaxies.Timeline, time => galaxies.ViewAt(time).Camera);
+        foreach (var id in BlackHoleExperience.Featured)
+        {
+            var tour = new BlackHoleExperience(BlackHoleCatalogue.Default.Find(id)!, default);
+            Check(tour.Timeline, tour.CameraAt);
+        }
+
+        void Check(JourneyTimeline timeline, Func<double, NavigationCamera> pose)
+        {
+            // A two-degree limit at 30 Hz leaves room for the fastest part of the galaxy fly-by.
+            double minimumDot = Math.Cos(2 * Math.PI / 180 * 30 / framesPerSecond);
+            var previous = pose(0).Placement!.Value;
+            for (int step = 1; step <= timeline.DurationSeconds * framesPerSecond; step++)
+            {
+                var current = pose((double)step / framesPerSecond).Placement!.Value;
+                Assert.InRange(Vector3d.Dot(previous.Up, current.Up), minimumDot, 1.000001);
+                Assert.InRange(Vector3d.Dot(previous.Forward, current.Forward), minimumDot, 1.000001);
+                previous = current;
+            }
+            foreach (var chapter in timeline.Chapters.Reverse())
+            {
+                var at = pose(chapter.Seconds);
+                var before = pose(Math.Max(0, chapter.Seconds - .0001)).Placement!.Value;
+                var after = pose(Math.Min(timeline.DurationSeconds, chapter.Seconds + .0001)).Placement!.Value;
+                Assert.InRange(Vector3d.Dot(before.Up, after.Up), .999999, 1.000001);
+                Assert.Equal(at, pose(chapter.Seconds));
+            }
+        }
+    }
+
     [Fact]
     public void AnImportedOrientationAndArtistMeshRemainAuthoritative()
     {

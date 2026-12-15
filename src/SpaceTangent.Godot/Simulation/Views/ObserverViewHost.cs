@@ -41,6 +41,7 @@ internal sealed class ObserverViewHost
 
     internal void Relayout()
     {
+        ShowOnly(null);
         _panels.Vertical = _session.SplitLayout == ViewSplit.Stacked;
         while (Views.Count < _session.ViewCount)
             AddView();
@@ -241,6 +242,21 @@ internal sealed class ObserverViewHost
         Active = 0;
     }
 
+    private int? _solo;
+
+    internal bool ShowOnly(int? index)
+    {
+        if (_solo == index) return false;
+        _solo = index;
+        var selected = index is { } i ? Views[i].Panel : null;
+        foreach (var controls in Views)
+        {
+            for (Control node = controls.Panel; node != _panels; node = node.GetParent<Control>())
+                node.Visible = selected is null || node == selected || node.IsAncestorOf(selected);
+        }
+        return true;
+    }
+
     internal bool CleanFrame { get; set; }
     private readonly StyleBoxEmpty _cleanFrame = new();
 
@@ -249,6 +265,7 @@ internal sealed class ObserverViewHost
         for (int index = 0; index < Views.Count; index++)
         {
             var frame = Views[index].Panel;
+            Views[index].Epoch.Modulate = index == Active ? SimulatorTheme.Highlight : SimulatorTheme.Muted;
             StyleBox style = CleanFrame ? _cleanFrame : index == Active ? _activeFrame : _inactiveFrame;
             if (frame.GetThemeStylebox("panel") != style)
                 frame.AddThemeStyleboxOverride("panel", style);

@@ -94,7 +94,9 @@ public partial class SolarSystemScene : Control
             return;
         ConnectCapture();
         var activeFrame = SimulatorTheme.Box(SimulatorTheme.Ground, SimulatorTheme.Highlight, 5, 5);
+        activeFrame.BorderWidthTop = 3;
         var inactiveFrame = SimulatorTheme.Box(SimulatorTheme.Ground, SimulatorTheme.Border, 5, 5);
+        inactiveFrame.BorderWidthTop = 3;
         _status.Text = WorkspaceText.Choose("Loading ephemeris…", "Загрузка эфемерид…");
 
         ISolarSystemEphemeris ephemeris;
@@ -274,11 +276,13 @@ public partial class SolarSystemScene : Control
         _observatoryMode.Disabled = _surfaceTextures is null;
         _split = AddButton(toolbar, WorkspaceText.Choose("Split view", "Разделить вид"), ToggleSplit);
         _split.Name = "SplitViews";
+        _expand = AddButton(toolbar, "", ToggleExpandedView);
+        _expand.Name = "ExpandActiveView";
         AddButton(toolbar, WorkspaceText.Choose("Open scene", "Открыть сцену"), OpenSceneDialog).Name = "OpenSceneFile";
 
         var search = _workspace.AddPage("Search", WorkspaceText.Choose("Search and view", "Поиск и вид"), tabTitle: WorkspaceText.Choose("Search", "Поиск"));
         _objectSearch = new(search, Session!.World.Catalogue, SelectObject, AimAtSkyMarker,
-            NavigateFromSearch, SearchNavigationAction);
+            NavigateFromSearch, SearchNavigationAction, GoToActiveObject, TrackActiveObject, CompareSelection);
         var location = _workspace.AddPage("Location", WorkspaceText.Choose("Observing", "Наблюдения"), tabTitle: WorkspaceText.Choose("Location", "Место"));
         _timePanel = new(_workspace, _viewHost,
             new(TogglePlaying, Synchronize, SeekUtc, SeekTimeline, Advance, SetDeltaT, UpdateActiveFrame), CivilTimeLabel);
@@ -393,6 +397,27 @@ public partial class SolarSystemScene : Control
 
     private void GoToActiveObject() => NavigateToActiveObject(stopCurrentFlight: true);
 
+    private Button _expand = null!;
+    private bool _expanded;
+
+    private void CompareSelection()
+    {
+        var session = Session!;
+        if (session[_active].Selection is not { } target || !SearchNavigationAction(target).Enabled) return;
+        int next = session.ViewCount;
+        SplitActiveView(ViewSplit.SideBySide);
+        if (next == session.ViewCount) return;
+        ActivateView(next);
+        NavigateFromSearch(target);
+    }
+
+    private void ToggleExpandedView()
+    {
+        _expanded = !_expanded;
+        ResetPerspectiveScale();
+        UpdateActiveFrame();
+    }
+
     private void NavigateToActiveObject(bool stopCurrentFlight)
     {
         ObserverView observer = Session![_active];
@@ -416,8 +441,8 @@ public partial class SolarSystemScene : Control
             PointAtStar(star);
             return;
         }
-        _status.Text = stopCurrentFlight && Session!.CancelFlight(_active) ? "Flight stopped."
-            : Session.GoToSelection(_active) ? "" : "The object has no state at a usable epoch.";
+        _status.Text = stopCurrentFlight && Session!.CancelFlight(_active) ? WorkspaceText.Choose("Flight stopped.", "Полёт остановлен.")
+            : Session.GoToSelection(_active) ? "" : WorkspaceText.Choose("The object has no state at a usable epoch.", "Для объекта нет доступных координат.");
         Refresh();
     }
 
@@ -497,7 +522,7 @@ public partial class SolarSystemScene : Control
 
     private void TrackActiveObject()
     {
-        _status.Text = Session!.ToggleTracking(_active) ? "" : "The object has no state at a usable epoch.";
+        _status.Text = Session!.ToggleTracking(_active) ? "" : WorkspaceText.Choose("The object has no state at a usable epoch.", "Для объекта нет доступных координат.");
         Refresh();
     }
 
@@ -715,7 +740,8 @@ public partial class SolarSystemScene : Control
                     StopScript();
                 else if (StopCameraMotion(_active, out bool stoppedFlight))
                 {
-                    _status.Text = stoppedFlight ? "Flight stopped." : "Camera motion stopped.";
+                    _status.Text = stoppedFlight ? WorkspaceText.Choose("Flight stopped.", "Полёт остановлен.")
+                        : WorkspaceText.Choose("Camera motion stopped.", "Движение камеры остановлено.");
                     Refresh();
                 }
                 else if (!ExitShip())
@@ -1013,6 +1039,7 @@ public partial class SolarSystemScene : Control
 
     private void UpdateViewLayout()
     {
+        _expanded = false;
         ResetPerspectiveScale();
         _viewHost.Relayout();
         _split.Text = Session!.ViewCount switch
@@ -1556,6 +1583,7 @@ public partial class SolarSystemScene : Control
         _shipKeys.Clear();
         Navigation.ClearKeys();
         _active = index;
+        _refreshPending = true;
         UpdateActiveFrame();
         UpdateEclipseControls();
         UpdateJourneyControls();
@@ -1563,6 +1591,9 @@ public partial class SolarSystemScene : Control
 
     private void UpdateActiveFrame()
     {
+        _expand.Visible = _views.Count > 1;
+        _expand.Text = _expanded ? WorkspaceText.Choose("Show all", "Все виды") : WorkspaceText.Choose("Expand", "Развернуть");
+        if (_viewHost.ShowOnly(_expanded ? _active : null)) ResetPerspectiveScale();
         _viewHost.UpdateActiveStyle();
         var active = Session![_active];
         bool observatory = active.Mode == CameraMode.Surface && active.Navigation is null;
@@ -1573,11 +1604,12 @@ public partial class SolarSystemScene : Control
         _earthObserver.Update(_active, active, _views[_active].Snapshot, Session.World.Ephemeris, Session.DeltaT,
             Session.World.BrightStars, CurrentObserverNight(), Session.World.EarthPlaces, Session.World);
         _layersPanel.Update(active.Sky);
-        _objectSearch.UpdateSelection(active.Selection);
         var target = active.Selection is { } selection ? Session.World.Catalogue.Find(selection) : null;
         bool tracking = active.Navigation is { Tracking: true } pose && pose.Target == target?.Id;
         string details = DescribeObject(target, _views[_active].Snapshot);
         bool pointAt = target is not null && UseEarthPointing(target.Id, active);
+        _objectSearch.UpdateSelection(active.Selection, pointAt, tracking, Session.IsFlying(_active),
+            Session.ViewCount < ObserverLayout.MaximumViews);
         _workspace.ShowObject(target, details, tracking, Session.IsFlying(_active), pointAt,
             _surfaceTextures is not null || active.EarthObserver?.IsEarth == false);
     }
@@ -1681,7 +1713,15 @@ public partial class SolarSystemScene : Control
             controls.Renderer.SetMissionAnnotations(_addOns?.Decoded.SampledMissions.Annotations ?? [], session[index].Epoch);
             controls.Renderer.DrawReferenceMarks(view, session.ReferenceGeometry(index, snapshot));
             controls.Measurements.Update(controls.Renderer, view, snapshot, session.World, session.DeltaT);
-            controls.Epoch.Text = FormattableString.Invariant($"{WorkspaceText.Choose("View", "Вид")} {index + 1}   JD {view.Epoch.ToJulianDate():F6} TDB");
+            string delta = "";
+            if (_views.Count > 1 && index != _active)
+            {
+                double gap = (double)view.Epoch.DifferenceNanoseconds(session[_active].Epoch) / JulianInstant.NanosecondsPerSecond;
+                delta = Math.Abs(gap) >= 86400
+                    ? $"   Δ {gap / 86400:+0.00;-0.00;0} {WorkspaceText.Choose("d", "д")}"
+                    : $"   Δ {(gap < 0 ? "−" : "+")}{TimeSpan.FromSeconds(Math.Abs(gap)):hh\\:mm\\:ss}";
+            }
+            controls.Epoch.Text = FormattableString.Invariant($"{WorkspaceText.Choose("View", "Вид")} {index + 1}{delta}   JD {view.Epoch.ToJulianDate():F6} TDB");
             if (view.LightTimeDelayed)
                 controls.Epoch.Text += "   ·   " + WorkspaceText.Choose("Clock offset", "Сдвиг часов") +
                     (view.LightTimeOffsetNanoseconds is { } offset

@@ -10,6 +10,8 @@ internal sealed class ObjectSearchPanel
     private readonly LineEdit _query;
     private readonly VBoxContainer _results;
     private readonly Label _resultCount;
+    private readonly HFlowContainer _shortcuts;
+    private readonly Button _fly, _track, _compare;
     private readonly Action<ObjectId> _select;
     private readonly Action<ObjectId> _navigate;
     private readonly Func<ObjectId, (string Label, bool Enabled)> _navigationAction;
@@ -27,7 +29,8 @@ internal sealed class ObjectSearchPanel
     private readonly global::Godot.Timer _debounce = new() { OneShot = true, WaitTime = .15 };
 
     internal ObjectSearchPanel(VBoxContainer panel, ObjectCatalogue catalogue, Action<ObjectId> select, Func<string, bool> aimAtMarker,
-        Action<ObjectId> navigate, Func<ObjectId, (string Label, bool Enabled)> navigationAction)
+        Action<ObjectId> navigate, Func<ObjectId, (string Label, bool Enabled)> navigationAction,
+        Action goTo, Action track, Action compare)
     {
         _catalogue = catalogue;
         _select = select;
@@ -35,10 +38,12 @@ internal sealed class ObjectSearchPanel
         _navigationAction = navigationAction;
         _actions = new PopupMenu { Name = "ObjectActions", PreferNativeMenu = false };
         panel.AddChild(_actions);
-        _actions.IdPressed += _ =>
+        _actions.IdPressed += id =>
         {
-            if (_menuTarget is { } target)
-                _navigate(target);
+            if (_menuTarget is not { } target || target != _selection) return;
+            if (id == 0) _navigate(target);
+            else if (id == 1) track();
+            else if (id == 2) compare();
         };
         _query = new LineEdit
         {
@@ -78,6 +83,15 @@ internal sealed class ObjectSearchPanel
         AddFilter(filters, WorkspaceText.Choose("Spacecraft", "Аппараты"), 2);
         AddFilter(filters, WorkspaceText.Choose("Stars", "Звёзды"), 3);
         AddFilter(filters, WorkspaceText.Choose("Deep sky", "Дальний космос"), 4);
+        _shortcuts = new() { Name = "SelectionActions", Visible = false };
+        panel.AddChild(_shortcuts);
+        _fly = SimulatorButtons.Add(_shortcuts, "", goTo);
+        _fly.Name = "QuickFly";
+        _track = SimulatorButtons.Add(_shortcuts, "", track);
+        _track.Name = "QuickTrack";
+        _compare = SimulatorButtons.Add(_shortcuts, WorkspaceText.Choose("Compare", "Сравнить"), compare);
+        _compare.Name = "QuickCompare";
+        _compare.TooltipText = WorkspaceText.Choose("Open the selection in a new view", "Открыть объект в новом виде");
         _resultCount = SimulatorTheme.Section("Solar System and add-ons");
         panel.AddChild(_resultCount);
         _results = new VBoxContainer { Name = "ObjectResults" };
@@ -97,6 +111,9 @@ internal sealed class ObjectSearchPanel
         _actions.Clear();
         _actions.AddItem(label, 0);
         _actions.SetItemDisabled(0, !enabled);
+        if (_track.Visible) _actions.AddItem(_track.Text, 1);
+        _actions.AddItem(_compare.Text, 2);
+        _actions.SetItemDisabled(_actions.ItemCount - 1, _compare.Disabled);
         _actions.ResetSize();
         _actions.Position = (Vector2I)screenPosition;
         _actions.Popup();
@@ -111,8 +128,19 @@ internal sealed class ObjectSearchPanel
         Refresh();
     }
 
-    internal void UpdateSelection(ObjectId? selection)
+    internal void UpdateSelection(ObjectId? selection, bool point, bool tracking, bool flying, bool canSplit)
     {
+        _shortcuts.Visible = selection.HasValue;
+        if (selection is { } target)
+        {
+            bool site = _catalogue.Find(target)?.Kind == CatalogueKind.SurfaceLocation;
+            _fly.Text = point || site ? WorkspaceText.Choose("Point", "Навести") : flying
+                ? WorkspaceText.Choose("Stop", "Стоп") : WorkspaceText.Choose("Fly to", "Лететь");
+            _fly.Disabled = (point || site) && !_navigationAction(target).Enabled;
+            _track.Visible = !point && !site;
+            _track.Text = tracking ? WorkspaceText.Choose("Untrack", "Отпустить") : WorkspaceText.Choose("Track", "Следить");
+            _compare.Disabled = !canSplit || _fly.Disabled;
+        }
         if (_selection == selection)
             return;
         _selection = selection;

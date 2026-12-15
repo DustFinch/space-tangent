@@ -80,13 +80,38 @@ public partial class WorkspaceInputSmoke
         await CaptureGallery(output, "returned");
         RequireScenario(source, Session.CaptureScenario(0), "Returning from the gallery eclipse");
         Require(!player.Visible, "Returning must close the transport.");
-        await Click(Find<Button>("SplitViews"));
+        await FillField("ObjectQuery", "Moon");
+        await Click(Result(SolarSystemSample.MoonId));
+        Require(Find<Button>("QuickTrack").IsVisibleInTree() && Find<Button>("QuickFly").IsVisibleInTree(),
+            "Search must offer flight and tracking without opening the details panel.");
+        await Click(Find<Button>("QuickFly"));
+        Require(Session.IsFlying(0), "Quick flight must start from the left panel.");
+        await Click(Find<Button>("QuickFly"));
+        Require(!Session.IsFlying(0), "The quick action must stop the current flight.");
+        var firstCamera = Session[0].Navigation;
+        await Click(Find<Button>("QuickCompare"));
+        Require(Session.ViewCount == 2 && Session.IsFlying(1) && Session[0].Navigation == firstCamera,
+            "Compare must fly a copy of the active view and leave the original in place.");
+        await Click(Find<Button>("QuickTrack"));
+        Require(Session[1].Navigation is { Tracking: true } tracked && tracked.Target == SolarSystemSample.MoonId,
+            "The tracking button must act on the new view.");
         _scene.Synchronize(false, 0);
         _scene.Seek(1, Session[0].Epoch.AddSeconds(3600));
         _scene.Seek(0, Session[0].Epoch);
         _scene.SetDeltaT(Core.Time.DeltaTModel.MorrisonStephenson2004);
         await CaptureGallery(output, "two-views");
         var paired = Session.CaptureScenario(0);
+        await Click(Find<Button>("ExpandActiveView"));
+        await CaptureGallery(output, "expanded");
+        Require(Find<Control>("ViewCanvas0").IsVisibleInTree() && !Find<Control>("ViewCanvas1").IsVisibleInTree(),
+            "Expansion must temporarily hide the other observer.");
+        await KeyPress(Key.Tab);
+        Require(!Find<Control>("ViewCanvas0").IsVisibleInTree() && Find<Control>("ViewCanvas1").IsVisibleInTree(),
+            "A solo view must follow Tab.");
+        await KeyPress(Key.Tab);
+        await Click(Find<Button>("ExpandActiveView"));
+        await CaptureGallery(output, "restored-pair");
+        RequireScenario(paired, Session.CaptureScenario(0), "Restoring the layout after expansion");
         var offers = JourneyOffer.Inspect(Session.World, true, _scene.Renderer(0).CompactTables is not null);
         foreach (var offer in offers.Where(x => x.Available && x.Id != JourneyId.Eclipse))
         {

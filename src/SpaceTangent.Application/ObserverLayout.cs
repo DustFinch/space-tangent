@@ -11,7 +11,7 @@ public sealed record ObserverLayout(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ObserverLayout? First = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ObserverLayout? Second = null)
 {
-    internal const int MaximumViews = 16;
+    public const int MaximumViews = 16;
 
     internal bool IsDefault => View == 0 || (First?.View == 0 && Second?.View == 1 && FirstShare == .5);
 

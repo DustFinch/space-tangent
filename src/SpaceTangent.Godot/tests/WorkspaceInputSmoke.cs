@@ -655,7 +655,7 @@ public partial class WorkspaceInputSmoke : Node
         Require(Session.IsFlying(0) && Session[1] == otherViewBeforeFlight,
             "The context menu must start the flight and preserve the other view.");
         await KeyPress(Key.Escape);
-        Require(!Session.IsFlying(0) && Find<Label>("WorkspaceStatus").Text == "Flight stopped.",
+        Require(!Session.IsFlying(0) && Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.Choose("Flight stopped.", "Полёт остановлен."),
             "Escape must cancel the flight and report that it stopped.");
         await Click(jason, MouseButton.Right);
         await ChooseMenuItem(menu, 0);

@@ -190,7 +190,8 @@ internal sealed record PlanetTextures(IReadOnlyDictionary<ObjectId, Texture2D> S
         if (image is null || image.IsEmpty())
         {
             image?.Dispose();
-            throw new InvalidDataException($"Could not decode the planetary texture {file}.");
+            throw new InvalidDataException(UI.WorkspaceText.Choose(
+                $"Could not decode the planetary texture {file}.", $"Не удалось прочитать текстуру планеты {file}."));
         }
         try
         {

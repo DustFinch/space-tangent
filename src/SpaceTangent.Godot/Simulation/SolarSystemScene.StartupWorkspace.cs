@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
+using static SpaceTangent.Godot.UI.WorkspaceText;
 
 namespace SpaceTangent.Godot.Simulation;
 
@@ -29,7 +30,7 @@ public partial class SolarSystemScene
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = $"Could not restore startup views. {error.Message}";
+            _status.Text = Choose("Could not restore startup views. ", "Не удалось восстановить виды при запуске. ") + error.Message;
         }
     }
 
@@ -40,12 +41,12 @@ public partial class SolarSystemScene
             string path = StartupWorkspacePath();
             if (!SaveScenario(path))
                 return false;
-            _status.Text = "Current views saved for startup.";
+            _status.Text = Choose("Current views saved for startup.", "Текущие виды сохранены для следующего запуска.");
             return true;
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = $"Could not save startup views. {error.Message}";
+            _status.Text = Choose("Could not save startup views. ", "Не удалось сохранить виды для запуска. ") + error.Message;
             return false;
         }
     }
@@ -55,11 +56,11 @@ public partial class SolarSystemScene
         try
         {
             File.Delete(StartupWorkspacePath());
-            _status.Text = "Saved startup views cleared.";
+            _status.Text = Choose("Saved startup views cleared.", "Сохранённые для запуска виды удалены.");
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = $"Could not clear startup views. {error.Message}";
+            _status.Text = Choose("Could not clear startup views. ", "Не удалось удалить сохранённые для запуска виды. ") + error.Message;
         }
     }
 }

@@ -18,9 +18,9 @@ public partial class EarthOrbitProbe
             ("SPACETANGENT_DE440", missing, UI.WorkspaceText.Choose("Set SPACETANGENT_DE440", "Укажите путь к классическому файлу JPL DE440 в SPACETANGENT_DE440"), false),
             ("SPACETANGENT_VSOP87", missing, "historical planetary series file is missing", false),
             ("SPACETANGENT_ADDONS_SETTINGS_PATH", malformed, UI.WorkspaceText.Choose("Could not read local add-on settings.", "Не удалось прочитать настройки дополнений."), true),
-            ("SPACETANGENT_BOOKMARKS_PATH", malformed, "Could not read bookmarks.", true),
-            ("SPACETANGENT_MISSION_CATALOG", malformed, "Could not load add-ons.", true),
-            ("SPACETANGENT_SURFACE_TEXTURES", surface, "Could not decode the planetary texture", true)
+            ("SPACETANGENT_BOOKMARKS_PATH", malformed, UI.WorkspaceText.Choose("Could not read bookmarks.", "Не удалось прочитать закладки."), true),
+            ("SPACETANGENT_MISSION_CATALOG", malformed, UI.WorkspaceText.Choose("Could not load add-ons.", "Не удалось загрузить дополнения."), true),
+            ("SPACETANGENT_SURFACE_TEXTURES", surface, UI.WorkspaceText.Choose("Could not decode the planetary texture", "Не удалось прочитать текстуру планеты"), true)
         })
         {
             string? original = System.Environment.GetEnvironmentVariable(variable);

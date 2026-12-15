@@ -82,7 +82,9 @@ public partial class WorkspaceInputSmoke
             System.Environment.SetEnvironmentVariable("SPACETANGENT_STARTUP_WORKSPACE", directory);
             Require(!_scene.SaveStartupWorkspace(), "Saving the startup scene to a directory must fail.");
             Find<MenuButton>("ScenarioMenu").GetPopup().EmitSignal(PopupMenu.SignalName.IdPressed, 4L);
-            Require(status.Text.StartsWith("Could not clear startup views.", StringComparison.Ordinal), "A blocked startup path must report a clear failure.");
+            Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Could not clear startup views.",
+                "Не удалось удалить сохранённые для запуска виды."), StringComparison.Ordinal),
+                "A blocked startup path must report a clear failure.");
         }
         finally { System.Environment.SetEnvironmentVariable("SPACETANGENT_STARTUP_WORKSPACE", startup); }
         GD.Print("UI failure recovery: bookmarks, malformed scenes/scripts/replay, capture paths, Delta T and startup persistence.");

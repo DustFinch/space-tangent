@@ -115,7 +115,9 @@ public partial class WorkspaceInputSmoke
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_NO_EARTH_MAPS_SMOKE") == "1")
             {
                 Require(Session[0].Mode == CameraMode.Solar && Session[0].Navigation is not null &&
-                    Find<Label>("WorkspaceStatus").Text.Contains("Install Earth surface maps", StringComparison.Ordinal),
+                    Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.Choose(
+                        "Observer site updated. Install Earth surface maps for its sky view.",
+                        "Место обновлено. Для наблюдения установите карты поверхности Земли."),
                     "Returning to Earth without its surface maps must preserve a usable space camera and explain the missing resource.");
             }
             else

@@ -91,7 +91,8 @@ public partial class WorkspaceInputSmoke
             "The seventeenth view must be refused without altering the layout.");
         Require(_scene.ViewSnapshot(0) is not null, "Every published diagram must have a valid scene snapshot.");
         await KeyPress(Key.M, ctrl: true);
-        Require(Find<Label>("WorkspaceStatus").Text.StartsWith("Select an object", StringComparison.Ordinal),
+        Require(Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.Choose(
+            "Select an object to measure from or to.", "Выберите начальный или конечный объект измерения."),
             "Measuring an empty selection must explain the missing endpoint.");
         Require(_scene.LoadScenario(path) && Session.ViewCount == 1, "A one-view scenario must close all additional panels after the limit.");
     }

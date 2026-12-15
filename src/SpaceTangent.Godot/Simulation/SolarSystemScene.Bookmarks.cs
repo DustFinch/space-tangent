@@ -26,7 +26,7 @@ public partial class SolarSystemScene
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _workspace.Status.Text = $"Could not read bookmarks. {error.Message}";
+            _workspace.Status.Text = UI.WorkspaceText.Choose("Could not read bookmarks. ", "Не удалось прочитать закладки. ") + error.Message;
         }
         panel.AddChild(new HSeparator());
         panel.AddChild(UI.SimulatorTheme.Section("Bookmarks"));

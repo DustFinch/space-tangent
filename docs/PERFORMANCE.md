@@ -20,7 +20,9 @@ With source-built Godot, set `SPACETANGENT_PROFILE=1` and `SPACETANGENT_PROFILE_
 godot --path src/SpaceTangent.Godot res://tests/RuntimeProfileProbe.tscn
 ```
 
-Set `SPACETANGENT_STARTUP_WORKSPACE` to a paused Jason-1/full-Moon scenario to include that two-view workload. The probe writes timing JSON and images for physical and cinematic lens views at full and half 3D resolution. Frame samples include a framebuffer readback and measure wall time, not GPU timestamps. They should be compared on the same hardware, driver, inputs and resolution. Test scenes are excluded from exported releases.
+Set `SPACETANGENT_STARTUP_WORKSPACE` to a paused Jason-1/full-Moon scenario to include that two-view workload. The probe writes timing JSON and images for physical and cinematic lens views at full and half 3D resolution. Compare runs on the same hardware, driver, inputs and resolution. Test scenes are excluded from exported releases.
+
+With `SPACETANGENT_PROFILE=1`, `frame-before-readback` measures wall time through the post-draw signal, including any seek. `readback-only` measures the subsequent image transfer and synchronization. The original `frame-readback` series includes both. `gpu-view-N` records positive GPU timestamps supplied by Godot for each viewport. They may refer to an earlier frame. Keep the series separate when comparing workloads.
 
 Input manifests must also account for project-default `.local-data` sources. Equal environment bindings alone do not prove that two checkouts loaded the same world. Verify copied fallback data, workload keys and saved camera inputs before comparing measurements. Alternate reference and candidate runs to expose background-load variation, and keep per-run timing ranges alongside aggregate median/p95.
 

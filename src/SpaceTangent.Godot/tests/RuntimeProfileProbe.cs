@@ -166,6 +166,9 @@ public partial class RuntimeProfileProbe : Node
 
             async Task Frames(string label, double stepSeconds = 0)
             {
+                var views = Enumerable.Range(0, session.ViewCount)
+                    .Select(index => scene.Renderer(index).GetViewport().GetViewportRid()).ToArray();
+                foreach (var view in views) RenderingServer.ViewportSetMeasureRenderTime(view, true);
                 var measured = new FrameAllocation[30];
                 for (int index = 0; index < 40; index++)
                 {
@@ -176,6 +179,7 @@ public partial class RuntimeProfileProbe : Node
                         scene.Seek(0, session[0].Epoch.AddSeconds(stepSeconds));
                     await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                     await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                    double beforeReadback = clock.Elapsed.TotalMilliseconds;
                     using Image image = GetViewport().GetTexture().GetImage();
                     if (index >= 10)
                     {
@@ -183,9 +187,17 @@ public partial class RuntimeProfileProbe : Node
                         measured[index - 10] = new(GC.GetTotalAllocatedBytes(precise: true) - before,
                             GC.CollectionCount(0) - gen0, GC.CollectionCount(1) - gen1, GC.CollectionCount(2) - gen2);
                         RuntimeProfile.Record("frame-readback." + label, elapsed);
+                        RuntimeProfile.Record("frame-before-readback." + label, beforeReadback);
+                        RuntimeProfile.Record("readback-only." + label, elapsed - beforeReadback);
+                        for (int i = 0; i < views.Length; i++)
+                        {
+                            double gpu = RenderingServer.ViewportGetMeasuredRenderTimeGpu(views[i]);
+                            if (gpu > 0) RuntimeProfile.Record($"gpu-view-{i}." + label, gpu);
+                        }
                     }
                     if (index == 39) image.SavePng(Path.Combine(output, label + ".png"));
                 }
+                foreach (var view in views) RenderingServer.ViewportSetMeasureRenderTime(view, false);
                 allocations.Add(label, measured);
             }
         }

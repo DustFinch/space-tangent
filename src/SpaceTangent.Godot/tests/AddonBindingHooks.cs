@@ -11,5 +11,19 @@ public partial class SolarSystemScene
     internal LocalAddonSettings AppliedAddonSettings => _localAddons;
     internal Task CheckLateObserverCallbacks() => Task.WhenAll(FindNearbyEvents(), FindNextObserverEvent(),
         CalculateObserverCharts(), FindObserverNight(), CalculateTonight());
+    internal void MeasurePausedControls()
+    {
+        for (int i = 0; i < 50; i++) { UpdateJourneyControls(); UpdateEclipseControls(); }
+        for (int series = 0; series < 3; series++)
+        {
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            long bytes = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) { UpdateJourneyControls(); UpdateEclipseControls(); }
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
+            double elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            global::Godot.GD.Print($"Paused controls: {elapsed:F3} us, {allocated / 1000.0:F1} B per pair.");
+        }
+    }
+
     partial void OnAddonBinding(int view) => AddonBindingCheckpoint?.Invoke(view);
 }

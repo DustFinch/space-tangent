@@ -27,6 +27,15 @@ public partial class WorkspaceInputSmoke
         await Until(() => contacts.GetChildCount() == 5, "Finding all Dallas contacts", 45);
         RequireScenario(before, Session.CaptureScenario(0), "Calculating without moving cameras or time");
         Require(Find<Label>("EclipseSummary").Text.Contains("100.0%", StringComparison.Ordinal), "Dallas must have a total eclipse.");
+        var summary = Find<Label>("EclipseSummary");
+        string calculated = summary.Text;
+        var model = Session.DeltaT;
+        _scene.SetDeltaT(DeltaTModel.EspenakMeeus2006);
+        Require(Find<Button>("EclipseMaximum").Disabled && summary.Text != calculated,
+            "The eclipse result must not apply under a different Delta-T model.");
+        _scene.SetDeltaT(model);
+        Require(!Find<Button>("EclipseMaximum").Disabled && summary.Text == calculated,
+            "Returning to the original calculation must also restore its summary.");
 
         var story = SolarEclipseExperience.Find(Session.World.Ephemeris, date, SolarEclipseExperience.Dallas, Session.DeltaT)!;
         var slider = Find<HSlider>("EclipseProgress");

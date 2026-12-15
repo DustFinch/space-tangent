@@ -47,7 +47,7 @@ public partial class SolarSystemScene
         (view.Mode != CameraMode.Surface || view.ObserverCamera == _journeyExpectedSurface);
 
     private EarthObserverCamera? _journeyExpectedSurface;
-    private sealed record JourneyContext(SimulationWorld World, int View, int Generation, DeltaTModel DeltaT, int Kind,
+    private readonly record struct JourneyContext(SimulationWorld World, int View, int Generation, DeltaTModel DeltaT, int Kind,
         DateOnly Date, EarthSite Site, string SiteName, ObjectId? Object = null);
     private readonly ObserverCalculationSlot _journeySearch = new();
     private JourneyContext? _journeyContext;
@@ -346,7 +346,7 @@ public partial class SolarSystemScene
             }
             else
             {
-                var camera = _halleyJourney!.CameraAt(session.World, epoch, _journeyContext!.SiteName);
+                var camera = _halleyJourney!.CameraAt(session.World, epoch, _journeyContext!.Value.SiteName);
                 session.SetPlaying(_active, false); session.Seek(_active, epoch);
                 session.SetEarthObserver(_active, camera);
                 session.SetMode(_active, CameraMode.Surface); session.SetFieldOfView(_active, 25);
@@ -418,6 +418,13 @@ public partial class SolarSystemScene
         session.SetFieldOfView(_active, 45); Refresh();
     }
 
+    private readonly record struct JourneyControls(JourneyPlayback? Playback, bool Valid, bool Playing,
+        GalacticVolumeQuality? Quality, CompactRenderQuality? Compact, CompactEmissionMode? Emission, bool HideCorona, bool HideJets);
+    private readonly record struct JourneyReadout(JourneyChapter Chapter, string Distance, JulianInstant Epoch,
+        DeltaTModel DeltaT, bool TimeChanged);
+    private JourneyControls? _lastJourneyControls;
+    private JourneyReadout? _lastJourneyReadout;
+
     private void UpdateJourneyControls()
     {
         if (_journeyPlay is null || !CanStartSceneWork) return;
@@ -433,20 +440,34 @@ public partial class SolarSystemScene
                     !Enumerable.Range(0, Session.ViewCount).Any(i => Session.ViewIdentity(i) == context.View)))
             { _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer = null; }
         }
-        _journeyPlay.Disabled = !valid || _journeyPlayback!.Playing;
-        _journeyPause.Disabled = _journeyPlayback?.Playing != true;
-        _journeySpace.Disabled = !valid; _journeyProgress.Editable = valid;
-        _journeyQuality.Select(Session![_active].Sky.GalaxyQuality switch { GalacticVolumeQuality.Fast => 0, GalacticVolumeQuality.Detailed => 2, _ => 1 });
-        UpdateCompactJourneyControls();
+        var active = Session![_active];
+        var sky = active.Sky;
+        var controls = new JourneyControls(_journeyPlayback, valid, _journeyPlayback?.Playing == true,
+            sky.GalaxyQuality, sky.CompactQuality, sky.CompactEmission, sky.HideCompactCorona, sky.HideCompactJets);
+        if (_lastJourneyControls != controls)
+        {
+            _lastJourneyControls = controls;
+            _journeyPlay.Disabled = !valid || controls.Playing;
+            _journeyPause.Disabled = !controls.Playing;
+            _journeySpace.Disabled = !valid;
+            _journeyProgress.Editable = valid;
+            _journeyQuality.Select(sky.GalaxyQuality switch { GalacticVolumeQuality.Fast => 0, GalacticVolumeQuality.Detailed => 2, _ => 1 });
+            UpdateCompactJourneyControls();
+            foreach (var button in _journeyChapters.GetChildren().OfType<Button>()) button.Disabled = !valid;
+        }
         _journeyProgress.SetValueNoSignal(_journeyPlayback?.Seconds ?? 0);
-        foreach (var button in _journeyChapters.GetChildren().OfType<Button>()) button.Disabled = !valid;
-        _journeyCaption.Text = valid ? JourneyTitle(_journeyPlayback!.Position.Chapter) + "\n" + JourneyCaption(_journeyPlayback.Position.Chapter) + "\n" +
-            (_journeyDistance.Length > 0 ? _journeyDistance + "\n" : "") + CivilTimeLabel(Session![_active].Epoch, Session.DeltaT) : "";
-        if (valid && Session![_active].Epoch != _journeyExpectedEpoch)
-            _journeyCaption.Text = WorkspaceText.Choose("View time changed. Choose a chapter or play to return to the journey.",
-                "Время вида изменилось. Выберите главу или продолжите просмотр, чтобы вернуться к путешествию.");
+        JourneyReadout? readout = valid ? new(_journeyPlayback!.Position.Chapter, _journeyDistance, active.Epoch,
+            Session.DeltaT, active.Epoch != _journeyExpectedEpoch) : null;
+        if (_lastJourneyReadout == readout) return;
+        _lastJourneyReadout = readout;
+        if (readout is not { } current) { _journeyCaption.Text = ""; return; }
+        var text = WorkspaceText.Chapter(current.Chapter);
+        _journeyCaption.Text = current.TimeChanged
+            ? WorkspaceText.Choose("View time changed. Choose a chapter or play to return to the journey.",
+                "Время вида изменилось. Выберите главу или продолжите просмотр, чтобы вернуться к путешествию.")
+            : text.Title + "\n" + text.Caption + "\n" + (current.Distance.Length > 0 ? current.Distance + "\n" : "") +
+                CivilTimeLabel(current.Epoch, current.DeltaT);
     }
 
     private static string JourneyTitle(JourneyChapter chapter) => WorkspaceText.Chapter(chapter).Title;
-    private static string JourneyCaption(JourneyChapter chapter) => WorkspaceText.Chapter(chapter).Caption;
 }

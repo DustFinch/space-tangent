@@ -20,11 +20,36 @@ public partial class WorkspaceInputSmoke
         Require(_scene.LoadScenario(path), "Halley and independent Jason-1 must open.");
         var other = Session[1];
         await Click(Find<Button>("JourneysTab"));
+        var dateField = Find<LineEdit>("JourneyDate");
+        dateField.GrabFocus();
+        dateField.CaretColumn = dateField.Text.Length;
+        await KeyPress(Key.Space, ' ');
+        Require(dateField.Text.EndsWith(' ') && !Session[0].Playing, "Space must type in an editor without starting time.");
+        await FillField("JourneyDate", "1986-04-08");
+        dateField.ReleaseFocus();
+        await KeyPress(Key.Space);
+        Require(Session[0].Playing && Session[1] == other, "Space without a presentation controls ordinary time.");
+        await KeyPress(Key.Space);
+        Require(!Session[0].Playing && Session[1] == other, "Space must pause the ordinary clock again.");
         await Click(Find<Button>("StartJourney"));
         var chapters = Find<VBoxContainer>("JourneyChapters");
         await Until(() => chapters.GetChildCount() == 4 || Find<Label>("JourneySummary").Text.Contains(UI.WorkspaceText.Choose("unavailable:", "недоступно:"), StringComparison.Ordinal), "Preparing real Halley night", 45);
         Require(chapters.GetChildCount() == 4, Find<Label>("JourneySummary").Text);
-        await Click(Find<Button>("JourneyChapter_best-view"));
+        var best = Find<Button>("JourneyChapter_best-view");
+        best.GrabFocus();
+        await KeyPress(Key.Space, ' ');
+        Require(Find<Button>("PauseJourney").Disabled && !Session[0].Playing && Session[1] == other,
+            "Space on a chapter button must activate the button without advancing physical time.");
+        best.ReleaseFocus();
+        _scene.MeasurePausedControls();
+        var caption = Find<Label>("JourneyCaption");
+        var original = (Session[0].Epoch, caption.Text);
+        _scene.Seek(0, original.Epoch.AddSeconds(60));
+        Require(caption.Text.Contains(UI.WorkspaceText.Choose("View time changed", "Время вида изменилось"), StringComparison.Ordinal),
+            "Manual time changes must invalidate the paused chapter readout.");
+        await Click(best);
+        Require(Session[0].Epoch == original.Epoch && caption.Text == original.Text,
+            "Replaying the chapter must restore its time and caption.");
         Require(Session[0].Mode == CameraMode.Surface && Session[0].Selection is { } selected &&
             selected.Value.Contains("halley", StringComparison.OrdinalIgnoreCase) &&
             Session[0].ObserverCamera.Site == HalleyExperience.SidingSpring && Session[1] == other,

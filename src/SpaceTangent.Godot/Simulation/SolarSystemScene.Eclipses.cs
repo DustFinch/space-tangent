@@ -12,7 +12,7 @@ namespace SpaceTangent.Godot.Simulation;
 
 public partial class SolarSystemScene
 {
-    private sealed record EclipseContext(SimulationWorld World, int View, EarthSite Site,
+    private readonly record struct EclipseContext(SimulationWorld World, int View, EarthSite Site,
         DateOnly Date, string Name, DeltaTModel DeltaT, int Generation);
     private readonly ObserverCalculationSlot _eclipseSearch = new();
     private (EclipseContext Context, SolarEclipseExperience Story)? _eclipseResult;
@@ -131,7 +131,7 @@ public partial class SolarSystemScene
                 EclipseClass.Annular => WorkspaceText.Choose("Annular solar eclipse", "Кольцеобразное солнечное затмение"),
                 _ => WorkspaceText.Choose("Partial solar eclipse", "Частное солнечное затмение")
             };
-            _eclipseSummary.Text = kind + " · " + (_eclipseSite.Selected < 2 ? _eclipseSite.GetItemText(_eclipseSite.Selected) : context.Name) + "\n" + WorkspaceText.Choose("Maximum covered: ", "Максимальное покрытие: ") +
+            _calculatedSummary = kind + " · " + (_eclipseSite.Selected < 2 ? _eclipseSite.GetItemText(_eclipseSite.Selected) : context.Name) + "\n" + WorkspaceText.Choose("Maximum covered: ", "Максимальное покрытие: ") +
                 FormattableString.Invariant($"{story.Eclipse.Obscuration * 100:F1}%");
             foreach (var moment in story.Moments)
             {
@@ -212,23 +212,33 @@ public partial class SolarSystemScene
         return true;
     }
 
+    private readonly record struct EclipseControls(SolarEclipseExperience? Story, bool Valid, bool Watching, bool Surface);
+    private EclipseControls? _lastEclipseControls;
+    private JulianInstant? _shownEclipseEpoch;
+    private string _calculatedSummary = "";
+
     private void UpdateEclipseControls()
     {
         if (_eclipsePlay is null || !CanStartSceneWork) return;
         bool valid = ValidEclipse();
         if (!valid) _eclipseWatching = false;
-        _eclipsePlay.Disabled = !valid || _surfaceTextures is null || _eclipseWatching;
-        _eclipsePause.Disabled = !_eclipseWatching;
-        _eclipseProgress.Editable = valid;
         _eclipseProgress.SetValueNoSignal(_eclipseSeconds);
-        foreach (var button in _eclipseContacts.GetChildren().OfType<Button>()) button.Disabled = !valid || _surfaceTextures is null;
-        if (!valid)
+        var controls = new EclipseControls(_eclipseResult?.Story, valid, _eclipseWatching, _surfaceTextures is not null);
+        if (_lastEclipseControls != controls)
         {
-            _eclipsePhase.Text = "";
+            _lastEclipseControls = controls;
+            _shownEclipseEpoch = null;
+            _eclipsePlay.Disabled = !valid || !controls.Surface || _eclipseWatching;
+            _eclipsePause.Disabled = !_eclipseWatching;
+            _eclipseProgress.Editable = valid;
+            foreach (var button in _eclipseContacts.GetChildren().OfType<Button>()) button.Disabled = !valid || !controls.Surface;
+            if (!valid) _eclipsePhase.Text = "";
             if (_eclipseResult is not null)
-                _eclipseSummary.Text = WorkspaceText.Choose("View or observing conditions changed. Recalculate.", "Вид или условия наблюдения изменились. Повторите расчёт.");
-            return;
+                _eclipseSummary.Text = valid ? _calculatedSummary :
+                    WorkspaceText.Choose("View or observing conditions changed. Recalculate.", "Вид или условия наблюдения изменились. Повторите расчёт.");
         }
+        if (!valid || _shownEclipseEpoch == Session![_active].Epoch) return;
+        _shownEclipseEpoch = Session![_active].Epoch;
         var story = _eclipseResult!.Value.Story;
         if (Session![_active].Epoch.CompareTo(story.Start) < 0 || Session[_active].Epoch.CompareTo(story.End) > 0)
         {

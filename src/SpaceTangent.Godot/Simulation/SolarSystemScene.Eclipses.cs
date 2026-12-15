@@ -190,6 +190,7 @@ public partial class SolarSystemScene
         _eclipseExpectedEpoch = session[_active].Epoch;
         _eclipseExpectedSurface = session[_active].ObserverCamera;
         _guidedPlayback = GuidedPlayback.Eclipse;
+        UpdateEclipseComparison();
     }
 
     private void PlayEclipse()

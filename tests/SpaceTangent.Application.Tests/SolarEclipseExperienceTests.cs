@@ -112,6 +112,14 @@ public sealed class SolarEclipseExperienceTests
         Assert.Equal(1d, camera.MoonScale);
         Assert.Equal(story.Site, camera.Site);
         Assert.InRange(camera.ElevationDegrees, 60, 70);
+        var east = story.SunCamera(ephemeris, story.Eclipse.Partial.Peak, SolarEclipseExperience.NewYork, "New York");
+        Assert.Equal(SolarEclipseExperience.NewYork, east.Site);
+        Assert.NotEqual(east.AzimuthDegrees, camera.AzimuthDegrees);
+        var orbit = story.EarthCamera(ephemeris, story.Eclipse.Partial.Peak);
+        Assert.True(orbit.IsValid());
+        Assert.Equal(SolarSystemSample.EarthId, orbit.Target);
+        Assert.Equal(ephemeris.Sample(story.Eclipse.Partial.Peak).Earth.PositionKilometers, orbit.AnchorKilometers);
+        Assert.NotEqual(orbit.Placement, story.EarthCamera(ephemeris, story.Start).Placement);
     }
 
     [SolarDataFact]

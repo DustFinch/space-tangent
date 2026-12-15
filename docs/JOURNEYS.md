@@ -2,7 +2,15 @@
 
 Open **Journeys** on the main toolbar. Select a preview to start or press Enter for the Dallas eclipse. Tab moves between cards. Escape takes you back to the current workspace. The gallery checks the loaded catalogue and renderer each time it opens. Missing inputs lead to **Packs and add-ons**. Full trajectory validation runs when the route starts.
 
-Use **Route settings** for a different nebula, black hole or observing site. The **Scenario** section (bookmark icon) still includes **Journeys**. Presentation seconds are separate from physical simulation time. Play, Pause, Restart, Stop, chapter buttons and the time slider control the presentation. Escape stops it at its current position.
+In the gallery player, press Space to pause or continue. Use the chapter list or drag the timeline to seek. **Gentle** halves the speed and dims highlights. Toggle captions independently or press F9 to hide and restore the interface.
+
+Choose **Explore from here** or press Escape to pause and use the normal tools. **Resume route** returns to the same point in the presentation. **Stay here** keeps the current views. **Return to original view** brings back the original cameras, clocks and layout.
+
+During the April 8, 2024 eclipse, choose **+ New York** to compare both cities at the same instant. **Earth from space** switches the second camera to an illustrative viewpoint high above Dallas. **Dallas only** closes the companion. This comparison needs one free view and follows the Dallas timeline even with clock synchronization off.
+
+In the ordinary workspace, select an object and choose **Compare** to fly a second camera there. The first camera stays in place. Press Tab to change the active view. Expand one view temporarily to inspect it, then restore the split.
+
+Use **Route settings** for a different nebula, black hole or observing site. The **Scenario** section (bookmark icon) still includes **Journeys**. Presentation seconds are separate from physical simulation time. In the advanced controls, Play, Pause, Restart, Stop, chapter buttons and the time slider control the presentation. Escape stops it at its current position.
 
 With the view focused, **Space** pauses or resumes the journey or solar eclipse controlling that view. The clock button above the view starts or pauses ordinary simulation time. A focused button or text field keeps its usual keyboard behavior.
 

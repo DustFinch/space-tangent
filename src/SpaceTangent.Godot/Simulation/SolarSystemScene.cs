@@ -1593,7 +1593,8 @@ public partial class SolarSystemScene : Control
     {
         _expand.Visible = _views.Count > 1;
         _expand.Text = _expanded ? WorkspaceText.Choose("Show all", "Все виды") : WorkspaceText.Choose("Expand", "Развернуть");
-        if (_viewHost.ShowOnly(_expanded ? _active : null)) ResetPerspectiveScale();
+        if (_viewHost.ShowOnly(_expanded || Watching ? _active : null, Watching ? ComparisonIndex : null))
+            ResetPerspectiveScale();
         _viewHost.UpdateActiveStyle();
         var active = Session![_active];
         bool observatory = active.Mode == CameraMode.Surface && active.Navigation is null;

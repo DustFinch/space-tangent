@@ -112,6 +112,23 @@ internal sealed class JourneyPlayer
         _bar.OffsetBottom = 0;
     }
 
+    internal void EclipseAngle(int angle, bool room)
+    {
+        _title.Text = angle switch
+        {
+            1 => Choose("Dallas   /   New York", "Даллас   /   Нью-Йорк"),
+            2 => Choose("Dallas   /   Earth from space", "Даллас   /   Земля из космоса"),
+            _ => Choose("Dallas · Solar eclipse", "Даллас · Солнечное затмение")
+        };
+        _angle.Text = angle switch
+        {
+            1 => Choose("Earth from space", "Земля из космоса"),
+            2 => Choose("Dallas only", "Только Даллас"),
+            _ => Choose("+ New York", "+ Нью-Йорк")
+        };
+        _angle.Visible = !Exploring && (room || angle != 0);
+    }
+
     internal void ShowFrame(bool playing, double seconds, string clock, string caption)
     {
         if (Clean || Exploring) return;

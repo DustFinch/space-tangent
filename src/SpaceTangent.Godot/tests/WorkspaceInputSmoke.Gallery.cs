@@ -112,6 +112,36 @@ public partial class WorkspaceInputSmoke
         await Click(Find<Button>("ExpandActiveView"));
         await CaptureGallery(output, "restored-pair");
         RequireScenario(paired, Session.CaptureScenario(0), "Restoring the layout after expansion");
+        await Click(Find<Button>("ShowJourneys"));
+        await Click(Find<Button>("WatchEclipse"));
+        await Until(() => player.Visible && slider.Value > 0, "Opening Dallas for comparison", 45);
+        slider.Value = 60;
+        await Click(Find<Button>("PlayerAngle"));
+        await CaptureGallery(output, "dallas-new-york");
+        Require(Session.ViewCount == 3 && Session[0].Epoch == Session[2].Epoch &&
+            Session[0].ObserverCamera.Site == SolarEclipseExperience.Dallas &&
+            Session[2].ObserverCamera.Site == SolarEclipseExperience.NewYork &&
+            !Find<Control>("ViewCanvas1").IsVisibleInTree() && Find<Control>("ViewCanvas2").IsVisibleInTree(),
+            "Compare Dallas and New York without removing the independent observer.");
+        slider.Value = 40;
+        Require(Session[0].Epoch == Session[2].Epoch && Session[0].Epoch != peak.Epoch,
+            "Both observers must follow the eclipse slider.");
+        await Click(Find<Button>("PlayerAngle"));
+        slider.Value = 60;
+        await CaptureGallery(output, "dallas-orbit");
+        Require(Session[2].Mode == CameraMode.Solar && Session[2].Navigation?.Target == SolarSystemSample.EarthId &&
+            Session[0].Epoch == Session[2].Epoch && Session[0].Epoch == peak.Epoch, "Earth must follow the Dallas clock.");
+        await Click(Find<Button>("PlayerToggle"));
+        await Until(() => slider.Value > 60, "Advancing the paired cameras", 10);
+        await KeyPress(Key.Space);
+        Require(Session[0].Epoch == Session[2].Epoch && Session[1] == paired.Views[1],
+            "The companion alone must follow the tour with independent clocks.");
+        await Click(Find<Button>("PlayerAngle"));
+        Require(Session.ViewCount == 2 && player.Visible, "Returning to Dallas alone must retire only the companion.");
+        await Click(Find<Button>("PlayerAngle"));
+        await Click(Find<Button>("PlayerReturn"));
+        await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
+        RequireScenario(paired, Session.CaptureScenario(0), "Returning from a paired eclipse");
         var offers = JourneyOffer.Inspect(Session.World, true, _scene.Renderer(0).CompactTables is not null);
         foreach (var offer in offers.Where(x => x.Available && x.Id != JourneyId.Eclipse))
         {

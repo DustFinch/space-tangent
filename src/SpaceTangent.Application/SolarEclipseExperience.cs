@@ -106,17 +106,36 @@ public sealed class SolarEclipseExperience
     }
 
     public EarthObserverCamera SunCamera(ISolarSystemEphemeris ephemeris, JulianInstant epoch, string name)
+        => SunCamera(ephemeris, epoch, Site, name);
+
+    public EarthObserverCamera SunCamera(ISolarSystemEphemeris ephemeris, JulianInstant epoch, EarthSite site, string name)
     {
         var sample = ephemeris.Sample(epoch);
         // Use the same light-time/aberration approximation as the ground renderer.
-        var light = EarthSurfaceLighting.Sample(sample, Site, _deltaT);
+        var light = EarthSurfaceLighting.Sample(sample, site, _deltaT);
         var direction = ApparentSky.BodyOffset(sample.Sun, sample.Earth, light.PositionKilometers);
         var horizontal = EarthObserving.HorizontalDirection(light, direction)
             ?? throw new OperationUnavailableException("The Sun direction is unavailable at this site.");
-        return new(Site, horizontal.AzimuthDegrees ?? 180, horizontal.AltitudeDegrees)
+        return new(site, horizontal.AzimuthDegrees ?? 180, horizontal.AltitudeDegrees)
         {
             MoonScale = 1, ApparentPlaces = true,
             CivilClock = new(name, "Etc/UTC", 0)
+        };
+    }
+
+    // An illustrative high viewpoint above the ground observer. Follow Earth's
+    // rotation at the event epoch without advancing a second presentation clock.
+    public NavigationCamera EarthCamera(ISolarSystemEphemeris ephemeris, JulianInstant epoch)
+    {
+        var sample = ephemeris.Sample(epoch);
+        var light = EarthSurfaceLighting.Sample(sample, Site, _deltaT);
+        var outward = light.PositionKilometers / light.PositionKilometers.Length;
+        var axis = Math.Abs(outward.Z) < .99 ? new Vector3d(0, 0, 1) : new Vector3d(1, 0, 0);
+        var north = axis - outward * Vector3d.Dot(outward, axis);
+        const double range = 31500;
+        return new(sample.Earth.PositionKilometers, range, 0, 0, SolarSystemSample.EarthId, true)
+        {
+            Placement = new(outward * range, outward * -1, north / north.Length)
         };
     }
 

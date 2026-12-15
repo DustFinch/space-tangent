@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
 using SpaceTangent.Application;
+using SpaceTangent.Core.Ephemerides;
 using SpaceTangent.Godot.UI;
 using static SpaceTangent.Godot.UI.WorkspaceText;
 
@@ -11,6 +12,9 @@ public partial class SolarSystemScene
     private sealed record Visit(JourneyOffer Offer, SimulationSession.JourneyOrigin Source, int Owner, string? Page);
     private Visit? _visit;
     private JourneyPlayer? _player;
+    private int? _comparisonId;
+    private bool _fromOrbit;
+    private int? ComparisonIndex => _comparisonId is { } id && Session!.IndexOfView(id) is >= 0 and var index ? index : null;
     private bool Watching => _visit is not null && _player is { Exploring: false };
 
     private void StartPlayer(Visit visit)
@@ -23,6 +27,7 @@ public partial class SolarSystemScene
         var title = JourneyGallery.Description(visit.Offer.Id).Title;
         var angle = visit.Offer.Id switch
         {
+            JourneyId.Eclipse when Session.ViewCount < ObserverLayout.MaximumViews => Choose("+ New York", "+ Нью-Йорк"),
             JourneyId.Halley or JourneyId.NewHorizons => Choose("Overview", "Общий план"),
             JourneyId.Evolution => Choose("Next scale", "Сменить масштаб"),
             JourneyId.LocalGroup => Choose("Group view", "Общий план"),
@@ -70,6 +75,8 @@ public partial class SolarSystemScene
         string clock = CivilTimeLabel(view.Epoch, session.DeltaT);
         if (visit.Offer.Id == JourneyId.Eclipse)
         {
+            _player!.EclipseAngle(ComparisonIndex is null ? 0 : _fromOrbit ? 2 : 1,
+                session.ViewCount < ObserverLayout.MaximumViews);
             _player!.ShowFrame(_eclipseWatching, _eclipseSeconds, clock, _eclipsePhase.Text.Split('\n')[0]);
             return;
         }
@@ -103,13 +110,62 @@ public partial class SolarSystemScene
     private void ChangePlayerAngle()
     {
         if (!Watching) return;
-        if (_visit!.Offer.Id == JourneyId.Evolution)
+        if (_visit!.Offer.Id == JourneyId.Eclipse) CycleEclipseComparison();
+        else if (_visit.Offer.Id == JourneyId.Evolution)
         {
             _evolutionView.Select((_evolutionView.Selected + 1) % _evolutionView.ItemCount);
             ApplyJourneyPosition();
             Refresh();
         }
         else CompareJourneyInSpace();
+    }
+
+    private void CycleEclipseComparison()
+    {
+        if (!ValidEclipse()) return;
+        var session = Session!;
+        if (ComparisonIndex is not { } other)
+        {
+            int next = session.ViewCount;
+            if (!session.SplitView(_active, ViewSplit.SideBySide)) return;
+            _comparisonId = session.ViewIdentity(next);
+            _fromOrbit = false;
+            UpdateViewLayout();
+            SetPlayerMode(false, false);
+        }
+        else if (_fromOrbit)
+        {
+            _comparisonId = null;
+            _fromOrbit = false;
+            CloseView(other);
+            return;
+        }
+        else _fromOrbit = true;
+        UpdateEclipseComparison();
+        Refresh();
+    }
+
+    private void UpdateEclipseComparison()
+    {
+        if (ComparisonIndex is not { } view || _eclipseResult is not { } result ||
+            _visit?.Offer.Id != JourneyId.Eclipse || view == _active) return;
+        var session = Session!;
+        var epoch = session[_active].Epoch;
+        var ephemeris = session.World.Ephemeris;
+        if (_fromOrbit)
+        {
+            session.OpenJourneyCamera(view, epoch, result.Story.EarthCamera(ephemeris, epoch), 36);
+        }
+        else
+        {
+            session.SetPlaying(view, false);
+            session.Seek(view, epoch);
+            session.SetEarthObserver(view, result.Story.SunCamera(ephemeris, epoch, SolarEclipseExperience.NewYork, "New York"));
+            session.SetMode(view, CameraMode.Surface);
+            session.SetFieldOfView(view, 2);
+            session.SelectObject(view, SolarSystemSample.SunId);
+        }
+        ClearCameraInertia(_views[view]);
     }
 
     private void ToggleCleanFrame()
@@ -152,6 +208,8 @@ public partial class SolarSystemScene
     {
         if (_visit is not { } visit) return;
         _visit = null;
+        _comparisonId = null;
+        _fromOrbit = false;
         Session!.ClearGuidedSky(keepDestination: !restore);
         InvalidateJourney();
         InvalidateEclipse();

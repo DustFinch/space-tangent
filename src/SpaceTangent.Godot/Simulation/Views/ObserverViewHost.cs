@@ -242,17 +242,19 @@ internal sealed class ObserverViewHost
         Active = 0;
     }
 
-    private int? _solo;
+    private (int? Main, int? Companion) _shown;
 
-    internal bool ShowOnly(int? index)
+    internal bool ShowOnly(int? index, int? companion = null)
     {
-        if (_solo == index) return false;
-        _solo = index;
+        if (_shown == (index, companion)) return false;
+        _shown = (index, companion);
         var selected = index is { } i ? Views[i].Panel : null;
+        var paired = companion is { } j ? Views[j].Panel : null;
         foreach (var controls in Views)
         {
             for (Control node = controls.Panel; node != _panels; node = node.GetParent<Control>())
-                node.Visible = selected is null || node == selected || node.IsAncestorOf(selected);
+                node.Visible = selected is null || node == selected || node.IsAncestorOf(selected) ||
+                    paired is not null && (node == paired || node.IsAncestorOf(paired));
         }
         return true;
     }

@@ -2,7 +2,9 @@
 
 Open the **Scenario** section (bookmark icon), then **Journeys**. Presentation seconds are separate from physical simulation time. Play, Pause, Restart, Stop, chapter buttons and the time slider control the presentation. Escape stops it at its current position.
 
-Pause and Escape retain the prepared chapters for resuming. Stop cancels preparation or discards the prepared journey; Start prepares it again. Both leave the current ordinary observer camera and clock intact. Manual target selection or a manual change to the guided space camera also pauses playback.
+With the view focused, **Space** pauses or resumes the journey or solar eclipse controlling that view. The clock button above the view starts or pauses ordinary simulation time. A focused button or text field keeps its usual keyboard behavior.
+
+Pause and Escape retain the prepared chapters for resuming. Stop cancels preparation or discards the prepared journey. Start prepares it again. Both leave the current ordinary observer camera and clock intact. Manual target selection or a manual change to the guided space camera also pauses playback.
 
 A journey is attached to the view in which it was started. Switching to another view pauses it; return to the original view to resume. Independent views retain their cameras and clocks. When the normal clock-synchronization switch is enabled, chapter jumps and playback intentionally share the physical epoch. The Delta-T model is retained.
 

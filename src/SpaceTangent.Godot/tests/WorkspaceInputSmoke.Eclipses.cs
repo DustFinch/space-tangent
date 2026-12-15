@@ -54,6 +54,17 @@ public partial class WorkspaceInputSmoke
         slider.Value = 0;
         await Click(Find<Button>("PlayEclipse"));
         await Until(() => slider.Value > .15, "Advancing the eclipse tour");
+        GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
+        await KeyPress(Key.Space);
+        var spacePaused = Session[0].Epoch;
+        await ToSignal(Tree.CreateTimer(.15), SceneTreeTimer.SignalName.Timeout);
+        Require(Find<Button>("PauseEclipse").Disabled && !Session[0].Playing &&
+            Session[0].Epoch == spacePaused && Session[1] == other,
+            "Space must pause the eclipse without starting a physical clock.");
+        await KeyPress(Key.Space);
+        await Until(() => Session[0].Epoch != spacePaused, "Resuming eclipse time with Space");
+        Require(!Session[0].Playing && !Find<Button>("PauseEclipse").Disabled,
+            "Space must resume guided eclipse playback.");
         await Click(Find<Button>("PauseEclipse"));
         var paused = Session[0].Epoch;
         await ToSignal(Tree.CreateTimer(.15), SceneTreeTimer.SignalName.Timeout);

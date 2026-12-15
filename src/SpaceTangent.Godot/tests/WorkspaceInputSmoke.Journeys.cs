@@ -43,6 +43,14 @@ public partial class WorkspaceInputSmoke
         var progress = Find<HSlider>("JourneyProgress");
         double start = progress.Value;
         await Until(() => progress.Value > start + .15, "Running shared journey transport");
+        GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
+        await KeyPress(Key.Space);
+        double frozen = progress.Value;
+        await ToSignal(Tree.CreateTimer(.15), SceneTreeTimer.SignalName.Timeout);
+        Require(Find<Button>("PauseJourney").Disabled && progress.Value == frozen &&
+            !Session[0].Playing && Session[1] == other, "Space pauses the journey, not the physical clock.");
+        await KeyPress(Key.Space);
+        await Until(() => progress.Value > frozen, "Space must resume the journey from the paused frame");
         await Click(Find<Button>("PauseJourney"));
         var paused = Session[0].Epoch;
         await ToSignal(Tree.CreateTimer(.15), SceneTreeTimer.SignalName.Timeout);
@@ -68,6 +76,15 @@ public partial class WorkspaceInputSmoke
         await Click(Find<CheckButton>("SyncViewTime"));
         await Click(Find<Button>("JourneysTab"));
         await Click(Find<Button>("JourneyChapter_tracking"));
+        GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
+        double tracking = progress.Value;
+        await KeyPress(Key.Space);
+        await Until(() => progress.Value > tracking, "Playing a chapter with linked clocks");
+        await KeyPress(Key.Space);
+        var linked = Session[0].Epoch;
+        await ToSignal(Tree.CreateTimer(.15), SceneTreeTimer.SignalName.Timeout);
+        Require(!Session[0].Playing && !Session[1].Playing && Session[0].Epoch == linked &&
+            Session[1].Epoch == linked, "Space must freeze linked clocks at the same guided epoch.");
         Require(Session.Synchronized && Session[0].Epoch == Session[1].Epoch &&
             Session[1].ObserverCamera == other.ObserverCamera && Session[1].Selection == other.Selection &&
             Session[1].Navigation == other.Navigation && Session[1].Mode == other.Mode &&

@@ -491,6 +491,11 @@ public partial class SolarSystemScene : Control
     private void TogglePlaying(int view)
     {
         _active = view;
+        if (ValidJourney() || Session!.Synchronized) _journeyPlayback?.Pause();
+        if (ValidEclipse() || Session!.Synchronized) _eclipseWatching = false;
+        if (Session!.Synchronized || (_guidedPlayback == GuidedPlayback.Journey && ValidJourney()) ||
+            (_guidedPlayback == GuidedPlayback.Eclipse && ValidEclipse()))
+            _guidedPlayback = GuidedPlayback.None;
         Session!.TogglePlaying(view);
         Refresh();
     }
@@ -666,8 +671,8 @@ public partial class SolarSystemScene : Control
                 _workspace.Open("Search");
                 _objectSearch.Focus();
                 break;
-            case Key.Space when GetViewport().GuiGetFocusOwner() is not Button:
-                TogglePlaying(_active);
+            case Key.Space when GetViewport().GuiGetFocusOwner() is not (BaseButton or LineEdit or TextEdit):
+                if (!ToggleGuidedPlayback()) TogglePlaying(_active);
                 break;
             case Key.Escape:
                 PauseJourney();

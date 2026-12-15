@@ -13,6 +13,40 @@ namespace SpaceTangent.Godot.Simulation;
 
 public partial class SolarSystemScene
 {
+    // Calculating contacts or preparing a route does not take over the keyboard.
+    // Only the presentation that last positioned this view can resume with Space.
+    private enum GuidedPlayback { None, Journey, Eclipse }
+    private GuidedPlayback _guidedPlayback;
+
+    private bool ToggleGuidedPlayback()
+    {
+        var view = Session![_active];
+        if (view.Playing) return false;
+        switch (_guidedPlayback)
+        {
+            case GuidedPlayback.Journey when ValidJourney() && AtJourneyPose(view):
+                if (_journeyPlayback!.Playing) PauseJourney();
+                else PlayJourney();
+                return true;
+            case GuidedPlayback.Eclipse when ValidEclipse() && AtEclipsePose(view):
+                if (_eclipseWatching)
+                {
+                    _eclipseWatching = false;
+                    UpdateEclipseControls();
+                }
+                else PlayEclipse();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private bool AtJourneyPose(ObserverView view) =>
+        view.Epoch == _journeyExpectedEpoch && view.Mode == _journeyExpectedMode &&
+        view.Navigation == _journeyExpectedNavigation && view.Selection == _journeyExpectedSelection &&
+        (view.Mode != CameraMode.Surface || view.ObserverCamera == _journeyExpectedSurface);
+
+    private EarthObserverCamera? _journeyExpectedSurface;
     private sealed record JourneyContext(SimulationWorld World, int View, int Generation, DeltaTModel DeltaT, int Kind,
         DateOnly Date, EarthSite Site, string SiteName, ObjectId? Object = null);
     private readonly ObserverCalculationSlot _journeySearch = new();
@@ -186,6 +220,7 @@ public partial class SolarSystemScene
 
     private void InvalidateJourney()
     {
+        if (_guidedPlayback == GuidedPlayback.Journey) _guidedPlayback = GuidedPlayback.None;
         _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer = null;
         _journeySearch.Cancel(); _journeyPlayback?.Pause();
         _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _galacticJourney = null; _evolutionJourney = null; _nebulaJourney = null; _compactJourney = null; _journeyContext = null; _journeyDistance = "";
@@ -257,6 +292,7 @@ public partial class SolarSystemScene
         try
         {
             var session = Session!; var epoch = _journeyPlayback!.Position.Epoch ?? session[_active].Epoch;
+            _eclipseWatching = false;
             _views[_active].Renderer.SetJourneyOverview(null);
             if (_evolutionJourney is not null)
             {
@@ -320,6 +356,8 @@ public partial class SolarSystemScene
             _journeyExpectedEpoch = session[_active].Epoch;
             _journeyExpectedNavigation = session[_active].Navigation;
             _journeyExpectedSelection = session[_active].Selection;
+            _journeyExpectedSurface = session[_active].ObserverCamera;
+            _guidedPlayback = GuidedPlayback.Journey;
             return true;
         }
         catch (Exception error) when (IsLoadError(error))
@@ -340,8 +378,7 @@ public partial class SolarSystemScene
     private bool AdvanceJourney(double delta)
     {
         if (_journeyPlayback?.Playing != true) return false;
-        if (!ValidJourney() || Session![_active].Playing || Session[_active].Epoch != _journeyExpectedEpoch || Session[_active].Mode != _journeyExpectedMode ||
-            Session[_active].Navigation != _journeyExpectedNavigation || Session[_active].Selection != _journeyExpectedSelection)
+        if (!ValidJourney() || Session![_active].Playing || !AtJourneyPose(Session[_active]))
         { _journeyPlayback.Pause(); if (_evolutionJourney is not null) _journeyRenderer?.SetEvolution(null); return true; }
         if (!_journeyPlayback.Advance(delta)) return false;
         ApplyJourneyPosition(); return true;

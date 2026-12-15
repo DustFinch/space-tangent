@@ -23,6 +23,12 @@ public partial class SolarSystemScene
     private Button _eclipsePlay = null!, _eclipsePause = null!;
     private HSlider _eclipseProgress = null!;
     private bool _eclipseWatching;
+    private EarthObserverCamera? _eclipseExpectedSurface;
+
+    private bool AtEclipsePose(ObserverView view) =>
+        view.Epoch == _eclipseExpectedEpoch && view.Mode == CameraMode.Surface &&
+        view.Navigation is null && view.Selection == SolarSystemSample.SunId &&
+        view.ObserverCamera == _eclipseExpectedSurface;
     private double _eclipseSeconds;
     private JulianInstant _eclipseExpectedEpoch;
 
@@ -79,6 +85,7 @@ public partial class SolarSystemScene
     {
         if (!CanStartSceneWork) return;
         _eclipseSearch.Cancel(); _eclipseWatching = false; _eclipseResult = null;
+        if (_guidedPlayback == GuidedPlayback.Eclipse) _guidedPlayback = GuidedPlayback.None;
         foreach (Node child in _eclipseContacts.GetChildren()) { _eclipseContacts.RemoveChild(child); child.QueueFree(); }
         _eclipseSummary.Text = WorkspaceText.Choose("Calculate for the selected date and site.", "Выполните расчёт для выбранной даты и площадки.");
         UpdateEclipseControls();
@@ -162,6 +169,7 @@ public partial class SolarSystemScene
     private void ApplyEclipseEpoch(JulianInstant epoch)
     {
         var (context, story) = _eclipseResult!.Value;
+        _journeyPlayback?.Pause();
         var session = Session!;
         var clock = session[_active].ObserverCamera.CivilClock;
         session.SetPlaying(_active, false);
@@ -175,6 +183,8 @@ public partial class SolarSystemScene
         session.SetSkyLayers(_active, session[_active].Sky with { HideClouds = true });
         ClearCameraInertia(_views[_active]);
         _eclipseExpectedEpoch = session[_active].Epoch;
+        _eclipseExpectedSurface = session[_active].ObserverCamera;
+        _guidedPlayback = GuidedPlayback.Eclipse;
     }
 
     private void PlayEclipse()
@@ -189,7 +199,7 @@ public partial class SolarSystemScene
     private bool AdvanceEclipse(double delta)
     {
         if (!_eclipseWatching) return false;
-        if (!ValidEclipse() || Session![_active].Playing || Session[_active].Epoch != _eclipseExpectedEpoch)
+        if (!ValidEclipse() || Session![_active].Playing || !AtEclipsePose(Session[_active]))
         { _eclipseWatching = false; return true; }
         _eclipseSeconds = Math.Min(SolarEclipseExperience.DurationSeconds, _eclipseSeconds + Math.Max(0, delta));
         ApplyEclipseEpoch(_eclipseResult!.Value.Story.EpochAt(_eclipseSeconds));

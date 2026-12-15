@@ -29,6 +29,7 @@ public sealed partial class SimulationSession
             SurfaceObserverFallbacks = plan.SurfaceFallbacks;
             if (plan.SurfaceFallbacks.Count > 0) ObserverPlacesVersion++;
             persistPreferences?.Invoke();
+            ClearGuidedSky(keepDestination: true);
             return true;
         }
         catch

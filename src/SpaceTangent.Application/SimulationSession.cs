@@ -40,20 +40,27 @@ public sealed partial class SimulationSession
     public ViewSplit SplitLayout { get; private set; }
     public ObserverLayout Layout { get; private set; } = ObserverLayout.Leaf(0);
     public int ViewCount => _views.Count;
-    public ObserverView this[int view] => _views[view];
+    public ObserverView this[int view] => DisplayView(view);
 
     public int ViewIdentity(int view) => _viewIds[view];
     internal int IndexOfView(int identity) => _viewIds.IndexOf(identity);
 
     public SimulationScenario CaptureScenario(int activeView)
     {
-        return new(Array.AsReadOnly(_views.ToArray()), Synchronized, _clocks.Owner, activeView, DeltaT)
+        var views = _views.ToArray();
+        if (_preview is { } preview)
+        {
+            int index = IndexOfView(preview.Identity);
+            if (index >= 0) views[index] = SceneView(index);
+        }
+        return new(Array.AsReadOnly(views), Synchronized, _clocks.Owner, activeView, DeltaT)
             { SplitLayout = SplitLayout, Layout = Layout.IsDefault ? null : Layout, NightMode = NightMode };
     }
 
     public void RestoreScenario(SimulationScenario scenario)
     {
         var validated = ScenarioRestoration.Validate(World, scenario);
+        ClearGuidedSky();
         ObserverView[] views = validated.Views;
         ObserverLayout layout = validated.Layout;
         ObserverView owner = validated.Owner;
@@ -120,8 +127,6 @@ public sealed partial class SimulationSession
         _views[view] = _views[view] with { Optics = optics };
     }
 
-    public void SetSkyLayers(int view, SkyLayerSettings sky) => _views[view] = _views[view] with { Sky = sky };
-
     public void SetSplitLayout(ViewSplit layout)
     {
         if (!Enum.IsDefined(layout))
@@ -174,7 +179,7 @@ public sealed partial class SimulationSession
             return false;
         if (Synchronized)
             SharePlaybackRate(CurrentPlaybackRate(copyFrom));
-        ObserverView source = _views[copyFrom];
+        ObserverView source = SceneView(copyFrom);
         Layout = Layout.Insert(view, _views.Count, direction, share, newFirst);
         SplitLayout = Layout.Direction;
         _views.Add(source with { Places = source.Places.ForkIdentity() });
@@ -202,6 +207,7 @@ public sealed partial class SimulationSession
     {
         if (_views.Count == 1)
             return;
+        if (_preview?.Identity == ViewIdentity(view)) ClearGuidedSky();
         _views.RemoveAt(view);
         _flights.RemoveAt(view);
         _trackingEpochs.RemoveAt(view);
@@ -223,6 +229,7 @@ public sealed partial class SimulationSession
     {
         if (model is < DeltaTModel.EspenakMeeus2006 or > DeltaTModel.FixedOffset)
             throw new ArgumentOutOfRangeException(nameof(model));
+        if (DeltaT != model) ClearGuidedSky(keepDestination: true);
         DeltaT = model;
     }
 

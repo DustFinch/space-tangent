@@ -41,8 +41,11 @@ public partial class WorkspaceInputSmoke
         Session.SetSkyLayers(0, sky);
         await Click(Find<Button>("PlayJourney"));
         var progress = Find<HSlider>("JourneyProgress");
+        Session.SetSkyLayers(0, Session[0].Sky with { HideCometTails = true });
         double start = progress.Value;
         await Until(() => progress.Value > start + .15, "Running shared journey transport");
+        Require(Session[0].Sky.HideCometTails, "New frames must respect a manually hidden comet tail.");
+        Session.SetSkyLayers(0, Session[0].Sky with { HideCometTails = false });
         GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
         await KeyPress(Key.Space);
         double frozen = progress.Value;
@@ -102,6 +105,8 @@ public partial class WorkspaceInputSmoke
         using var space = await Capture("halley-space.png");
         await Click(Find<Button>("JourneyChapter_best-view"));
         var expected = Session.CaptureScenario(0);
+        Require(Session[0].Sky.HideClouds && !expected.Views[0].Sky.HideClouds,
+            "The comet journey must not save its temporary clear-sky layer.");
         ScenarioFile.Save(path, expected);
         await Click(Find<Button>("AddOnsTab")); await Click(Find<Button>("ReloadAddOns"));
         await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith("Add-ons reloaded.", StringComparison.Ordinal), "Reloading at Halley", 30);

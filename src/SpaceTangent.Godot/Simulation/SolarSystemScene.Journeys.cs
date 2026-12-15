@@ -220,13 +220,18 @@ public partial class SolarSystemScene
 
     private void InvalidateJourney()
     {
-        if (_guidedPlayback == GuidedPlayback.Journey) _guidedPlayback = GuidedPlayback.None;
+        if (_guidedPlayback == GuidedPlayback.Journey)
+        {
+            Session?.ClearGuidedSky();
+            _guidedPlayback = GuidedPlayback.None;
+        }
         _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer = null;
         _journeySearch.Cancel(); _journeyPlayback?.Pause();
         _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _galacticJourney = null; _evolutionJourney = null; _nebulaJourney = null; _compactJourney = null; _journeyContext = null; _journeyDistance = "";
         foreach (Node child in _journeyChapters.GetChildren()) { _journeyChapters.RemoveChild(child); child.QueueFree(); }
         _journeySummary.Text = WorkspaceText.Choose("Start again for the selected date and site.", "Начните заново для выбранной даты и площадки.");
         UpdateJourneyControls();
+        if (CanStartSceneWork) _refreshPending = true;
     }
 
     private async Task StartJourney()
@@ -307,8 +312,6 @@ public partial class SolarSystemScene
             {
                 var camera=_compactJourney.CameraAt(_journeyPlayback.Seconds);
                 session.OpenJourneyCamera(_active,epoch,camera,55);
-                session.SetSkyLayers(_active,session[_active].Sky with {CompactEmission=session[_active].Sky.CompactEmission??CompactEmissionMode.Illustrative,
-                    CompactQuality=session[_active].Sky.CompactQuality??CompactRenderQuality.Balanced});
                 _views[_active].Renderer.SetCompactJourneyTime(_journeyPlayback.Seconds);
                 _journeyDistance=FormattableString.Invariant($"{camera.RangeKilometers/_compactJourney.Hole.SchwarzschildRadiusKilometers:F1} r_s · r_s = {_compactJourney.Hole.SchwarzschildRadiusKilometers:N0} km\n")+
                     WorkspaceText.Choose("Catalogue mass: ","Масса по каталогу: ")+FormattableString.Invariant($"{_compactJourney.Hole.MassSolar:G4} M☉");
@@ -350,8 +353,10 @@ public partial class SolarSystemScene
                 session.SelectObject(_active, _halleyJourney.Comet);
                 _journeyExpectedMode = CameraMode.Surface;
             }
-            if (_evolutionJourney is null)
-                session.SetSkyLayers(_active, session[_active].Sky with { Stars = true, DeepSky = true, LiveGalaxies = _galacticJourney is not null || _nebulaJourney is not null, HideCometTails = false, HideClouds = true });
+            if (_evolutionJourney is not null) session.ClearGuidedSky();
+            else session.ShowGuidedSky(_active, _compactJourney is not null ? GuidedSky.Compact :
+                _galacticJourney is not null || _nebulaJourney is not null ? GuidedSky.Volume :
+                _missionJourney is not null ? GuidedSky.Mission : GuidedSky.Comet);
             ClearCameraInertia(_views[_active]);
             _journeyExpectedEpoch = session[_active].Epoch;
             _journeyExpectedNavigation = session[_active].Navigation;
@@ -403,7 +408,7 @@ public partial class SolarSystemScene
             double range = radius / Math.Sin(halfField) * 1.12;
             session.OpenMissionViewpoint(_active, new("Mission overview", SolarSystemSample.SunId, null, range, 15, 55, false));
             session.SelectObject(_active, _missionJourney.Spacecraft);
-            session.SetSkyLayers(_active, session[_active].Sky with { Labels = true, HideOrbits = false });
+            session.ShowGuidedSky(_active, GuidedSky.MissionOverview);
             _views[_active].Renderer.SetJourneyOverview(_missionJourney.OverviewPaths);
             session.SetFieldOfView(_active, 55); Refresh(); return;
         }

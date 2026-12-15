@@ -39,7 +39,7 @@ public partial class SolarSystemScene : Control
     private IReadOnlyDictionary<ObjectId, OrbitAtmosphereTextures> _orbitAtmospheres =
         new Dictionary<ObjectId, OrbitAtmosphereTextures>();
     private IReadOnlyDictionary<ObjectId, BodyTileTextures> _surfaceTiles = new Dictionary<ObjectId, BodyTileTextures>();
-    private bool _viewSizeChanged;
+    private bool _refreshPending;
     private BrightSkyData? _brightSky;
     private SimulatorWorkspace _workspace = null!;
     private ObjectSearchPanel _objectSearch = null!;
@@ -229,7 +229,7 @@ public partial class SolarSystemScene : Control
             UpdatePointerReadout, text => _status.Text = text, () => Refresh()));
         _viewHost.Initialize(Session, _workspace.Views,
             new(Advance, TogglePlaying, SetMode, SetViewField, SelectSatelliteItem, SeekTimeline,
-                SetLunarTerrainCamera, SeekTerrain, HandleViewInput, () => _viewSizeChanged = true),
+                SetLunarTerrainCamera, SeekTerrain, HandleViewInput, () => _refreshPending = true),
             CreateViewRenderer, BindViewRenderer, ReplaceAssets, RemoveViewMedia,
             activeFrame, inactiveFrame, _surfaceTextures is not null);
         BuildWorkspaceControls();
@@ -495,7 +495,10 @@ public partial class SolarSystemScene : Control
         if (ValidEclipse() || Session!.Synchronized) _eclipseWatching = false;
         if (Session!.Synchronized || (_guidedPlayback == GuidedPlayback.Journey && ValidJourney()) ||
             (_guidedPlayback == GuidedPlayback.Eclipse && ValidEclipse()))
+        {
+            Session.ClearGuidedSky(keepDestination: true);
             _guidedPlayback = GuidedPlayback.None;
+        }
         Session!.TogglePlaying(view);
         Refresh();
     }
@@ -756,9 +759,9 @@ public partial class SolarSystemScene : Control
         changed |= UpdatePerspectiveScale();
         changed |= StepPlugins(delta);
         changed |= _scriptPlayer?.Step(delta) == true;
-        bool resized = _viewSizeChanged;
-        _viewSizeChanged = false;
-        if (resized || changed || Session is { } session && (session.AnyFlight || session.HasShips || session.HasActiveAutoOrbit))
+        changed |= _refreshPending;
+        _refreshPending = false;
+        if (changed || Session is { } session && (session.AnyFlight || session.HasShips || session.HasActiveAutoOrbit))
             Refresh(delta);
     }
 
@@ -1354,6 +1357,7 @@ public partial class SolarSystemScene : Control
 
     private CancellationToken BeginLoad()
     {
+        Session?.ClearGuidedSky(keepDestination: true);
         if (_eclipseContacts is not null) InvalidateEclipse();
         if (_journeyChapters is not null) InvalidateJourney();
         return _addonLoads.Begin();

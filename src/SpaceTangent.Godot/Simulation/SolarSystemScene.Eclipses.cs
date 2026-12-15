@@ -85,7 +85,12 @@ public partial class SolarSystemScene
     {
         if (!CanStartSceneWork) return;
         _eclipseSearch.Cancel(); _eclipseWatching = false; _eclipseResult = null;
-        if (_guidedPlayback == GuidedPlayback.Eclipse) _guidedPlayback = GuidedPlayback.None;
+        if (_guidedPlayback == GuidedPlayback.Eclipse)
+        {
+            Session?.ClearGuidedSky();
+            _guidedPlayback = GuidedPlayback.None;
+            _refreshPending = true;
+        }
         foreach (Node child in _eclipseContacts.GetChildren()) { _eclipseContacts.RemoveChild(child); child.QueueFree(); }
         _eclipseSummary.Text = WorkspaceText.Choose("Calculate for the selected date and site.", "Выполните расчёт для выбранной даты и площадки.");
         UpdateEclipseControls();
@@ -180,7 +185,7 @@ public partial class SolarSystemScene
         session.SetMode(_active, CameraMode.Surface);
         session.SetFieldOfView(_active, 2);
         session.SelectObject(_active, SolarSystemSample.SunId);
-        session.SetSkyLayers(_active, session[_active].Sky with { HideClouds = true });
+        session.ShowGuidedSky(_active, GuidedSky.Eclipse);
         ClearCameraInertia(_views[_active]);
         _eclipseExpectedEpoch = session[_active].Epoch;
         _eclipseExpectedSurface = session[_active].ObserverCamera;

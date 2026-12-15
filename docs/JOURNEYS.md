@@ -10,6 +10,8 @@ A journey is attached to the view in which it was started. Switching to another 
 
 Reloading add-ons preserves the current camera and time, stops playback and invalidates the prepared journey. Start again to resolve objects against the new catalogue. A saved scenario retains the ordinary observer state; it does not silently restart a presentation on opening.
 
+Clear weather, a visible tail and the mission overview labels are temporary. Stop restores the original layers and keeps any adjustments you made by hand. Saving a view inside a nebula, galaxy or near a black hole keeps the rendering mode needed to see the destination when you reopen it.
+
 ## Milky Way to Andromeda
 
 Choose **Milky Way → Andromeda** and start the four-minute tour. Eight chapters cross the Solar neighbourhood, nearby stars, the Milky Way disk and halo, the Local Group and Andromeda's disk. The camera moves continuously in one spatial coordinate frame. Nearby stars use the installed spatial catalogue, so a real HYG catalogue is needed for stellar parallax; the large-scale galactic shapes are available without downloading artwork.

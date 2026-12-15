@@ -79,6 +79,8 @@ public partial class WorkspaceInputSmoke
         await Click(Find<Button>("EclipsesTab"));
         await Click(Find<Button>("EclipseMaximum"));
         var expected = Session.CaptureScenario(0);
+        Require(Session[0].Sky.HideClouds && expected.Views[0].Sky == before.Views[0].Sky,
+            "The eclipse clear-sky preview must not change weather in the saved workspace.");
         ScenarioFile.Save(path, expected);
         await Click(Find<Button>("AddOnsTab"));
         await Click(Find<Button>("ReloadAddOns"));

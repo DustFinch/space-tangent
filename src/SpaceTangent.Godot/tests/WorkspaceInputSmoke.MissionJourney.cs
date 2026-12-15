@@ -112,7 +112,9 @@ public partial class WorkspaceInputSmoke
         await Click(Find<Button>("PauseJourney"));
         Require(progress.MaxValue == 120 && Session[0].Mode == CameraMode.Surface && Session[1] == other,
             "The shared picker must restore the ground journey and its shorter presentation clock.");
-        var stopped = Session[0]; await Click(Find<Button>("StopJourney"));
+        var stopped = Session[0] with { Sky = saved.Views[0].Sky };
+        Require(Session[0].Sky.HideClouds, "Halley must temporarily clear the weather after the mission.");
+        await Click(Find<Button>("StopJourney"));
         Require(Session[0] == stopped && Session[1] == other && Find<VBoxContainer>("JourneyChapters").GetChildCount() == 0 &&
             Find<Button>("PlayJourney").Disabled, "Stop must retire the prepared journey while retaining the current cameras and clocks.");
         GD.Print("UI: New Horizons original SPKs, all chapters, physical encounter frames, pause/restart/Escape, bound observer, overview, reload/scene cameras and Delta-T passed.");

@@ -9,10 +9,10 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           # global.json pins SDK 10; the tests target the .NET 8 runtime.
           global-json-file: global.json
@@ -23,7 +23,7 @@ jobs:
       - run: dotnet build tools/SpaceTangent.Performance -c Release --no-restore
       - run: dotnet restore tools/SpaceTangent.ModelTool --locked-mode
       - run: dotnet build tools/SpaceTangent.ModelTool -c Release --no-restore
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Test launch refusals and model CLI
@@ -43,7 +43,7 @@ jobs:
           python scripts/testing/coverage_report.py ../../.ci/coverage/coverage.xml \
             --require SpaceTangent.Application --require SpaceTangent.Core --require SpaceTangent.Contracts \
             --output ../../.ci/coverage/summary.json --markdown-output "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: public-application-coverage-${{ matrix.os }}

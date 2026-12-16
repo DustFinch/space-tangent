@@ -17,25 +17,25 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
           dotnet-version: 8.0.x
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: dotnet restore src/SpaceTangent.Godot/SpaceTangent.Godot.csproj --locked-mode
       - run: dotnet build src/SpaceTangent.Godot/SpaceTangent.Godot.csproj --no-restore
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: .ci/de440.440
           key: de440-29915576d0a6555766b99485ac3056ee415e86df4fce282611c31afb329ad062
       - name: Test and measure headless simulation with public DE440
         run: ./scripts/ci/godot-smoke.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: public-godot-coverage-${{ matrix.os }}

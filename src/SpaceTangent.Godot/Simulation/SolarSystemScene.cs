@@ -130,7 +130,9 @@ public partial class SolarSystemScene : Control
         {
             if (!CanPublish(generation, token))
                 return;
-            _status.Text = WorkspaceText.Choose("Set SPACETANGENT_DE440 to a classic JPL DE440 file to start the simulation.", "Укажите путь к классическому файлу JPL DE440 в SPACETANGENT_DE440 для запуска симуляции.");
+            _status.Text = WorkspaceText.Choose(
+                "DE440 not found. Put the JPL file linux_p1550p2650.440 at data/de440.440 next to the program, or set SPACETANGENT_DE440 to its path.",
+                "Файл DE440 не найден. Положите файл JPL linux_p1550p2650.440 в data/de440.440 рядом с программой или укажите путь к нему в SPACETANGENT_DE440.");
             InitializationFinished = true;
             return;
         }

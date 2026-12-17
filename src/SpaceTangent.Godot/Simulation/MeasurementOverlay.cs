@@ -22,6 +22,7 @@ internal partial class MeasurementOverlay : Control
     {
         MouseFilter = MouseFilterEnum.Ignore;
         ClipContents = true;
+        VisibilityChanged += () => _dragging = false;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
     }
 
@@ -44,7 +45,7 @@ internal partial class MeasurementOverlay : Control
 
     internal bool HandleAngleInput(InputEvent input)
     {
-        if (!AngleEnabled || _camera is not { } camera)
+        if (!AngleEnabled || !IsVisibleInTree() || _camera is not { } camera)
             return false;
         switch (input)
         {

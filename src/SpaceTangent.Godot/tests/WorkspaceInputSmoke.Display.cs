@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
+using SpaceTangent.Application;
+using SpaceTangent.Godot.Simulation;
 using SpaceTangent.Godot.UI;
 using Mode = Godot.Window.ModeEnum;
 
@@ -55,6 +57,40 @@ public partial class WorkspaceInputSmoke
         await KeyPress(Key.F9);
         await CaptureGallery(output, "split-window");
         RequireScenario(split, Session.CaptureScenario(0), "Switching both display modes in split view");
+
+        Require(DesktopDisplay.UsesWindowPreferences(["--startup-scenario", "demo.stscene", "--allow-addon-lua"], []) &&
+            !DesktopDisplay.UsesWindowPreferences(["--startup-exit"], []) &&
+            !DesktopDisplay.UsesWindowPreferences(["--startup-screenshot", "test.png"], []) &&
+            !DesktopDisplay.UsesWindowPreferences([], ["--resolution", "900x600"]), "Respect interactive launch options.");
+        await KeyPress(Key.U, ctrl: true);
+        await Until(() => Session.ViewCount == 1, "Closing the second view");
+        foreach (var mode in new[] { CameraMode.Timeline, CameraMode.Probe, CameraMode.LunarTerrain })
+        {
+            if (mode == CameraMode.Timeline && Session.World.TimelineId is null ||
+                mode == CameraMode.Probe && Session.World.Probe is null ||
+                mode == CameraMode.LunarTerrain && !Session.World.HasLunarTerrain) continue;
+            _scene.SetMode(0, mode);
+            var tools = Find<Control>(mode == CameraMode.LunarTerrain ? "TerrainTools" : "TimelineEpoch");
+            Require(tools.IsVisibleInTree(), $"Missing tools in {mode}");
+            await KeyPress(Key.F9);
+            Require(!tools.IsVisibleInTree(), $"Tools remained visible in {mode}");
+            await KeyPress(Key.Escape);
+            Require(tools.IsVisibleInTree(), $"Tools did not return in {mode}");
+            GD.Print($"Clean frame restored {mode} controls.");
+        }
+        _scene.SetMode(0, CameraMode.Solar);
+        var measurements = Find<MeasurementOverlay>("Measurements");
+        await KeyPress(Key.A, ctrl: true);
+        await KeyPress(Key.F9);
+        await KeyPress(Key.A, ctrl: true);
+        await KeyPress(Key.Enter);
+        using (var press = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true })
+            Require(measurements.AngleEnabled && !measurements.HandleAngleInput(press) &&
+                !Find<Control>("SearchPage").IsVisibleInTree(), "Invisible tools must not consume input.");
+        await KeyPress(Key.Escape);
+        await KeyPress(Key.A, ctrl: true);
+        await Click(Find<Button>("SettingsTab"));
+        Require(Find<Button>("ExitApplication").IsVisibleInTree(), "Provide an exit action without window decorations.");
 
         string path = Path.Combine(directory, "window.json");
         var display = new DesktopDisplay(root, path);

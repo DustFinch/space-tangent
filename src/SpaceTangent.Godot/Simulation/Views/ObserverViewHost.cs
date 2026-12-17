@@ -170,7 +170,7 @@ internal sealed class ObserverViewHost
         timelineEpoch.TextSubmitted += text => _actions.SeekTimeline(CurrentIndex(), text);
         panel.AddChild(timelineEpoch);
 
-        var terrainTools = new HBoxContainer { Visible = false };
+        var terrainTools = new HBoxContainer { Name = "TerrainTools", Visible = false };
         AddButton(terrainTools, "Globe", () => _actions.SetTerrainCamera(CurrentIndex(), LunarTerrainCamera.Globe));
         AddButton(terrainTools, "Copernicus", () => _actions.SetTerrainCamera(CurrentIndex(), LunarTerrainCamera.Copernicus));
         var terrainCoordinates = new LineEdit

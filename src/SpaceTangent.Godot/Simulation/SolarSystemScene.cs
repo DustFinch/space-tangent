@@ -367,7 +367,11 @@ public partial class SolarSystemScene : Control
         AddButton(settings, "Free flight", StartFreeFlight).Name = "FreeFlight";
         AddButton(settings, "Follow body rotation", FollowBodyRotation).Name = "FollowBodyRotation";
         AddButton(settings, WorkspaceText.Choose("Open time settings", "Открыть настройки времени"), () => _workspace.Open("Time"));
+        AddButton(settings, WorkspaceText.Choose("Exit application", "Выйти из программы"), () => GetTree().Quit()).Name = "ExitApplication";
         var help = _workspace.AddPage("Help", WorkspaceText.Choose("Controls", "Управление"), "Settings");
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("F11 / Alt+Enter    Full screen", "F11 / Alt+Enter    На весь экран")));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("F9    Hide or show controls", "F9    Скрыть или вернуть интерфейс")));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("Alt+F4    Exit on Windows", "Alt+F4    Выход в Windows")));
         help.AddChild(SimulatorTheme.Detail("Ctrl+U    Split or close the second view"));
         help.AddChild(SimulatorTheme.Detail("Tab    Switch the active view"));
         help.AddChild(SimulatorTheme.Detail("Right drag    Orbit around the camera target"));
@@ -640,6 +644,8 @@ public partial class SolarSystemScene : Control
         if (Session is null || input is not InputEventKey { Pressed: true } key)
             return;
         if (Watching && key.Keycode is not (Key.Space or Key.F10)) return;
+        if (_viewHost.CleanFrame && (key.Keycode == Key.Enter || key.CtrlPressed && key.Keycode is Key.A or Key.M))
+            return;
         if (TryFreeFlightKey(key))
         {
             GetViewport().SetInputAsHandled();
@@ -1815,7 +1821,7 @@ public partial class SolarSystemScene : Control
             controls.FieldOfView.Visible = !preset || view.Mode == CameraMode.Surface;
             _viewHost.SetFieldValue(controls, view.EffectiveFieldOfView);
             controls.Selection.Visible = preset && view.Mode == CameraMode.Satellites;
-            bool showTools = !Watching && _player?.Clean != true;
+            bool showTools = !Watching && !_viewHost.CleanFrame;
             controls.TimelineEpoch.Visible = showTools && preset && view.Mode is CameraMode.Timeline or CameraMode.Probe;
             controls.TerrainTools.Visible = showTools && preset && view.Mode == CameraMode.LunarTerrain;
             if (controls.TerrainTools.Visible && !controls.TerrainCoordinates.HasFocus())

@@ -18,8 +18,13 @@ internal sealed class DesktopDisplay(Window window, string path)
 
     // Embedded probes, captures and explicit engine window options own their display.
     internal static bool InteractiveLaunch() =>
-        DisplayServer.GetName() != "headless" && OS.GetCmdlineUserArgs().Length == 0 &&
-        !System.Environment.GetCommandLineArgs().Concat(OS.GetCmdlineArgs()).Any(arg =>
+        DisplayServer.GetName() != "headless" &&
+        UsesWindowPreferences(OS.GetCmdlineUserArgs(), System.Environment.GetCommandLineArgs().Concat(OS.GetCmdlineArgs()));
+
+    internal static bool UsesWindowPreferences(IEnumerable<string> user, IEnumerable<string> engine) =>
+        !user.Any(arg => arg.StartsWith("--smoke-", StringComparison.Ordinal) ||
+            arg is "--startup-exit" or "--startup-screenshot" or "--startup-movie" or "--inspect-legacy-recording") &&
+        !engine.TakeWhile(arg => arg != "--").Any(arg =>
             arg is "--resolution" or "--position" or "--screen" or "--windowed" or "-w" or "--fullscreen"
                 or "-f" or "--maximized" or "-m" or "--embedded" or "--headless");
 
@@ -95,7 +100,13 @@ internal sealed class DesktopDisplay(Window window, string path)
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-            File.WriteAllText(path, JsonSerializer.Serialize(_last));
+            string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temporary, JsonSerializer.Serialize(_last));
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally { File.Delete(temporary); }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {

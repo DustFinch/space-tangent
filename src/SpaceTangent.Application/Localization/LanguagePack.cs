@@ -32,7 +32,8 @@ public sealed record InterfaceLanguage(string Code, string NativeName)
         new("ja", "日本語"),
         new("ko", "한국어"),
         new("th", "ไทย"),
-        new("vi", "Tiếng Việt")
+        new("vi", "Tiếng Việt"),
+        new("id", "Bahasa Indonesia")
     ]);
 
     public static InterfaceLanguage Resolve(string? request)

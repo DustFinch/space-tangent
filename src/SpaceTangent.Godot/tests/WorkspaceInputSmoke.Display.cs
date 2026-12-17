@@ -21,6 +21,11 @@ public partial class WorkspaceInputSmoke
         var size = root.Size;
         var position = root.Position;
         var source = Session.CaptureScenario(0);
+        var originalField = Session[0].FieldOfViewDegrees;
+        root.Size = new(size.X, size.Y - 60);
+        await Until(() => Session[0].FieldOfViewDegrees != originalField, "Rescaling the viewport");
+        root.Size = size;
+        await Until(() => Session[0].FieldOfViewDegrees == originalField, "Recovering the exact original camera field");
         await KeyPress(Key.F11);
         await CaptureGallery(output, "fullscreen");
         Require(toggle.ButtonPressed && root.Mode == Mode.Fullscreen && root.Size == DisplayServer.ScreenGetSize(root.CurrentScreen),

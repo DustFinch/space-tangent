@@ -38,19 +38,21 @@ public partial class SolarSystemScene
                 view.Perspective = previous = stored with { Field = field };
             if (reset || scripted == true || previous is not { } prior || prior.Mode != observer.Mode || prior.Field != field)
             {
-                view.Perspective = new(angle, field, angle / field, observer.Mode);
+                view.Perspective = new(angle, field, angle / field, observer.Mode, angle, observer.FieldOfViewDegrees);
                 continue;
             }
             if (prior.ScreenAngle == angle)
                 continue;
 
-            double adjusted = Math.Clamp(angle / prior.Zoom, 2, 120);
-            view.Perspective = prior with { ScreenAngle = angle, Field = adjusted };
-            if (adjusted != field)
+            // Temporary layout changes (wrapped status messages, panes) must round-trip
+            // both an implicit default field and a precise user-specified value.
+            double? adjusted = angle == prior.OriginalAngle ? prior.OriginalField : Math.Clamp(angle / prior.Zoom, 2, 120);
+            if (adjusted != observer.FieldOfViewDegrees)
             {
                 session.SetFieldOfView(index, adjusted);
                 changed = true;
             }
+            view.Perspective = prior with { ScreenAngle = angle, Field = session[index].EffectiveFieldOfView };
         }
         return changed;
     }

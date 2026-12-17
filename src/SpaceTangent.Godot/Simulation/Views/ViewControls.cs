@@ -6,7 +6,8 @@ using SpaceTangent.Godot.UI;
 
 namespace SpaceTangent.Godot.Simulation;
 
-internal readonly record struct ProjectionScale(double ScreenAngle, double Field, double Zoom, CameraMode Mode);
+internal readonly record struct ProjectionScale(double ScreenAngle, double Field, double Zoom, CameraMode Mode,
+    double OriginalAngle, double? OriginalField);
 
 internal sealed record ViewControls(PanelContainer Panel, SimulationViewport Renderer, Label Epoch,
     Button Play, OptionButton Mode, OptionButton Selection, LineEdit TimelineEpoch, HBoxContainer TerrainTools,

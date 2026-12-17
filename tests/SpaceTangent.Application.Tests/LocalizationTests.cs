@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Globalization;
+using SpaceTangent.Application.Localization;
+using Xunit;
+
+namespace SpaceTangent.Application.Tests;
+
+public sealed class LocalizationTests
+{
+    [Fact]
+    public void EmbeddedMessagesUseNamedFieldsWithoutChangingTheMachineCulture()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        Assert.Equal("English", InterfaceLanguage.Resolve("no-such-locale").NativeName);
+        var ru = LanguagePack.Load(" ru_RU ");
+        Assert.Equal("ru", ru.Language.Code);
+        Assert.False(ru.Language.RightToLeft);
+        Assert.Same(culture, CultureInfo.CurrentCulture);
+        Assert.Equal("назад", ru.Text("Direction.Back"));
+        Assert.Equal("back", LanguagePack.Load(null).Text("Direction.Back"));
+        Assert.Null(ru.Find("Unknown"));
+        Assert.Throws<KeyNotFoundException>(() => ru.Text("Unknown"));
+        Assert.Same(LanguagePack.Load("en-US"), LanguagePack.Load("en"));
+    }
+
+    [Fact]
+    public void PlaceholderValuesAreOpaqueAndMayChangeOrder()
+    {
+        (string, string)[] args = [("name", "{size}"), ("size", "3")];
+        Assert.Equal("3 · {size} 3", LanguagePack.Substitute("{size} · {name} {size}", args));
+        Assert.Throws<FormatException>(() => LanguagePack.Substitute("{bad}", args));
+        Assert.Throws<FormatException>(() => LanguagePack.Substitute("left {", args));
+        Assert.Contains("a{kernel}b", LanguagePack.Load("ru").Text("Failure.InstallKernel", ("kernel", "a{kernel}b")));
+    }
+
+    [Theory]
+    [InlineData("ja", 1, "other")]
+    [InlineData("en", 1, "one")]
+    [InlineData("uk", 21, "one")]
+    [InlineData("ru", 11, "many")]
+    [InlineData("ru", 102, "few")]
+    [InlineData("pl", 1, "one")]
+    [InlineData("pl", 21, "many")]
+    [InlineData("pl", 13, "many")]
+    [InlineData("cs", 3, "few")]
+    [InlineData("ar", 0, "zero")]
+    [InlineData("ar", 1, "one")]
+    [InlineData("ar", 2, "two")]
+    [InlineData("ar", 103, "few")]
+    [InlineData("ar", 99, "many")]
+    [InlineData("ar", 102, "other")]
+    [InlineData("pt-PT", 0, "other")]
+    [InlineData("pt-BR", 0, "one")]
+    [InlineData("fr", 1000000, "many")]
+    [InlineData("bn", 0, "one")]
+    public void WholeNumberCategories(string language, int count, string category) =>
+        Assert.Equal(category, LanguagePack.Cardinal(language, count));
+
+    [Fact]
+    public void NegativeCountsAreRejected() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => LanguagePack.Cardinal("en", -1));
+}

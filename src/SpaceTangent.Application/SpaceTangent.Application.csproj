@@ -9,4 +9,7 @@
     <PackageReference Include="MoonSharp" Version="2.0.0" />
     <ProjectReference Include="../../deps/space-tangent-core/src/SpaceTangent.Core/SpaceTangent.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Localization/**/*.json" WithCulture="false" LogicalName="Locale.%(RelativeDir).%(Filename).json" />
+  </ItemGroup>
 </Project>

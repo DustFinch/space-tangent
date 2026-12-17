@@ -34,6 +34,10 @@ internal partial class WorkspaceGlyph : Control
                 Path((4, 17), (20, 17)); Path((7, 20), (17, 20));
                 Path((12, 5), (12, 9)); Path((5, 9), (7, 11)); Path((19, 9), (17, 11));
                 break;
+            case "Journeys":
+                Ring(12, 12, 9);
+                Path((10, 7), (17, 12), (10, 17), (10, 7));
+                break;
             case "Bookmarks":
                 Path((7, 5), (17, 5), (17, 19), (12, 15), (7, 19), (7, 5));
                 break;

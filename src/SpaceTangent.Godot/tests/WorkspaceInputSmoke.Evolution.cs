@@ -33,6 +33,30 @@ public partial class WorkspaceInputSmoke
         var picker = Find<OptionButton>("JourneyChoice"); await Click(picker); await ChooseMenuItem(picker.GetPopup(), 3);
         await Click(Find<Button>("StartJourney")); await Click(Find<Button>("PauseJourney"));
         Require(renderer.EvolutionVisible, "The separate illustrative render world must be visible.");
+        await Click(Find<Button>("JourneyChapter_ev-present"));
+        using (var original = await Capture("original-angle.png"))
+        {
+            await DragEvolution(0, MouseButton.Left);
+            using var turned = await Capture("rotated-angle.png");
+            Require(Changed(original, turned) > .001, "Dragging must rotate the illustrated orbits while paused.");
+            await Click(Find<Button>("JourneyChapter_ev-three"));
+            await Click(Find<Button>("JourneyChapter_ev-present"));
+            using var restored = await Capture("rotated-after-seek.png");
+            Require(Changed(turned, restored) < .0005, "Seeking back must preserve the viewing angle.");
+            var canvas = Find<Control>("ViewCanvas0");
+            await Click(canvas, MouseButton.WheelUp);
+            using var magnified = await Capture("magnified.png");
+            Require(Changed(turned, magnified) > .0005, "The wheel must zoom the illustration.");
+            var center = canvas.GetGlobalTransformWithCanvas() * (canvas.Size / 2);
+            using var reset = MouseButtonAt(center, true);
+            reset.DoubleClick = true;
+            Tree.Root.PushInput(reset, inLocalCoords: true);
+            using var release = MouseButtonAt(center, false);
+            Tree.Root.PushInput(release, inLocalCoords: true);
+            using var initial = await Capture("reset-angle.png");
+            Require(Changed(original, initial) < .0005, "Double click must restore the original presentation camera.");
+            RequireScenario(before, Session.CaptureScenario(0), "Manipulating the illustration");
+        }
         var frames = new Dictionary<string, Image>();
         try
         {
@@ -73,6 +97,10 @@ public partial class WorkspaceInputSmoke
         await KeyPress(Key.Tab); await Click(Find<Button>("PlayJourney"));
         var slider = Find<HSlider>("JourneyProgress"); double seconds = slider.Value;
         await Until(() => slider.Value > seconds + .2, "Playing illustrative evolution without advancing physical time");
+        double moving = slider.Value;
+        await DragEvolution(0, MouseButton.Right);
+        await Until(() => slider.Value > moving + .2, "Rotating without pausing illustrative time");
+        RequireScenario(before, Session.CaptureScenario(0), "Rotating a running illustration");
         await KeyPress(Key.Escape);
         Require(!Find<Button>("PlayJourney").Disabled, "Escape must pause the prepared presentation.");
         RequireScenario(before, Session.CaptureScenario(0), "Playback and Escape retain both scientific observers");
@@ -105,5 +133,20 @@ public partial class WorkspaceInputSmoke
             { sum += Math.Abs(a.GetPixel(x, y).Luminance - b.GetPixel(x, y).Luminance); count++; }
             return sum / count;
         }
+    }
+
+    private async Task DragEvolution(int index, MouseButton button)
+    {
+        var canvas = Find<Control>("ViewCanvas" + index);
+        var start = canvas.GetGlobalTransformWithCanvas() * (canvas.Size * .45f);
+        var end = canvas.GetGlobalTransformWithCanvas() * (canvas.Size * new Vector2(.64f, .31f));
+        using var down = MouseButtonAt(start, true, button);
+        using var drag = new InputEventMouseMotion { Position = end, GlobalPosition = end, Relative = end - start,
+            ButtonMask = down.ButtonMask };
+        using var up = MouseButtonAt(end, false, button);
+        Tree.Root.PushInput(down, inLocalCoords: true);
+        Tree.Root.PushInput(drag, inLocalCoords: true);
+        Tree.Root.PushInput(up, inLocalCoords: true);
+        await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
     }
 }

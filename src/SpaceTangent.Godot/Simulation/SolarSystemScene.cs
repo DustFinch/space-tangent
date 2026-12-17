@@ -323,6 +323,7 @@ public partial class SolarSystemScene : Control
                 UpdateActiveFrame();
         };
         _workspace.AddRailSeparator();
+        _workspace.AddGalleryButton(OpenGallery);
         var bookmarks = _workspace.AddPage("Bookmarks", WorkspaceText.Choose("Scenarios", "Сценарии"));
         bookmarks.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Scene file", "Файл сцены")));
         AddScenarioMenu(bookmarks);
@@ -1457,7 +1458,18 @@ public partial class SolarSystemScene : Control
 
     private void SelectSatelliteItem(int view, int item) => SelectSatellite(view, Assets[item].Track.Id);
 
-    private void HandleViewInput(int view, InputEvent input) => Navigation.HandleViewInput(view, input);
+    private void HandleViewInput(int view, InputEvent input)
+    {
+        var renderer = _views[view].Renderer;
+        if (renderer.EvolutionVisible && input is InputEventMouse)
+        {
+            if (input is InputEventMouseButton { Pressed: true }) ActivateView(view);
+            renderer.HandleEvolutionInput(input);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        Navigation.HandleViewInput(view, input);
+    }
 
     private bool StepCameraInertia(double elapsed) => Navigation.StepCameraInertia(elapsed);
 

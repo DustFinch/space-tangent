@@ -24,13 +24,14 @@ public partial class SolarSystemScene
     private void OpenGallery()
     {
         if (!CanStartSceneWork) return;
+        if (_gallery?.Visible == true) { CloseGallery(); return; }
         CancelGalleryPreparation();
         Navigation.ClearKeys();
         _shipKeys.Clear();
         PauseJourney();
         _eclipseWatching = false;
         UpdateEclipseControls();
-        _gallery ??= new JourneyGallery(this, CloseGallery,
+        _gallery ??= new JourneyGallery(this, _workspace, CloseGallery,
             () => { CloseGallery(); OpenSceneDialog(); },
             () => { CloseGallery(); _workspace.Open("Journeys"); },
             offer => _ = WatchFromGallery(offer));
@@ -66,7 +67,6 @@ public partial class SolarSystemScene
         InvalidateEclipse();
         if (offer.Id == JourneyId.Eclipse)
         {
-            _workspace.Open("Eclipses");
             _eclipseDate.Text = "2024-04-08";
             _eclipseSite.Select(0);
             await FindEclipse();
@@ -75,10 +75,10 @@ public partial class SolarSystemScene
                 PlayEclipse();
                 StartPlayer(visit);
             }
+            else if (ReferenceEquals(visit, _preparing)) _workspace.Open("Eclipses");
             return;
         }
 
-        _workspace.Open("Journeys");
         _journeyChoice.Select(offer.Id switch
         {
             JourneyId.Halley => 0, JourneyId.NewHorizons => 1,
@@ -94,6 +94,8 @@ public partial class SolarSystemScene
         }
         ChooseJourney();
         await StartJourney();
-        if (ReferenceEquals(visit, _preparing)) StartPlayer(visit);
+        if (!ReferenceEquals(visit, _preparing)) return;
+        if (ValidJourney()) StartPlayer(visit);
+        else _workspace.Open("Journeys");
     }
 }

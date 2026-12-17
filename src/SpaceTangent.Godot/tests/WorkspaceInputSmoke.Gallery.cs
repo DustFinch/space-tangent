@@ -27,25 +27,42 @@ public partial class WorkspaceInputSmoke
             var original = Session.CaptureScenario(0);
             foreach (string id in new[] { "ShowJourneys", "FlyFreely", "ObservatoryMode", "OpenSceneFile" })
                 Require(Find<Button>(id).IsVisibleInTree(), "Missing workspace entry point " + id);
-            await Click(Find<Button>("ShowJourneys"));
+            var viewport = Find<Control>("ViewCanvas0");
+            var originalBounds = viewport.GetGlobalRect();
+            await Click(Find<Button>(w == 1280 ? "JourneysRail" : "ShowJourneys"));
             await CaptureGallery(output, "gallery-" + label);
             var active = Find<PanelContainer>("JourneyGallery");
             Require(active.IsVisibleInTree() && Find<Button>("WatchEclipse").HasFocus(),
                 $"The first gallery choice must be keyboard accessible at {label}. Visible={active.Visible}, focus={GetViewport().GuiGetFocusOwner()?.Name}");
             var bounds = active.GetGlobalRect();
+            Require(bounds.End.X <= originalBounds.Position.X && viewport.GetGlobalRect() == originalBounds,
+                "The gallery must replace the sidebar without moving or resizing the view.");
             foreach (JourneyId id in Enum.GetValues<JourneyId>())
             {
                 var card = Find<Button>("Watch" + id);
-                Require(card.IsVisibleInTree() && bounds.Encloses(card.GetGlobalRect()) &&
+                Require(card.IsVisibleInTree() && card.GetGlobalRect().End.X <= bounds.End.X &&
                     Find<TextureRect>("Preview" + id).Texture is not null && Find<Label>("Availability" + id).Text.Length > 0,
                     $"Missing or clipped {id} preview at {label}.");
             }
             await KeyPress(Key.Tab);
             Require(Find<Button>("WatchHalley").HasFocus(), "Tab must move between cards.");
+            for (int i = 0; i < 5; i++) await KeyPress(Key.Tab);
+            var last = Find<Button>("WatchBlackHole");
+            Require(last.HasFocus() && bounds.Encloses(last.GetGlobalRect()), "Keyboard focus must reveal the final card.");
             await KeyPress(Key.Escape);
             Require(!active.Visible && Find<Button>("ShowJourneys").HasFocus(), "Escape must return to the opener.");
             RequireScenario(original, Session.CaptureScenario(0), "Browsing the gallery");
         }
+        await Click(Find<Button>("SearchTab"));
+        await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
+        var collapsed = Find<Control>("ViewCanvas0").GetGlobalRect();
+        await Click(Find<Button>("JourneysRail"));
+        await CaptureGallery(output, "gallery-collapsed");
+        Require(Find<Control>("ViewCanvas0").GetGlobalRect() == collapsed,
+            "The gallery must not resize a view with its sidebar collapsed.");
+        await Click(Find<Button>("GalleryBack"));
+        await Click(Find<Button>("SearchTab"));
+        await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
         var source = Session.CaptureScenario(0);
         await Click(Find<Button>("ShowJourneys"));
         await KeyPress(Key.Enter);
@@ -153,6 +170,7 @@ public partial class WorkspaceInputSmoke
             await Until(() => player.Visible && slider.Value > 0, "Opening " + offer.Id, 45);
             await Click(Find<Button>("PlayerToggle"));
             slider.Value = offer.Seconds * .5;
+            if (offer.Id == JourneyId.Evolution) await DragEvolution(0, MouseButton.Left);
             await CaptureGallery(output, "player-" + offer.Id);
             Require(Session[1] == paired.Views[1] && !Session[0].Playing && slider.Value == offer.Seconds * .5,
                 "A gallery seek must preserve the independent view for " + offer.Id);

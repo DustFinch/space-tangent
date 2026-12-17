@@ -12,6 +12,7 @@ internal sealed class SimulatorWorkspace
     private readonly Dictionary<string, Page> _pages = new(StringComparer.Ordinal);
     private readonly VBoxContainer _rail;
     private readonly PanelContainer _sidebar;
+    private PanelContainer? _galleryPanel;
     private readonly VBoxContainer _sidebarContent;
     private readonly Label _title, _shortcut;
     private readonly HFlowContainer _sectionTabs;
@@ -226,7 +227,7 @@ internal sealed class SimulatorWorkspace
             button.Text = tabTitle ?? title;
             _sectionTabs.AddChild(button);
         }
-        button.Pressed += () => Open(group is null && _selectedPage == id ? null : id);
+        button.Pressed += () => Open(group is null && _selectedPage == id && _galleryPanel?.Visible != true ? null : id);
         var content = new VBoxContainer { Name = id + "Page" };
         content.AddThemeConstantOverride("separation", 10);
         var scroll = new ScrollContainer
@@ -243,11 +244,37 @@ internal sealed class SimulatorWorkspace
 
     internal void AddRailSeparator() => _rail.AddChild(new HSeparator());
 
+    internal void AddGalleryButton(Action toggle)
+    {
+        var button = new Button
+        {
+            Name = "JourneysRail", TooltipText = WorkspaceText.Choose("Journeys", "Путешествия"),
+            ThemeTypeVariation = "RailButton", CustomMinimumSize = new(30, 30),
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, FocusMode = Control.FocusModeEnum.None
+        };
+        var glyph = new WorkspaceGlyph { Page = "Journeys", MouseFilter = Control.MouseFilterEnum.Ignore };
+        button.AddChild(glyph);
+        glyph.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        button.Pressed += toggle;
+        _rail.AddChild(button);
+    }
+
+    // Cover the current sidebar without adding another column to the stage.
+    // With the sidebar collapsed, keep the toolbar reachable above the drawer.
+    internal void PlaceGallery(PanelContainer gallery)
+    {
+        _galleryPanel = gallery;
+        gallery.OffsetLeft = _navigation.Size.X;
+        gallery.OffsetRight = gallery.OffsetLeft + (_sidebar.Visible ? _sidebar.Size.X : _sidebar.CustomMinimumSize.X);
+        gallery.OffsetTop = _sidebar.Visible ? 0 : Views.GlobalPosition.Y;
+    }
+
     internal void AddRailSpacer() =>
         _rail.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
 
     internal void Open(string? id)
     {
+        _galleryPanel?.Hide();
         _selectedPage = id;
         string? group = id is null ? null : _pages[id].Group;
         foreach (var (key, page) in _pages)

@@ -1,8 +1,10 @@
 # Guided journeys
 
-Open **Journeys** on the main toolbar. Select a preview to start or press Enter for the Dallas eclipse. Tab moves between cards. Escape takes you back to the current workspace. The gallery checks the loaded catalogue and renderer each time it opens. Missing inputs lead to **Packs and add-ons**. Full trajectory validation runs when the route starts.
+Open **Journeys** on the main toolbar or use the play icon on the left rail. The list opens on the left without moving the current view. Select a preview to start or press Enter for the Dallas eclipse. Tab moves between cards. Escape closes the list. The gallery checks the loaded catalogue and renderer each time it opens. Missing inputs lead to **Packs and add-ons**. Full trajectory validation runs when the route starts.
 
 In the gallery player, press Space to pause or continue. Use the chapter list or drag the timeline to seek. **Gentle** halves the speed and dims highlights. Toggle captions independently or press F9 to hide and restore the interface.
+
+In **Life of the Sun**, drag with either mouse button to orbit the illustration and use the wheel to zoom. Double-click with the left button to reset the angle and distance. You can turn the camera during playback or pause to inspect a particular age. The illustration keeps its angle when you seek and leaves your regular observing cameras untouched.
 
 Choose **Explore from here** or press Escape to pause and use the normal tools. **Resume route** returns to the same point in the presentation. **Stay here** keeps the current views. **Return to original view** brings back the original cameras, clocks and layout.
 

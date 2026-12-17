@@ -8,76 +8,56 @@ namespace SpaceTangent.Godot.UI;
 internal sealed class JourneyGallery
 {
     private readonly PanelContainer _root;
-    private readonly MarginContainer _inset;
-    private readonly GridContainer _grid;
+    private readonly VBoxContainer _list;
+    private readonly SimulatorWorkspace _workspace;
     private readonly ScrollContainer _scroll;
     private readonly Button _back, _open, _options;
     private readonly Action<JourneyOffer> _select;
     private readonly List<Button> _cards = [];
     internal bool Visible => _root.Visible;
 
-    internal JourneyGallery(Control parent, Action close, Action open, Action options, Action<JourneyOffer> select)
+    internal JourneyGallery(Control parent, SimulatorWorkspace workspace, Action close, Action open, Action options,
+        Action<JourneyOffer> select)
     {
+        _workspace = workspace;
         _select = select;
         _root = new PanelContainer { Name = "JourneyGallery", Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
         parent.AddChild(_root);
-        _root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        _root.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(new Color("080f19"), Colors.Transparent, 0, 0));
-        _inset = new MarginContainer();
-        _root.AddChild(_inset);
+        _root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide);
+        _root.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(SimulatorTheme.Rail, SimulatorTheme.Border, 10, 10));
         var page = new VBoxContainer();
-        page.AddThemeConstantOverride("separation", 14);
-        _inset.AddChild(page);
+        page.AddThemeConstantOverride("separation", 8);
+        _root.AddChild(page);
         var header = new HBoxContainer();
         page.AddChild(header);
-        var title = new Label { Text = Choose("Journeys", "Путешествия"), ThemeTypeVariation = "WorkspaceTitle",
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        title.AddThemeFontSizeOverride("font_size", 30);
-        header.AddChild(title);
-        _open = SimulatorButtons.Add(header, Choose("Open scene", "Открыть сцену"), open);
-        _open.Name = "GalleryOpen";
-        _options = SimulatorButtons.Add(header, Choose("Route settings", "Настройки маршрута"), options);
-        _options.Name = "GalleryOptions";
-        _back = SimulatorButtons.Add(header, Choose("Continue   Esc", "Продолжить   Esc"), close);
+        header.AddChild(new Label { Text = Choose("Journeys", "Путешествия"), ThemeTypeVariation = "WorkspaceTitle",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        _back = SimulatorButtons.Add(header, "×", close);
+        _back.TooltipText = Choose("Back · Esc", "Назад · Esc");
         _back.Name = "GalleryBack";
         _scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill, FollowFocus = true };
         page.AddChild(_scroll);
-        _grid = new GridContainer { Columns = 4, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _grid.AddThemeConstantOverride("h_separation", 14);
-        _grid.AddThemeConstantOverride("v_separation", 14);
-        _scroll.AddChild(_grid);
-        _root.Resized += Resize;
-    }
-
-    private void Resize()
-    {
-        int side = Math.Max(18, (int)(_root.Size.X - 1420) / 2);
-        int vertical = Math.Max(16, (int)(_root.Size.Y - 620) / 2);
-        _inset.AddThemeConstantOverride("margin_left", side);
-        _inset.AddThemeConstantOverride("margin_right", side);
-        _inset.AddThemeConstantOverride("margin_top", vertical);
-        _inset.AddThemeConstantOverride("margin_bottom", vertical);
-        _grid.Columns = Math.Clamp((int)(_root.Size.X - side * 2) / 258, 1, 4);
+        _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _list.AddThemeConstantOverride("separation", 6);
+        _scroll.AddChild(_list);
+        var actions = new HFlowContainer();
+        page.AddChild(actions);
+        _open = SimulatorButtons.Add(actions, Choose("Open scene", "Открыть сцену"), open);
+        _open.Name = "GalleryOpen";
+        _options = SimulatorButtons.Add(actions, Choose("Route settings", "Настройки маршрута"), options);
+        _options.Name = "GalleryOptions";
+        _options.TooltipText = Choose("Choose M27 or another black hole", "Выбрать M27 или другую чёрную дыру");
+        page.AddChild(SimulatorTheme.Detail(Choose("Tab · Select   Enter · Watch   Esc · Back",
+            "Tab · Выбор   Enter · Смотреть   Esc · Назад")));
+        workspace.Views.ItemRectChanged += () => { if (Visible) workspace.PlaceGallery(_root); };
     }
 
     internal void Show(IReadOnlyList<JourneyOffer> offers)
     {
-        foreach (Node old in _grid.GetChildren()) { _grid.RemoveChild(old); old.QueueFree(); }
+        foreach (Node old in _list.GetChildren()) { _list.RemoveChild(old); old.QueueFree(); }
         _cards.Clear();
         foreach (var offer in offers) AddCard(offer);
-        var help = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        help.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(Colors.Transparent, SimulatorTheme.Border, 18, 12));
-        _grid.AddChild(help);
-        var keys = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        keys.AddThemeConstantOverride("separation", 10);
-        help.AddChild(keys);
-        keys.AddChild(SimulatorTheme.Section(Choose("Keyboard", "Управление")));
-        keys.AddChild(new Label { Text = Choose("Tab     Select a journey", "Tab     Выбрать сюжет") });
-        keys.AddChild(new Label { Text = Choose("Enter   Start watching", "Enter   Запустить") });
-        keys.AddChild(new Label { Text = Choose("Space   Pause or resume", "Пробел   Пауза и просмотр") });
-        keys.AddChild(SimulatorTheme.Detail(Choose("Choose M27 or another black hole in Route settings.",
-            "В настройках маршрута можно выбрать M27 или другую чёрную дыру.")));
         var order = _cards.Concat([_open, _options, _back]).ToArray();
         for (int i = 0; i < order.Length; i++)
         {
@@ -86,7 +66,7 @@ internal sealed class JourneyGallery
         }
         _root.Show();
         _root.MoveToFront();
-        Resize();
+        _workspace.PlaceGallery(_root);
         _scroll.ScrollVertical = 0;
         _cards[0].GrabFocus();
     }
@@ -98,27 +78,27 @@ internal sealed class JourneyGallery
         var (title, model) = Description(offer.Id);
         var panel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         panel.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(new Color("132232"), SimulatorTheme.Border, 1, 1));
-        _grid.AddChild(panel);
-        var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        panel.AddChild(column);
+        _list.AddChild(panel);
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 8);
+        panel.AddChild(row);
         var picture = new TextureRect
         {
             Name = "Preview" + offer.Id, Texture = GD.Load<Texture2D>($"res://UI/Journeys/{offer.Id}.png"),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            CustomMinimumSize = new(0, 155), MouseFilter = Control.MouseFilterEnum.Ignore
+            CustomMinimumSize = new(77, 68), MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        column.AddChild(picture);
-        var body = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        body.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(Colors.Transparent, Colors.Transparent, 12, 8));
-        column.AddChild(body);
-        var info = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        body.AddChild(info);
+        row.AddChild(picture);
+        var info = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
+        info.AddThemeConstantOverride("separation", 2);
+        row.AddChild(info);
         var heading = new Label { Text = title, ThemeTypeVariation = "WorkspaceTitle", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        heading.AddThemeFontSizeOverride("font_size", 20);
+        heading.AddThemeFontSizeOverride("font_size", 17);
         info.AddChild(heading);
+        info.AddChild(SimulatorTheme.Detail(model));
         var runtime = TimeSpan.FromSeconds(offer.Seconds).ToString(@"mm\:ss");
-        info.AddChild(SimulatorTheme.Detail(runtime + "   ·   " + model));
-        var state = SimulatorTheme.Detail(Availability(offer));
+        var state = SimulatorTheme.Detail(runtime + "  ·  " + Availability(offer));
         state.Name = "Availability" + offer.Id;
         state.AddThemeColorOverride("font_color", offer.Available ? new Color("8edac7") : new Color("f6c18a"));
         info.AddChild(state);

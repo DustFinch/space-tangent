@@ -23,6 +23,41 @@ internal sealed class SolarEvolutionPresentation
     private readonly StandardMaterial3D _pathMaterial;
     private readonly List<Resource> _owned = [];
     private bool _closed;
+    private const float InitialYaw = .4f;
+    private static readonly float InitialPitch = MathF.Atan(.7f);
+    private float _yaw = InitialYaw, _pitch = InitialPitch, _zoom = 1, _range;
+
+    internal void HandleInput(InputEvent input)
+    {
+        switch (input)
+        {
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left, DoubleClick: true }:
+                _yaw = InitialYaw;
+                _pitch = InitialPitch;
+                _zoom = 1;
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
+                float step = wheel.ButtonIndex == MouseButton.WheelUp ? -.12f : .12f;
+                _zoom = Mathf.Clamp(_zoom * MathF.Exp(step * wheel.Factor), .25f, 2);
+                break;
+            case InputEventMouseMotion motion when (motion.ButtonMask & (MouseButtonMask.Left | MouseButtonMask.Right)) != 0:
+                float radians = Mathf.Pi / Math.Max(1, _viewport.Size.Y);
+                _yaw = Mathf.Wrap(_yaw - radians * motion.Relative.X, -Mathf.Pi, Mathf.Pi);
+                _pitch = Mathf.Clamp(_pitch + radians * motion.Relative.Y, -1.55f, 1.55f);
+                break;
+            default:
+                return;
+        }
+        PositionCamera();
+    }
+
+    private void PositionCamera()
+    {
+        float distance = _range * _zoom;
+        float horizontal = distance * MathF.Cos(_pitch);
+        _camera.Position = new(horizontal * MathF.Sin(_yaw), distance * MathF.Sin(_pitch), horizontal * MathF.Cos(_yaw));
+        _camera.LookAt(Vector3.Zero, Vector3.Up);
+    }
     internal bool Visible => !_closed && _layer.Visible;
     internal void ShowLabels(bool enabled)
     {
@@ -72,10 +107,8 @@ internal sealed class SolarEvolutionPresentation
         bool lunar = view == EvolutionView.EarthMoon;
         _layer.Show(); _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
         double units = lunar ? 1d / 10_000 : 20;
-        double range = lunar ? 170 : view == EvolutionView.WholeSystem ? 2900 : 125;
-        double azimuth = .4; // A stable oblique view keeps reverse scrubbing visually comparable.
-        _camera.Position = new((float)(range * Math.Sin(azimuth)), (float)(range * .7), (float)(range * Math.Cos(azimuth)));
-        _camera.LookAt(Vector3.Zero, Vector3.Up);
+        _range = (lunar ? 170 : view == EvolutionView.WholeSystem ? 2900 : 125) * MathF.Sqrt(1.49f);
+        PositionCamera();
         _paths.ClearSurfaces();
         _sun.Visible = !lunar;
         _sun.Position = Vector3.Zero;
@@ -121,6 +154,8 @@ internal sealed class SolarEvolutionPresentation
                 WorkspaceText.Choose(
                     FormattableString.Invariant($"Sun: {frame.SunRadiusAu:F4} AU · mass {frame.SunMassRatio:F2} solar\nPlanet radii ×220; minimum visible size applies\nOrbit distances to scale; orbital phases illustrative"),
                     $"Радиус Солнца · {frame.SunRadiusAu:F4} а. е. · масса {frame.SunMassRatio:F2} солнечной\nРадиусы планет увеличены в 220 раз с учётом порога видимости\nОрбиты в масштабе, положения планет условны"));
+        _legend.Text += WorkspaceText.Choose("\nDrag · Orbit     Wheel · Zoom     Double-click · Reset",
+            "\nМышь · Поворот     Колесо · Зум     Двойной щелчок · Сброс");
     }
 
     internal void Hide()

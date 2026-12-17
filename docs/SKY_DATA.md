@@ -7,7 +7,7 @@ Scenarios store layer settings per view.
 ## Catalogue and attribution
 
 - `SkyData/bright-stars.tsv` is an adaptation of [HYG v4.1 by David Nash and Astronexus](https://github.com/astronexus/HYG-Database/tree/c7f7f883fe678cc7680169a50ccd7dcc49b060ce/hyg/CURRENT), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It keeps 5,041 entries with Hipparcos IDs and visual magnitude at most 6.0. The subset keeps J2000 ICRS right ascension and declination in radians, tangential proper motions in radians per Julian year, name, and visual magnitude.
-- `SkyData/constellation-lines.json` comes from [Olaf Frohn's d3-celestial](https://github.com/ofrohn/d3-celestial/blob/7e720a3de062059d4c5400a379146a601d9010e0/data/constellations.lines.json), under BSD 3-Clause. These illustrative figures are drawn on the J2000 sphere. The original notices for both datasets are included alongside the data and in the resource pack.
+- `SkyData/constellation-lines.json` comes from [Olaf Frohn's d3-celestial](https://github.com/ofrohn/d3-celestial/blob/7e720a3de062059d4c5400a379146a601d9010e0/data/constellations.lines.json), under BSD 3-Clause. These illustrative figures are drawn on the J2000 sphere. The Windows package includes readable credits for both datasets in `THIRD_PARTY_NOTICES.txt` and the adjacent `licenses/` directory.
 - The regression compares Sirius, Betelgeuse, Vega and Polaris with the [original Hipparcos catalogue distributed by NASA HEASARC](https://heasarc.gsfc.nasa.gov/w3browse/star-catalog/hipparcos.html). The angular tolerance is one arcsecond at J1991.25 and J2050, allowing for catalogue rounding and first-order proper-motion propagation.
 
 ## Regenerate the subset

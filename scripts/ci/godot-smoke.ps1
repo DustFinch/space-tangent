@@ -28,6 +28,7 @@ if ($Godot) {
     $engine = $executables[0].FullName
     if (-not $IsWindows) { & chmod +x $engine; if ($LASTEXITCODE -ne 0) { throw 'Could not mark Godot executable.' } }
 }
+if ($env:GITHUB_OUTPUT) { "engine=$engine" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8 }
 $data = Join-Path $checkout '.ci'
 [IO.Directory]::CreateDirectory($data) | Out-Null
 if (-not $ResultsDirectory) { $ResultsDirectory = $data }

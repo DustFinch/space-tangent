@@ -8,7 +8,15 @@ See the [compatibility matrix](docs/COMPATIBILITY.md) for supported workflows an
 
 *Earth at the terminator and Saturn's rings in two independently controlled views. Earth imagery from NASA Earth Observatory. Saturn textures from CelestiaContent. [Planetary data notes](docs/PLANET_DATA.md) · [Saturn asset sources](https://github.com/CelestiaProject/CelestiaContent/tree/60316cf1c7df289b44b3c99711913bdbf1daea2e/textures/hires)*
 
-## Quick start
+## Run the Windows build
+
+Extract the entire Windows x64 ZIP to a writable folder and open `SpaceTangent.exe`. The archive contains the runtime, public data, licences and all seven journeys. No editor, SDK or network connection is needed to play. Keep the executable, resource pack and both data folders together.
+
+The first view shows Earth. Open **Journeys** on the left and choose the April 2024 eclipse, Halley's comet, New Horizons or one of four illustrative tours. Use **F11** or **Alt+Enter** for full screen, **F9** for a clean view and **Esc** to restore controls. The interface follows the system language for Russian and otherwise uses English. Use `SpaceTangent.exe --language en` or `--language ru` to override it.
+
+If DE440 is missing, extract the archive again or restore [the verified kernel](docs/PUBLIC_DATA.md) as `data/de440.440`. Additional science packs such as Jason-1 are optional. See the [release notes](docs/RELEASE_NOTES.md) and [Windows build instructions](docs/WINDOWS_BUILD.md).
+
+## Quick start from source
 
 On Windows, install Git, Godot 4.7.2 **.NET** and the .NET SDK specified in [`global.json`](global.json). Put the Godot .NET executable on your `PATH` as `godot`, or use its full path in the commands below.
 

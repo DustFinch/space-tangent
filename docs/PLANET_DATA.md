@@ -1,5 +1,7 @@
 # Planetary maps
 
+The Windows ZIP uses [public journey maps](PUBLIC_DATA.md). The following inputs are alternatives for local installations and reference checks.
+
 For the orbital Earth view, set `SPACETANGENT_PLANET_TEXTURES` to an absolute directory, use `src/SpaceTangent.Godot/.local-data/planets` in a source checkout, or put the maps in `data/planets` beside the exported application. The application uses `earth.jpg` for the surface and optionally `earth-night.jpg` for city lights. The cloud map is shared with the [surface observer](MOON_LIGHTING.md).
 
 | File | Source | SHA-256 |

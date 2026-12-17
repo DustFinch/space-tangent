@@ -1,4 +1,17 @@
-# Windows release acceptance
+# SpaceTangent 1.0.0-rc.1
+
+This Windows x64 candidate opens on Earth and includes seven offline journeys, public maps and DE440. The gallery stays in the left panel. Rotate the evolving Sun by dragging, zoom with the wheel and double-click to reset the camera.
+
+- F11 and Alt+Enter toggle full screen. F9 hides the controls. Settings includes an exit action for borderless displays.
+- Russian and English cover workspace tools and observer messages. Numeric fields accept a decimal comma. Separate lunar terrain coordinates with semicolons when using decimal commas.
+- The runtime uses .NET 10. Recording waits for pending encoding during shutdown. Satellite updates preserve usable cached orbits on failed or delayed responses.
+- Existing user data and optional observation packs stay outside the ZIP. Keep copies of your own settings and scenarios when testing a candidate.
+
+## Scope
+
+The seven routes use the [public data manifest](PUBLIC_DATA.md). A successful route launch does not validate scientific accuracy throughout a tour. Stellar evolution, nebulae, lensing and comet tails are illustrative. External catalogues and original mission add-ons may require separate downloads. See [known compatibility limits](COMPATIBILITY.md).
+
+# Earlier Windows acceptance
 
 The simulator and its engine-independent core live in separate repositories. The simulator pins its core revision as a Git submodule. Build and export with Godot 4.7.2 .NET and the SDK selected by `global.json`. The Windows package uses the Compatibility renderer and local data beside the executable. [Windows build instructions](WINDOWS_BUILD.md)
 

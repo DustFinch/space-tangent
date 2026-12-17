@@ -43,6 +43,9 @@ public partial class SolarSystemScene
     private void ChangeLanguage(InterfaceLanguage choice)
     {
         if (choice == WorkspaceText.Pack.Language) return;
+        // The toolbar and status line can wrap differently in the new language.
+        // Establish their new height without treating that as a physical camera resize.
+        ResetPerspectiveScale();
         SetLanguage(choice);
         SimulatorTheme.RefreshFonts(Theme);
         _translations.Apply();

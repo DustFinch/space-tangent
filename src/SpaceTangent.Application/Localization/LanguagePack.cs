@@ -14,7 +14,8 @@ public sealed record InterfaceLanguage(string Code, string NativeName)
     public static IReadOnlyList<InterfaceLanguage> Supported { get; } = Array.AsReadOnly<InterfaceLanguage>(
     [
         new("en", "English"),
-        new("ru", "Русский")
+        new("ru", "Русский"),
+        new("uk", "Українська")
     ]);
 
     public static InterfaceLanguage Resolve(string? request)

@@ -13,7 +13,7 @@ public partial class SolarSystemScene
     private readonly Queue<string> _scriptScreenshots = new();
     private ObserverReplayPlayback? _replay;
     private bool _captureConnected;
-    private bool _finishingMovie;
+    private Task<RecordingResult>? _encoding;
     private bool _captureFailed;
 
     internal int RecordedFrames => _movie?.FramesWritten ?? 0;
@@ -33,11 +33,18 @@ public partial class SolarSystemScene
     {
         if (_captureConnected)
             RenderingServer.FramePostDraw -= CaptureDrawnFrame;
+        // StopRecording can already be awaiting the worker. Join the worker itself,
+        // never the continuation scheduled on Godot's main thread.
+        var encoding = _encoding;
         if (_movie is { } movie)
         {
             _movie = null;
             Engine.MaxFps = _moviePreviousFps;
-            try { movie.Finish().GetAwaiter().GetResult(); }
+            encoding = movie.Finish();
+        }
+        if (encoding is not null)
+        {
+            try { encoding.GetAwaiter().GetResult(); }
             catch (Exception error) when (IsLoadError(error)) { GD.Print("Recording ended: " + error.Message); }
         }
         CloseReplay();
@@ -91,7 +98,7 @@ public partial class SolarSystemScene
 
     internal bool StartRecording(int? frameLimit = null)
     {
-        if (!_captureConnected || _finishingMovie || _movie is not null || Replaying)
+        if (!_captureConnected || _encoding is not null || _movie is not null || Replaying)
         {
             _status.Text = "Start recording from a rendered live scene.";
             return false;
@@ -123,23 +130,23 @@ public partial class SolarSystemScene
             return null;
         _movie = null;
         _movieFrameLimit = null;
-        _finishingMovie = true;
+        _encoding = movie.Finish();
         Engine.MaxFps = _moviePreviousFps;
         try
         {
-            var result = await movie.Finish();
-            if (IsInsideTree())
+            var result = await _encoding;
+            if (CanStartSceneWork)
                 _status.Text = $"Saved {result.Frames} frames · {result.Video}";
             return result;
         }
         catch (Exception error) when (IsLoadError(error))
         {
             _captureFailed = true;
-            if (IsInsideTree())
+            if (CanStartSceneWork)
                 _status.Text = "Could not finish recording. " + error.Message;
             return null;
         }
-        finally { _finishingMovie = false; }
+        finally { _encoding = null; }
     }
 
     private void CaptureDrawnFrame()

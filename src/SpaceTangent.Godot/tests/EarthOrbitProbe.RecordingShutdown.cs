@@ -15,7 +15,7 @@ public partial class EarthOrbitProbe
         string? previous = System.Environment.GetEnvironmentVariable(variable);
         try
         {
-            foreach (bool renderFrames in new[] { true, false })
+            foreach (var (renderFrames, stopFirst) in new[] { (true, false), (true, true), (false, false) })
             {
                 string output = Path.Combine(directory, "shutdown-" + Guid.NewGuid().ToString("N"));
                 System.Environment.SetEnvironmentVariable(variable, output);
@@ -41,6 +41,8 @@ public partial class EarthOrbitProbe
                             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                         }
                     }
+                    // Closing immediately after Stop must publish before the next main-thread frame.
+                    var stopping = stopFirst ? candidate.StopRecording() : null;
                     RemoveChild(candidate);
                     if (Engine.MaxFps != before) throw new InvalidOperationException("Closing a recording scene must restore the global frame rate.");
                     string[] videos = Directory.GetFiles(output, "*.avi"), recordings = Directory.GetFiles(output, "*.stframes");
@@ -58,6 +60,8 @@ public partial class EarthOrbitProbe
                         throw new InvalidOperationException("Closing before the first draw must not publish an empty movie.");
                     if (Directory.GetFiles(output, "*.partial").Length != 0)
                         throw new InvalidOperationException("Recorder shutdown must remove unfinished temporary outputs.");
+                    if (stopping is not null && await stopping is null)
+                        throw new InvalidOperationException("Stopping before close must return the published recording.");
                 }
                 finally
                 {

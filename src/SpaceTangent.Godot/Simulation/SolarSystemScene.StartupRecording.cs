@@ -77,7 +77,7 @@ public partial class SolarSystemScene
             if (MovieActive || Replaying || _screenshotPath is not null)
             {
                 // Movie finalization and replay are driven by the normal frame callbacks.
-                while (MovieActive || _finishingMovie || Replaying || _screenshotPath is not null)
+                while (MovieActive || _encoding is not null || Replaying || _screenshotPath is not null)
                     await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
             GetTree().Quit(_captureFailed ? 1 : 0);

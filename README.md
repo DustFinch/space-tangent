@@ -10,7 +10,7 @@ See the [compatibility matrix](docs/COMPATIBILITY.md) for supported workflows an
 
 ## Quick start
 
-On Windows, install Git, Godot 4.7.2 **.NET**, the .NET SDK specified in [`global.json`](global.json), and the .NET 8 runtime. Put the Godot .NET executable on your `PATH` as `godot`, or use its full path in the commands below.
+On Windows, install Git, Godot 4.7.2 **.NET** and the .NET SDK specified in [`global.json`](global.json). Put the Godot .NET executable on your `PATH` as `godot`, or use its full path in the commands below.
 
 ```powershell
 git clone --recurse-submodules https://github.com/DustFinch/space-tangent.git

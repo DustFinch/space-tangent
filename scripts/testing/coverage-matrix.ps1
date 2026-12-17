@@ -159,7 +159,7 @@ try {
                 Check 'Unit restore'
                 & dotnet build $project --no-restore '-maxcpucount:2' *>> $log
                 Check 'Unit build'
-                Copy-Item -LiteralPath (Join-Path ([IO.Path]::GetDirectoryName($project)) 'bin/Debug/net8.0') -Destination (Join-Path $dir 'bin') -Recurse
+                Copy-Item -LiteralPath (Join-Path ([IO.Path]::GetDirectoryName($project)) 'bin/Debug/net10.0') -Destination (Join-Path $dir 'bin') -Recurse
                 $dll=Join-Path $dir ('bin/'+$assembly+'.dll')
                 $arguments='vstest '+(Quote $dll)+' /ResultsDirectory:'+(Quote $dir)+' /Logger:"trx;LogFileName=tests.trx"'
                 if ($run.filter) { $arguments+=' /TestCaseFilter:'+(Quote $run.filter) }

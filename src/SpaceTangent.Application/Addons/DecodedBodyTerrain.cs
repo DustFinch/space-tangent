@@ -12,7 +12,7 @@ public sealed record DecodedBodyTerrain(int Width, int Height, float RadiusKilom
         if (Math.Abs(map.ReferenceRadiusKilometers - expectedRadius) > 0.001)
             throw new InvalidDataException("The terrain datum does not match the reference radius.");
         var bytes = new byte[checked(map.Width * map.Height * sizeof(float))];
-        map.CopyHeightsMeters(MemoryMarshal.Cast<byte, float>(bytes), cancellation);
+        map.CopyHeightsMeters(MemoryMarshal.Cast<byte, float>(bytes.AsSpan()), cancellation);
         return new(map.Width, map.Height, (float)map.ReferenceRadiusKilometers, bytes);
     }
 }

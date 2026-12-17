@@ -47,7 +47,7 @@ function Collect-Unit([string]$name, [string]$testProject, [string]$data) {
     & dotnet build $testProject --no-restore
     Check "$name build"
     $assembly = [IO.Path]::GetFileNameWithoutExtension($testProject)
-    $directory = Join-Path ([IO.Path]::GetDirectoryName($testProject)) 'bin/Debug/net8.0'
+    $directory = Join-Path ([IO.Path]::GetDirectoryName($testProject)) 'bin/Debug/net10.0'
     $copy = Join-Path $staging $name
     Copy-Item -LiteralPath $directory -Destination $copy -Recurse
     $dll = Join-Path $copy ($assembly + '.dll')

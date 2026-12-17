@@ -166,7 +166,7 @@ class CoverageMatrixExecutionTests(unittest.TestCase):
                 native_source.parent.mkdir(parents=True)
                 native_source.write_text('// An independently tested consumer outside the shared assemblies.\n')
             test = core / 'tests/SpaceTangent.Core.Tests'
-            binary = test / 'bin/Debug/net8.0'
+            binary = test / 'bin/Debug/net10.0'
             binary.mkdir(parents=True)
             (binary / 'SpaceTangent.Core.Tests.dll').write_bytes(b'Fake collector input; not a managed assembly.')
             (test / 'SpaceTangent.Core.Tests.csproj').write_text('<Project />')

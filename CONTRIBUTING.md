@@ -1,6 +1,6 @@
 # Contributing
 
-Clone recursively, or run `git submodule update --init --recursive` after cloning. Use the .NET SDK selected by `global.json`, the .NET 8 runtime for tests, and Godot 4.7.2 .NET for the simulator. See [Windows build](docs/WINDOWS_BUILD.md) for data and export setup.
+Clone recursively, or run `git submodule update --init --recursive` after cloning. Use the .NET SDK selected by `global.json` and Godot 4.7.2 .NET for the simulator. See [Windows build](docs/WINDOWS_BUILD.md) for data and export setup.
 
 ```sh
 dotnet restore tests/SpaceTangent.Application.Tests --locked-mode

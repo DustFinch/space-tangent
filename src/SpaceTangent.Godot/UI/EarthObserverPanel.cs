@@ -36,7 +36,7 @@ internal sealed class EarthObserverPanel
         _apply = apply;
         _setStatus = setStatus;
         _ephemerides = ephemerides;
-        location.AddChild(SimulatorTheme.Section("Observer body"));
+        location.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Observer body", "Тело наблюдателя")));
         _bodies = new OptionButton { Name = "ObserverBody" };
         _bodies.GetPopup().MaxSize = new(0, 420);
         _bodies.ItemSelected += index =>
@@ -46,10 +46,10 @@ internal sealed class EarthObserverPanel
             _apply(_observer.CameraForBody(body));
         };
         location.AddChild(_bodies);
-        location.AddChild(SimulatorTheme.Section("Observing site"));
+        location.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Observing site", "Место наблюдения")));
         _sites = new OptionButton { Name = "ObserverSite", Disabled = !surfaceAvailable };
-        _sites.AddItem("Custom");
-        _sites.AddItem("Greenwich · UTC");
+        _sites.AddItem(WorkspaceText.Choose("Custom", "Другое место"));
+        _sites.AddItem(WorkspaceText.Choose("Greenwich · UTC", "Гринвич · UTC"));
         _sites.AddItem("Tromsø");
         _sites.SetItemDisabled(0, true);
         _sites.ItemSelected += index => _apply(_camera with
@@ -61,7 +61,8 @@ internal sealed class EarthObserverPanel
         _map = new EarthSiteMap(mapTexture) { Visible = surfaceAvailable };
         location.AddChild(_map);
         var saveRow = new HBoxContainer();
-        var siteName = new LineEdit { Name = "SavedSiteName", PlaceholderText = "Site name", MaxLength = 80,
+        var siteName = new LineEdit { Name = "SavedSiteName", PlaceholderText = WorkspaceText.Choose("Site name",
+            "Название места"), MaxLength = 80,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _map.Picked += (place, site) =>
         {
@@ -74,48 +75,53 @@ internal sealed class EarthObserverPanel
                 Conditions = place?.Bortle is { } bortle ? new GroundSkyConditions(bortle) : _camera.Conditions
             });
         };
-        var saveButton = new Button { Name = "SaveEarthSite", Text = "Save site" };
+        var saveButton = new Button { Name = "SaveEarthSite", Text = WorkspaceText.Choose("Save site", "Сохранить место") };
         saveButton.Pressed += () => saveSite(siteName.Text, _camera.Site);
         siteName.TextSubmitted += name => saveSite(name, _camera.Site);
         saveRow.AddChild(siteName);
         saveRow.AddChild(saveButton);
-        var removeButton = new Button { Name = "RemoveEarthSite", Text = "Remove saved site" };
-        removeButton.TooltipText = "Remove the saved place with this name.";
+        var removeButton = new Button { Name = "RemoveEarthSite", Text = WorkspaceText.Choose("Remove saved site",
+            "Удалить место") };
+        removeButton.TooltipText = WorkspaceText.Choose("Remove the saved place with this name.",
+            "Удалить сохранённое место с этим названием.");
         removeButton.Pressed += () => removeSite(siteName.Text);
         location.AddChild(saveRow);
         location.AddChild(removeButton);
         _earthOnly = [saveRow, removeButton];
-        _latitude = Field(location, "ObserverLatitude", "Latitude (°)", true);
-        _longitude = Field(location, "ObserverLongitude", "Longitude east (°)", true);
-        _height = Field(location, "ObserverHeight", "Height (km)", true);
+        _latitude = Field(location, "ObserverLatitude", WorkspaceText.Choose("Latitude (°)", "Широта (°)"), true);
+        _longitude = Field(location, "ObserverLongitude", WorkspaceText.Choose("Longitude east (°)", "Долгота к востоку (°)"), true);
+        _height = Field(location, "ObserverHeight", WorkspaceText.Choose("Height (km)", "Высота (км)"), true);
 
-        location.AddChild(SimulatorTheme.Section("Camera direction"));
-        _azimuth = Field(location, "ObserverAzimuth", "Azimuth (°)", true);
-        _elevation = Field(location, "ObserverElevation", "Elevation (°)", true);
-        var submit = new Button { Name = "ApplyObserver", Text = "Apply to this view" };
+        location.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Camera direction", "Направление камеры")));
+        _azimuth = Field(location, "ObserverAzimuth", WorkspaceText.Choose("Azimuth (°)", "Азимут (°)"), true);
+        _elevation = Field(location, "ObserverElevation", WorkspaceText.Choose("Elevation (°)", "Угол места (°)"), true);
+        var submit = new Button { Name = "ApplyObserver", Text = WorkspaceText.Choose("Apply to this view",
+            "Применить к этому виду") };
         submit.Pressed += ApplyFields;
         location.AddChild(submit);
-        var moon = new Button { Name = "ShowFullMoon", Text = "Full Moon · Greenwich", Disabled = !surfaceAvailable };
+        var moon = new Button { Name = "ShowFullMoon", Text = WorkspaceText.Choose("Full Moon · Greenwich",
+            "Полнолуние · Гринвич"), Disabled = !surfaceAvailable };
         moon.Pressed += fullMoon;
         location.AddChild(moon);
 
-        location.AddChild(SimulatorTheme.Section("Horizon"));
-        _horizon = new CheckButton { Name = "HorizonGrid", Text = "Horizon grid" };
+        location.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Horizon", "Горизонт")));
+        _horizon = new CheckButton { Name = "HorizonGrid", Text = WorkspaceText.Choose("Horizon grid", "Горизонтальная сетка") };
         _horizon.Toggled += shown => _apply(_camera with { HorizonGrid = shown });
         location.AddChild(_horizon);
-        _cardinals = new CheckButton { Name = "CardinalPoints", Text = "Cardinal points" };
+        _cardinals = new CheckButton { Name = "CardinalPoints", Text = WorkspaceText.Choose("Cardinal points", "Стороны света") };
         _cardinals.Toggled += shown => _apply(_camera with { CardinalPoints = shown });
         location.AddChild(_cardinals);
-        _apparentPlaces = new CheckButton { Name = "ApparentPlaces", Text = "Light time and annual aberration",
+        _apparentPlaces = new CheckButton { Name = "ApparentPlaces", Text = WorkspaceText.Choose("Light time and annual aberration",
+            "Время света и годичная аберрация"),
             Disabled = !surfaceAvailable };
         _apparentPlaces.Toggled += enabled => _apply(_camera with { ApparentPlaces = enabled });
         location.AddChild(_apparentPlaces);
 
-        ephemerides.AddChild(SimulatorTheme.Section("Selected object"));
+        ephemerides.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Selected object", "Выбранный объект")));
         _coordinates = SimulatorTheme.Detail("");
         _coordinates.Name = "HorizontalCoordinates";
         ephemerides.AddChild(_coordinates);
-        _twilightTitle = SimulatorTheme.Section("Civil twilight");
+        _twilightTitle = SimulatorTheme.Section(WorkspaceText.Choose("Civil twilight", "Гражданские сумерки"));
         ephemerides.AddChild(_twilightTitle);
         _twilight = SimulatorTheme.Detail("");
         _twilight.Name = "CivilTwilight";
@@ -127,7 +133,8 @@ internal sealed class EarthObserverPanel
     {
         _observer = observer;
         EarthObserverCamera camera = observer.ObserverCamera;
-        _twilightTitle.Text = camera.IsEarth ? "Civil twilight" : "Surface geometry";
+        _twilightTitle.Text = camera.IsEarth ? WorkspaceText.Choose("Civil twilight", "Гражданские сумерки") : WorkspaceText.Choose("Surface geometry",
+            "Геометрия на поверхности");
         if (!ReferenceEquals(_bodyWorld, world))
         {
             _bodyWorld = world;
@@ -163,7 +170,8 @@ internal sealed class EarthObserverPanel
 
         if (!camera.IsEarth)
         {
-            _coordinates.Text = "Select an object for geometric surface coordinates.";
+            _coordinates.Text = WorkspaceText.Choose("Select an object for geometric surface coordinates.",
+                "Выберите объект для расчёта геометрических координат с поверхности.");
             if (snapshot is not null && SurfaceObserver.TryFrame(world, camera, snapshot, model, out var frame) &&
                 observer.Selection is { } selected)
             {
@@ -171,18 +179,22 @@ internal sealed class EarthObserverPanel
                     selected != camera.SurfaceBody && world.TryNavigationState(selected, snapshot, out var state, model)
                         ? frame.Horizontal(state.PositionKilometers) : null;
                 if (sky is { } position)
-                    _coordinates.Text = FormattableString.Invariant($"Altitude {position.AltitudeDegrees:F2}°\nAzimuth {position.AzimuthDegrees:F2}°");
+                    _coordinates.Text = WorkspaceText.Choose(FormattableString.Invariant($"Altitude {position.AltitudeDegrees:F2}°\nAzimuth {position.AzimuthDegrees:F2}°"),
+                        FormattableString.Invariant($"Высота {position.AltitudeDegrees:F2}°\nАзимут {position.AzimuthDegrees:F2}°"));
             }
             _twilight.Text = (world.Catalogue.Find(camera.SurfaceBody)?.Name ?? camera.SurfaceBody.Value) +
-                " · reference ellipsoid\nGeometric coordinates; no Earth atmosphere, civil timezone or landscape. Charts use UTC dates (modeled UT1 before UTC coverage).";
+                WorkspaceText.Choose(" · reference ellipsoid\nGeometric coordinates; no Earth atmosphere, civil timezone or landscape. Charts use UTC dates (modeled UT1 before UTC coverage).",
+                    " · референц-эллипсоид\nГеометрические координаты без земной атмосферы, часового пояса и ландшафта. На графиках даты в UTC, до введения UTC — модельное UT1.");
             _twilightKey = null;
             return;
         }
 
-        _coordinates.Text = "Select an object to see its altitude and azimuth.";
+        _coordinates.Text = WorkspaceText.Choose("Select an object to see its altitude and azimuth.",
+            "Выберите объект, чтобы увидеть его высоту и азимут.");
         if (observer.Selection is { } target)
         {
-            _coordinates.Text = "The selected object has no horizontal coordinates at this epoch.";
+            _coordinates.Text = WorkspaceText.Choose("The selected object has no horizontal coordinates at this epoch.",
+                "В эту эпоху горизонтальные координаты объекта недоступны.");
             if (snapshot?.SolarSystem is { } solar)
             {
                 try
@@ -204,11 +216,11 @@ internal sealed class EarthObserverPanel
                     {
                         string azimuth = horizontal.AzimuthDegrees is { } az
                             ? FormattableString.Invariant($"{az:F2}°") : "undefined";
-                        _coordinates.Text = FormattableString.Invariant(
-                            $"Altitude {horizontal.AltitudeDegrees:F2}°\nAzimuth {azimuth}");
+                        _coordinates.Text = WorkspaceText.Choose(FormattableString.Invariant($"Altitude {horizontal.AltitudeDegrees:F2}°\nAzimuth {azimuth}"),
+                            FormattableString.Invariant($"Высота {horizontal.AltitudeDegrees:F2}°\nАзимут {azimuth}"));
                         if (camera.Conditions is { Refraction: true } air)
-                            _coordinates.Text += FormattableString.Invariant(
-                                $"\nApparent altitude {air.ApparentAltitude(horizontal.AltitudeDegrees, camera.Site):F2}°");
+                            _coordinates.Text += WorkspaceText.Choose(FormattableString.Invariant($"\nApparent altitude {air.ApparentAltitude(horizontal.AltitudeDegrees, camera.Site):F2}°"),
+                                FormattableString.Invariant($"\nВидимая высота {air.ApparentAltitude(horizontal.AltitudeDegrees, camera.Site):F2}°"));
                     }
                 }
                 catch (ArgumentOutOfRangeException)
@@ -221,16 +233,17 @@ internal sealed class EarthObserverPanel
         if (clock.Name is { Length: > 0 } siteName)
             _coordinates.Text += "\n" + siteName;
         if (camera.Conditions is { } conditions)
-            _coordinates.Text += FormattableString.Invariant($"\nBortle {conditions.Bortle} · {conditions.PressureAt(camera.Site):F0} hPa");
+            _coordinates.Text += WorkspaceText.Choose(FormattableString.Invariant($"\nBortle {conditions.Bortle} · {conditions.PressureAt(camera.Site):F0} hPa"),
+                FormattableString.Invariant($"\nКласс по Бортлю: {conditions.Bortle} · {conditions.PressureAt(camera.Site):F0} гПа"));
         if (night is not null)
         {
-            _coordinates.Text += "\nNight of " + HistoricalLabel(night.EveningDate);
+            _coordinates.Text += WorkspaceText.Choose("\nNight of ", "\nНочь ") + HistoricalLabel(night.EveningDate);
             if (night.UpperCulmination is { Target: { } peak } culmination)
-                _coordinates.Text += FormattableString.Invariant(
-                    $"\nCulmination {peak.AltitudeDegrees:F1}° · {Time(culmination.Epoch, model)}");
+                _coordinates.Text += WorkspaceText.Choose(FormattableString.Invariant($"\nCulmination {peak.AltitudeDegrees:F1}° · {Time(culmination.Epoch, model)}"),
+                    FormattableString.Invariant($"\nКульминация {peak.AltitudeDegrees:F1}° · {Time(culmination.Epoch, model)}"));
             if (night.BestDarkSample is { Target: { } dark } best)
-                _coordinates.Text += FormattableString.Invariant(
-                    $"\nBest dark sample {dark.AltitudeDegrees:F1}° · {Time(best.Epoch, model)}");
+                _coordinates.Text += WorkspaceText.Choose(FormattableString.Invariant($"\nBest dark sample {dark.AltitudeDegrees:F1}° · {Time(best.Epoch, model)}"),
+                    FormattableString.Invariant($"\nЛучший момент в темноте {dark.AltitudeDegrees:F1}° · {Time(best.Epoch, model)}"));
         }
         try
         {
@@ -240,18 +253,23 @@ internal sealed class EarthObserverPanel
                 return;
             _twilightKey = key;
             CivilTwilight twilight = EarthObserving.Twilight(ephemeris, date, camera.Site, model, clock);
-            string dateKind = clock.HasOffset ? "local civil date" : "local mean solar date";
+            string dateKind = clock.HasOffset ? WorkspaceText.Choose("local civil date", "местная гражданская дата") : WorkspaceText.Choose("local mean solar date",
+                "местная средняя солнечная дата");
             _twilight.Text = HistoricalLabel(date) + $" · {dateKind}\n" +
-                (twilight.Horizon.AlwaysAbove ? "Sun above the horizon all day." :
-                 twilight.CivilLimit.AlwaysBelow ? "Sun below the civil limit all day." :
+                (twilight.Horizon.AlwaysAbove ? WorkspaceText.Choose("Sun above the horizon all day.",
+                    "Солнце весь день над горизонтом.") :
+                 twilight.CivilLimit.AlwaysBelow ? WorkspaceText.Choose("Sun below the civil limit all day.",
+                     "Солнце весь день ниже границы гражданских сумерек.") :
                  twilight.Horizon.AlwaysBelow
-                     ? Interval("Sun below the horizon all day.\nCivil light", twilight.CivilLimit.Rising, twilight.CivilLimit.Setting, model)
-                     : Interval("Morning", twilight.CivilLimit.Rising, twilight.Horizon.Rising, model) + "\n" +
-                       Interval("Evening", twilight.Horizon.Setting, twilight.CivilLimit.Setting, model));
+                     ? Interval(WorkspaceText.Choose("Sun below the horizon all day.\nCivil light",
+                         "Солнце весь день за горизонтом.\nГражданские сумерки"), twilight.CivilLimit.Rising, twilight.CivilLimit.Setting, model)
+                     : Interval(WorkspaceText.Choose("Morning", "Утро"), twilight.CivilLimit.Rising, twilight.Horizon.Rising, model) + "\n" +
+                       Interval(WorkspaceText.Choose("Evening", "Вечер"), twilight.Horizon.Setting, twilight.CivilLimit.Setting, model));
         }
         catch (ArgumentOutOfRangeException)
         {
-            _twilight.Text = "Twilight is unavailable for this date.";
+            _twilight.Text = WorkspaceText.Choose("Twilight is unavailable for this date.",
+                "Для этой даты данные о сумерках недоступны.");
         }
     }
 
@@ -272,7 +290,8 @@ internal sealed class EarthObserverPanel
                 return;
             }
         }
-        _setStatus("Use latitude −90–90°, longitude −180–180°, height −12–100 km, azimuth 0–<360° and elevation −90–90°.");
+        _setStatus(WorkspaceText.Choose("Use latitude −90–90°, longitude −180–180°, height −12–100 km, azimuth 0–<360° and elevation −90–90°.",
+            "Допустимая широта от −90 до 90°, долгота от −180 до 180°, высота от −12 до 100 км, азимут от 0 до 360° без 360°, угол места от −90 до 90°."));
     }
 
     private static LineEdit Field(Container parent, string name, string title, bool enabled)
@@ -290,7 +309,7 @@ internal sealed class EarthObserverPanel
     private static string Interval(string label, JulianInstant? start, JulianInstant? end, DeltaTModel model) =>
         start is not null || end is not null
             ? $"{label} · {Time(start, model)} – {Time(end, model)}"
-            : $"{label} · no crossings";
+            : WorkspaceText.Choose($"{label} · no crossings", $"{label} · нет пересечений");
 
     private static string Time(JulianInstant? instant, DeltaTModel model)
     {
@@ -312,11 +331,11 @@ internal sealed class EarthObserverPanel
     private static string HistoricalLabel(DateOnly date)
     {
         var historical = HistoricalDate.FromGregorian(date);
-        return historical.IsJulian ? historical + " (Julian)" : historical.ToString();
+        return historical.IsJulian ? historical + WorkspaceText.Choose(" (Julian)", "  (юлианский календарь)") : historical.ToString();
     }
 
     private static bool Read(LineEdit field, out double value) =>
-        double.TryParse(field.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        WorkspaceText.TryNumber(field.Text, out value);
 
     private static string Format(double value) => value.ToString("G", CultureInfo.InvariantCulture);
 }

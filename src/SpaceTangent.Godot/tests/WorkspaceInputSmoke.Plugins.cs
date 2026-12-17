@@ -32,7 +32,7 @@ public partial class WorkspaceInputSmoke
                 Require(plugin.Error is null && visited.Contains(new("sol/titan")) && visited.Contains(new("sol/neptune")) &&
                     visited.Count >= 18 && Session[1] == other,
                     $"The unchanged plugin tour must reach the outer planets with the other observer unchanged. {plugin.Error}");
-                await Invoke("Disable " + plugin.Manifest.Name);
+                await Invoke(UI.WorkspaceText.Choose("Disable ", "Отключить ") + plugin.Manifest.Name);
                 Require(!plugin.Enabled, "The original plugin must stop through the existing Script menu.");
             }
 
@@ -100,7 +100,7 @@ public partial class WorkspaceInputSmoke
                 "An oversized plugin input must be refused before opening its destination.");
             File.WriteAllText(importerInput, "bad input");
             conversionSource.EmitSignal(FileDialog.SignalName.FileSelected, importerInput);
-            Require(Find<Label>("WorkspaceStatus").Text.StartsWith("Could not convert tour.", StringComparison.Ordinal) &&
+            Require(Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Could not convert tour.", "Не удалось преобразовать тур."), StringComparison.Ordinal) &&
                 Find<Label>("WorkspaceStatus").Text.Contains("assertion failed", StringComparison.OrdinalIgnoreCase) && !conversionTarget.Visible,
                 "A failed plugin conversion must report its assertion without producing output: " + Find<Label>("WorkspaceStatus").Text);
             var epoch = Session[0].Epoch;
@@ -127,7 +127,7 @@ public partial class WorkspaceInputSmoke
             Require(_scene.Renderer(0).FindChild("ScriptImage", true, false) is TextureRect &&
                 _scene.Renderer(1).FindChild("ScriptImage", true, false) is null,
                 "Plugin media must appear only in the plugin observer.");
-            await Invoke("Disable Local tools");
+            await Invoke(UI.WorkspaceText.Choose("Disable Local tools", "Отключить Local tools"));
             await Until(() => _scene.Renderer(0).FindChild("ScriptImage", true, false) is null, "Clearing disabled plugin media");
             GD.Print("UI: displayed local plugin media, isolated the view, and cleared it on disable.");
             Require(!local.Enabled && local.Commands.Count() == 0 && local.Importers.Count() == 0,
@@ -138,7 +138,7 @@ public partial class WorkspaceInputSmoke
             try
             {
                 Require(_scene.OpenPlugin(Path.Combine(root, "plugin.json"), reenable: true) is null &&
-                    Find<Label>("WorkspaceStatus").Text.StartsWith("Could not open plugin.", StringComparison.Ordinal),
+                    Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Could not open plugin.", "Не удалось открыть плагин."), StringComparison.Ordinal),
                     "A failed preference write must discard the newly constructed plugin instead of enabling it.");
             }
             finally { Directory.Delete(preferences); File.WriteAllBytes(preferences, retainedPreferences); }

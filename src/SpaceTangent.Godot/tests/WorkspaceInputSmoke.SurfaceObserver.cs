@@ -72,7 +72,7 @@ public partial class WorkspaceInputSmoke
                         "The illuminated lunar ground must cover the downward ray and leave the sky clear.");
                 }
                 await Click(Find<Button>("EphemeridesTab"));
-                Require(Find<Label>("CivilTwilight").Text.Contains("reference ellipsoid", StringComparison.Ordinal),
+                Require(Find<Label>("CivilTwilight").Text.Contains(UI.WorkspaceText.Choose("reference ellipsoid", "референц-эллипсоид"), StringComparison.Ordinal),
                     "Non-Earth sites must not report Earth civil twilight or weather.");
                 var saved = Session.CaptureScenario(0);
                 Require(_scene.SaveScenario(path) && _scene.LoadScenario(path), "The structured body observer must save and reopen.");
@@ -83,17 +83,17 @@ public partial class WorkspaceInputSmoke
                 await KeyPress(Key.C, ctrl: true, shift: true);
                 var legacyLink = Find<LineEdit>("SceneLinkInput").Text;
                 Require(legacyLink.StartsWith("cel://", StringComparison.Ordinal) &&
-                    Find<Label>("WorkspaceStatus").Text == "Scene link ready to copy.",
+                    Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.Choose("Scene link ready to copy.", "Ссылка на сцену готова к копированию."),
                     "A structured non-Earth observer must export an equivalent legacy perspective link.");
                 RequireScenario(saved, Session.CaptureScenario(0), "Legacy link export must not mutate either surface camera");
                 GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
                 await KeyPress(Key.E, ctrl: true);
-                await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith("Local events need an Earth site.", StringComparison.Ordinal),
+                await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Local events need an Earth site.", "Для местных событий выберите место на Земле."), StringComparison.Ordinal),
                     "Rejecting Earth-only event searches from a non-Earth site");
                 await Click(Find<Button>("SpaceMode"));
                 GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
                 await KeyPress(Key.E, ctrl: true);
-                await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith("Local events need an Earth site.", StringComparison.Ordinal),
+                await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Local events need an Earth site.", "Для местных событий выберите место на Земле."), StringComparison.Ordinal),
                     "Rejecting Earth-only events in space mode with a non-Earth site");
                 await Click(Find<Button>("ObservatoryMode"));
                 RequireScenario(saved, Session.CaptureScenario(0), "Earth-only guards and camera toggles must preserve the surface observers");
@@ -132,8 +132,8 @@ public partial class WorkspaceInputSmoke
                 await Click(Find<Button>("EphemeridesTab"));
                 _scene.Seek(0, Session[0].Epoch);
                 var coordinates = Find<Label>("HorizontalCoordinates");
-                Require(coordinates.Text.Contains("Apparent altitude", StringComparison.Ordinal) &&
-                    coordinates.Text.Contains("Bortle 3", StringComparison.Ordinal) && coordinates.Text.Contains("Named observer witness", StringComparison.Ordinal),
+                Require(coordinates.Text.Contains(UI.WorkspaceText.Choose("Apparent altitude", "Видимая высота"), StringComparison.Ordinal) &&
+                    coordinates.Text.Contains(UI.WorkspaceText.Choose("Bortle 3", "Класс по Бортлю: 3"), StringComparison.Ordinal) && coordinates.Text.Contains("Named observer witness", StringComparison.Ordinal),
                     "The Earth inspector must present aberration/refraction, conditions and the named civil clock for a selected star: " + coordinates.Text);
                 Require(HistoricalDate.TryParse("1950-01-01", out var date, out _), "The historical civil date must parse.");
                 _scene.Seek(0, EarthCivilTime.FromModeledUt1(date, 0, Session.DeltaT));

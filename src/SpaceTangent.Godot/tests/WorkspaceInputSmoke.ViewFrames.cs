@@ -212,7 +212,7 @@ public partial class WorkspaceInputSmoke
         await UseScenarioDialog("OpenScenario", 0, directory, favorites);
         var entries = new ObserverBookmarkFile(bookmarks).Load();
         Require(entries.Count == 2 && entries[1].Name == "Science / Lunar flyby" &&
-            Find<Label>("WorkspaceStatus").Text.Contains("Imported 1 favorites (1 skipped)", StringComparison.Ordinal),
+            Find<Label>("WorkspaceStatus").Text.Contains(UI.WorkspaceText.Choose("Imported 1 favorites (1 skipped)", "Импортировано избранных объектов: 1 (пропущено: 1)"), StringComparison.Ordinal),
             "The existing file dialog must import favorites while preserving prior bookmarks.");
         RequireScenario(expected, Session.CaptureScenario(1), "Importing favorites without replacing the active scenario");
         await Click(Find<Button>("RestoreBookmark"));
@@ -294,7 +294,7 @@ public partial class WorkspaceInputSmoke
         RequireScenario(beforeCollection, Session.CaptureScenario(0), "Importing the archived collection");
         var archivedList = Find<OptionButton>("SavedBookmarks");
         Require(archivedList.GetItemText(archivedList.Selected) == label &&
-            Find<Label>("WorkspaceStatus").Text.Contains("Imported 1 favorites (2 skipped)", StringComparison.Ordinal),
+            Find<Label>("WorkspaceStatus").Text.Contains(UI.WorkspaceText.Choose("Imported 1 favorites (2 skipped)", "Импортировано избранных объектов: 1 (пропущено: 2)"), StringComparison.Ordinal),
             "The archived collection must preserve the Unicode name and report invalid or repeated records.");
         await Click(Find<Button>("RestoreBookmark"));
         var mean = Session[0];

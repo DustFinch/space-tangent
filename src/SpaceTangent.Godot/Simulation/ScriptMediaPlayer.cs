@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
 using SpaceTangent.Application;
+using SpaceTangent.Godot.UI;
 
 namespace SpaceTangent.Godot.Simulation;
 
@@ -24,7 +25,8 @@ internal sealed class ScriptMediaPlayer(SimulationViewport renderer)
             _requestsThisSecond = 0;
         }
         if (++_requestsThisSecond > 32)
-            throw new OperationUnavailableException("Script media requests are too frequent.");
+            throw new OperationUnavailableException(WorkspaceText.Choose("Script media requests are too frequent.",
+                "Сценарий слишком часто запрашивает медиафайлы."));
         if (request is ScriptMediaRequest.Sound { File.Length: 0 } stop)
         {
             StopSound(stop.Channel);
@@ -32,7 +34,8 @@ internal sealed class ScriptMediaPlayer(SimulationViewport renderer)
         }
 
         if (!Attached)
-            throw new OperationUnavailableException("The script media view is closed.");
+            throw new OperationUnavailableException(WorkspaceText.Choose("The script media view is closed.",
+                "Панель мультимедиа сценария закрыта."));
         string asset = ResolveAsset(directory, request.File);
         using var file = File.OpenRead(asset);
         if (file.Length is <= 0 or > MaximumAssetBytes)

@@ -24,7 +24,7 @@ public partial class EarthOrbitProbe
                 File.WriteAllText(script, "st.capture('not-rendered') st.wait(5)");
                 var running = scene.RunScript(script) ?? throw new InvalidOperationException("Open the headless capture script.");
                 running.Step(0);
-                if (running.Error is not null || !status.Text.Contains("rendered viewport", StringComparison.Ordinal) || Directory.GetFiles(directory, "*.png").Length != 0)
+                if (running.Error is not null || !status.Text.Contains(UI.WorkspaceText.Choose("rendered viewport", "вид с визуализацией"), StringComparison.Ordinal) || Directory.GetFiles(directory, "*.png").Length != 0)
                     throw new InvalidOperationException("A script capture on a headless viewport must report unavailability and produce no image.");
                 Escape();
             }
@@ -32,7 +32,7 @@ public partial class EarthOrbitProbe
             {
                 if (scene.Session!.ViewCount == 1) scene.ToggleSplit();
                 var otherLayers = scene.Session[1].Sky;
-                var orbits = scene.FindChildren("*", "CheckButton", true, false).OfType<CheckButton>().Single(button => button.Text == "Planet orbits");
+                var orbits = scene.FindChildren("*", "CheckButton", true, false).OfType<CheckButton>().Single(button => button.Text == UI.WorkspaceText.Choose("Planet orbits", "Орбиты планет"));
                 bool original = orbits.ButtonPressed;
                 orbits.ButtonPressed = !original;
                 if (scene.Session[0].Sky.HideOrbits != original || scene.Session[1].Sky != otherLayers)
@@ -54,7 +54,7 @@ public partial class EarthOrbitProbe
                 File.WriteAllText(script, "st.capture('blocked.png') st.wait(5)");
                 var running = scene.RunScript(script) ?? throw new InvalidOperationException("Open the obstructed capture script.");
                 running.Step(0);
-                await Wait(() => status.Text.StartsWith("Could not save script screenshot.", StringComparison.Ordinal));
+                await Wait(() => status.Text.StartsWith(UI.WorkspaceText.Choose("Could not save script screenshot.", "Не удалось сохранить снимок сценария."), StringComparison.Ordinal));
                 if (!Directory.Exists(blocked)) throw new InvalidOperationException("The failed script capture must preserve the obstructing directory.");
                 Escape();
             }

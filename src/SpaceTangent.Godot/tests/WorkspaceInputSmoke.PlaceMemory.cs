@@ -86,14 +86,14 @@ public partial class WorkspaceInputSmoke
             Directory.CreateDirectory(preferences);
             var edited = earth with { AzimuthDegrees = 46 };
             Session.SetEarthObserver(0, edited);
-            await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith("Could not save observing places.", StringComparison.Ordinal),
+            await Until(() => Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Could not save observing places.", "Не удалось сохранить места наблюдений."), StringComparison.Ordinal),
                 "Reporting a blocked automatic preference save");
             Require(Session[0].ObserverCamera == edited && File.Exists(backup), "A failed save must preserve the live camera and last valid file.");
             Directory.Delete(preferences);
             await Until(() => File.Exists(preferences), "Retrying an automatic save after the path recovers", 12);
             await RestartPlacesScene(() => File.WriteAllText(preferences, "{broken"));
             Require(Session[0].ObserverCamera == EarthObserverCamera.Default &&
-                Find<Label>("WorkspaceStatus").Text.StartsWith("Could not restore observing places.", StringComparison.Ordinal),
+                Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Could not restore observing places.", "Не удалось восстановить места наблюдений."), StringComparison.Ordinal),
                 "Corrupt automatic preferences must use the neutral fresh default and report the error.");
             File.Copy(backup, preferences, overwrite: true);
             GD.Print("UI: remembered independent Earth/Moon places across restart, explicit scene, close and real add-on reload; epochs and Delta-T preserved");

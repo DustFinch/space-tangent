@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
 using SpaceTangent.Application;
+using SpaceTangent.Godot.UI;
 
 namespace SpaceTangent.Godot.Simulation;
 
@@ -37,7 +38,7 @@ internal sealed class ObserverScriptPlayer
                 _stopEnabled(false);
                 if (script.Error is not null)
                     ClearMedia();
-                _status(script.Error ?? "Lua script finished.");
+                _status(script.Error ?? WorkspaceText.Choose("Lua script finished.", "Сценарий Lua завершён."));
             }
         }
         if (_media.Count > 0)
@@ -65,7 +66,7 @@ internal sealed class ObserverScriptPlayer
         }
         _script = next;
         _stopEnabled(true);
-        _status("Lua script running.");
+        _status(WorkspaceText.Choose("Lua script running.", "Выполняется сценарий Lua."));
         return next;
     }
 
@@ -90,7 +91,7 @@ internal sealed class ObserverScriptPlayer
         _script = null;
         _stopEnabled(false);
         ClearMedia();
-        _status("Lua script stopped.");
+        _status(WorkspaceText.Choose("Lua script stopped.", "Сценарий Lua остановлен."));
     }
 
     internal void RemoveView(SimulationViewport renderer)

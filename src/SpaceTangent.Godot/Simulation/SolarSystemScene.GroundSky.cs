@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using SpaceTangent.Application;
 using SpaceTangent.Core.Observing;
+using SpaceTangent.Godot.UI;
 
 namespace SpaceTangent.Godot.Simulation;
 
@@ -11,7 +12,8 @@ public partial class SolarSystemScene
         var observer = Session![_active];
         if (observer.Mode != CameraMode.Surface || observer.Navigation is not null || observer.EarthObserver?.IsEarth == false)
         {
-            _status.Text = "Ground sky conditions apply in the Earth surface view.";
+            _status.Text = WorkspaceText.Choose("Ground sky conditions apply in the Earth surface view.",
+                "Условия наблюдения настраиваются в виде с поверхности Земли.");
             return;
         }
         var camera = observer.ObserverCamera;
@@ -20,6 +22,8 @@ public partial class SolarSystemScene
             : new GroundSkyConditions(4);
         Session.SetEarthObserver(_active, camera with { Conditions = conditions });
         Refresh();
-        _status.Text = conditions is { } chosen ? $"Ground sky · Bortle {chosen.Bortle}" : "Ground sky · geometric view";
+        _status.Text = conditions is { } chosen ? WorkspaceText.Choose($"Ground sky · Bortle {chosen.Bortle}",
+            $"Небо с Земли · класс {chosen.Bortle} по шкале Бортля") : WorkspaceText.Choose("Ground sky · geometric view",
+            "Небо с Земли · геометрический вид");
     }
 }

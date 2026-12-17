@@ -6,7 +6,12 @@ using SpaceTangent.Core.Time;
 
 namespace SpaceTangent.Application;
 
-public sealed record AlmanacEntry(JulianInstant Epoch, ObjectId? Target, string Description, bool DateOnly = false);
+public sealed record AlmanacEntry(JulianInstant Epoch, ObjectId? Target, string Description, bool DateOnly = false)
+{
+    public ObservationCaption? Caption { get; }
+    internal AlmanacEntry(JulianInstant epoch, ObjectId? target, ObservationCaption caption, bool dateOnly = false)
+        : this(epoch, target, caption.ToString(), dateOnly) => Caption = caption;
+}
 
 /// <summary>A bounded geocentric almanac with local eclipse visibility and global Jovian shadows.</summary>
 public static class NearbyAlmanac
@@ -25,10 +30,10 @@ public static class NearbyAlmanac
         var site = (observer.ObserverCamera).Site;
         bool earthSite = observer.EarthObserver?.IsEarth != false;
         foreach (var solar in ObservationEventSearch.FindSolarEclipses(ephemeris, site, model, from, end, cancellation))
-            if (earthSite) found.Add(new(solar.Partial.Peak, SolarSystemSample.SunId, $"{solar.Class} solar eclipse · local site"));
+            if (earthSite) found.Add(new(solar.Partial.Peak, SolarSystemSample.SunId, new ObservationCaption(ObservationKind.SolarEclipse, Eclipse: solar.Class, Local: true)));
         foreach (var lunar in ObservationEventSearch.FindLunarEclipses(ephemeris, from, end, cancellation))
             if (earthSite && new[] { lunar.Penumbral.First, lunar.Penumbral.Peak, lunar.Penumbral.Last }.Any(Visible))
-                found.Add(new(lunar.Penumbral.Peak, SolarSystemSample.MoonId, $"{lunar.Class} lunar eclipse · Moon above local horizon"));
+                found.Add(new(lunar.Penumbral.Peak, SolarSystemSample.MoonId, new ObservationCaption(ObservationKind.LunarEclipse, Eclipse: lunar.Class, Local: true)));
 
         var shadowEnd = from.AddSeconds(Math.Min(3 * JulianInstant.SecondsPerDay, available));
         var jupiter = new ObjectId("sol/jupiter");
@@ -44,7 +49,7 @@ public static class NearbyAlmanac
                     ? (sun.PositionKilometers, receiver.PositionKilometers, occluder.PositionKilometers) : null;
             }, world.TargetRadiusKilometers(jupiter), moon.RadiusKilometers, from, shadowEnd, cancellation);
             if (intervals.Count > 0)
-                shadows.Add(new(intervals[0].Peak, jupiter, $"{moon.Name} shadow on Jupiter · global spherical model"));
+                shadows.Add(new(intervals[0].Peak, jupiter, new ObservationCaption(ObservationKind.Shadow, moon.Name)));
         }
         if (shadows.MinBy(item => item.Epoch) is { } firstShadow) found.Add(firstShadow);
         if (meteors is not null && earthSite)
@@ -59,7 +64,7 @@ public static class NearbyAlmanac
                     break;
                 if (CivilCalendarDisplay.CivilDay(peak.Epoch, model) is { } date &&
                     CivilCalendarDisplay.CivilDay(from, model) is { } now && date.DayNumber >= now.DayNumber)
-                    found.Add(new(Midnight(date, model), null, $"{peak.Shower.Name} meteor maximum · date only", true));
+                    found.Add(new(Midnight(date, model), null, new ObservationCaption(ObservationKind.MeteorPeak, peak.Shower.Name), true));
                 cursor = peak.Epoch.AddSeconds(60);
                 if (cursor.CompareTo(end) >= 0) break;
             }
@@ -69,16 +74,16 @@ public static class NearbyAlmanac
         bool Visible(JulianInstant? time) => time is { } t &&
             EarthSurfaceLighting.Sample(ephemeris.Sample(t), site, model).LunarAltitudeRadians > 0;
         string Name(ObjectId id) => world.Catalogue.Find(id)?.Name ?? id.Value;
-        string Description(SolarSystemEvent item) => item.Kind switch
+        ObservationCaption Description(SolarSystemEvent item) => item.Kind switch
         {
-            SolarSystemEventKind.NewMoon => "New Moon",
-            SolarSystemEventKind.FirstQuarter => "First quarter",
-            SolarSystemEventKind.FullMoon => "Full Moon",
-            SolarSystemEventKind.LastQuarter => "Last quarter",
-            SolarSystemEventKind.Opposition => Name(item.Target) + " opposition",
-            SolarSystemEventKind.GreatestElongation => FormattableString.Invariant($"{Name(item.Target)} greatest elongation · {item.Degrees:F2}°"),
-            SolarSystemEventKind.Season => item.Name ?? "Season",
-            _ => FormattableString.Invariant($"{Name(item.Target)} / {item.Name ?? (item.Other is { } other ? Name(other) : "target")} approach · {item.Degrees:F3}°")
+            SolarSystemEventKind.NewMoon => new(ObservationKind.NewMoon),
+            SolarSystemEventKind.FirstQuarter => new(ObservationKind.FirstQuarter),
+            SolarSystemEventKind.FullMoon => new(ObservationKind.FullMoon),
+            SolarSystemEventKind.LastQuarter => new(ObservationKind.LastQuarter),
+            SolarSystemEventKind.Opposition => new(ObservationKind.Opposition, Name(item.Target)),
+            SolarSystemEventKind.GreatestElongation => new(ObservationKind.Elongation, Name(item.Target), Degrees: item.Degrees),
+            SolarSystemEventKind.Season => new(ObservationKind.Season, item.Name, Degrees: item.Degrees),
+            _ => new(ObservationKind.Approach, Name(item.Target), item.Name ?? (item.Other is { } other ? Name(other) : null), item.Degrees)
         };
     }
 

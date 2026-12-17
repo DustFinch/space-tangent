@@ -155,7 +155,7 @@ public partial class WorkspaceInputSmoke
                 Require(Session[0].EarthObserver?.CivilClock is { Name: "Москва", TimeZone: "Europe/Moscow", UtcOffsetHours: 3 } &&
                     Session[1] == right, "The archived Moscow civil clock must apply to only the first observer.");
                 await Click(Find<Button>("EphemeridesTab"));
-                await Until(() => Find<Label>("CivilTwilight").Text.Contains("2025-01-01 · local civil date"),
+                await Until(() => Find<Label>("CivilTwilight").Text.Contains(UI.WorkspaceText.Choose("2025-01-01 · local civil date", "2025-01-01 · местная гражданская дата")),
                     "Displaying Moscow's civil date across midnight");
                 var civil = Session.CaptureScenario(0);
                 ScenarioFile.Save(path, civil);

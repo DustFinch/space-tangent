@@ -50,7 +50,7 @@ def validate(mode, directory, returncode, output):
             'afterSha256': hashlib.sha256(after).hexdigest()}
 
 
-def run(engine, project, de440, output):
+def run(engine, project, de440, output, language='en'):
     if hashlib.sha256(de440.read_bytes()).hexdigest() != DE440_SHA256:
         raise ValueError('Use the CI-pinned public DE440 kernel.')
     output.mkdir(parents=True, exist_ok=False)
@@ -70,7 +70,7 @@ def run(engine, project, de440, output):
                 'SPACETANGENT_OBSERVER_PLACES_PATH': str(directory/'sentinel-places.json'),
                 'SPACETANGENT_STARTUP_WORKSPACE': str(directory/'absent-startup.stscene'),
             })
-            command = [str(engine), '--headless', '--path', str(project),
+            command = [str(engine), '--headless', '--language', language, '--path', str(project),
                        'res://tests/ObserverPlaceStartupProbe.tscn', '--audio-driver', 'Dummy',
                        '--log-file', str(directory/'godot.log')]
             user_args = arguments(mode, directory)
@@ -95,9 +95,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('godot', 'project', 'de440', 'output'):
         parser.add_argument('--'+name, type=lambda value: Path(value).resolve(), required=True)
+    parser.add_argument('--language', choices=('en', 'ru'), default='en')
     args = parser.parse_args(argv)
     try:
-        run(args.godot, args.project, args.de440, args.output)
+        run(args.godot, args.project, args.de440, args.output, args.language)
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print('Startup place suite failed: '+str(error), file=sys.stderr)

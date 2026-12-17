@@ -31,9 +31,9 @@ public partial class WorkspaceInputSmoke
         Require(open.Visible, "The script menu must open its local file dialog."); open.Hide();
         string lua = Path.Combine(directory, "dialog.lua"); File.WriteAllText(lua, "st.wait(5)");
         open.EmitSignal(FileDialog.SignalName.FileSelected, lua);
-        Require(status.Text == "Lua script running.", "Selecting a Lua file must start a foreground script.");
+        Require(status.Text == UI.WorkspaceText.Choose("Lua script running.", "Выполняется сценарий Lua."), "Selecting a Lua file must start a foreground script.");
         scripts.EmitSignal(PopupMenu.SignalName.IdPressed, 1L);
-        Require(status.Text == "Lua script stopped.", "The script menu must stop its foreground script.");
+        Require(status.Text == UI.WorkspaceText.Choose("Lua script stopped.", "Сценарий Lua остановлен."), "The script menu must stop its foreground script.");
         scripts.EmitSignal(PopupMenu.SignalName.IdPressed, 2L);
         var conversion = Find<FileDialog>("ConvertTourSource");
         Require(conversion.Visible, "The script menu must open the tour conversion source."); conversion.Hide();
@@ -43,8 +43,8 @@ public partial class WorkspaceInputSmoke
         File.WriteAllText(manifest, """{"format":1,"api":1,"id":"dialog-plugin","name":"Dialog plugin","version":"1","main":"main.lua"}""");
         File.WriteAllText(Path.Combine(root, "main.lua"), "return 1");
         open.EmitSignal(FileDialog.SignalName.FileSelected, manifest);
-        Require(status.Text == "Plugin enabled · Dialog plugin", "The same file dialog must route a manifest to the plugin host.");
-        int item = Enumerable.Range(0, scripts.ItemCount).Single(index => scripts.GetItemText(index) == "Disable Dialog plugin");
+        Require(status.Text == UI.WorkspaceText.Choose("Plugin enabled · Dialog plugin", "Плагин включён · Dialog plugin"), "The same file dialog must route a manifest to the plugin host.");
+        int item = Enumerable.Range(0, scripts.ItemCount).Single(index => scripts.GetItemText(index) == UI.WorkspaceText.Choose("Disable Dialog plugin", "Отключить Dialog plugin"));
         scripts.EmitSignal(PopupMenu.SignalName.IdPressed, (long)scripts.GetItemId(item));
         Require(new LocalAddonSettingsFile().Load().DisabledPlugins.Contains("dialog-plugin"), "A dialog-opened plugin must be disabled through its normal menu.");
         await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);

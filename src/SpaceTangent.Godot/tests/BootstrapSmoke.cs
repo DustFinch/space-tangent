@@ -116,7 +116,7 @@ public partial class BootstrapSmoke : Node
             Require(tab.ButtonPressed && page.IsVisibleInTree() && page.GetChildCount() >= 2,
                 $"The {id} workspace panel must show its controls.");
             if (id == "Calendars")
-                Require(((Label)scene.FindChild("CalendarLabels", true, false)).Text.Contains("Hebrew:"),
+                Require(((Label)scene.FindChild("CalendarLabels", true, false)).Text.Contains(UI.WorkspaceText.Choose("Hebrew:", "Еврейский:")),
                     "The paused calendars page must populate on opening.");
         }
         var search = (Button)scene.FindChild("SearchTab", recursive: true, owned: false);
@@ -582,8 +582,8 @@ public partial class BootstrapSmoke : Node
         scene.Seek(1, probe.Landing);
         Require(left.Visible && right.Visible && !left.Basis.X.IsEqualApprox(right.Basis.X),
             "The real mounted and landed probe must use distinct poses.");
-        Require(scene.Renderer(0).ProbeStatus?.StartsWith("Attached to Cassini", StringComparison.Ordinal) == true &&
-            scene.Renderer(1).ProbeStatus == "Landed on Titan", "Each view must show its own flight phase.");
+        Require(scene.Renderer(0).ProbeStatus?.StartsWith(UI.WorkspaceText.Choose("Attached to Cassini", "На борту Кассини"), StringComparison.Ordinal) == true &&
+            scene.Renderer(1).ProbeStatus == UI.WorkspaceText.Choose("Landed on Titan", "Посадка на Титан"), "Each view must show its own flight phase.");
         var mesh = (ArrayMesh)left.Mesh;
         int vertices = Enumerable.Range(0, mesh.GetSurfaceCount()).Sum(mesh.SurfaceGetArrayLen);
         Require(mesh.GetSurfaceCount() == 4 && vertices == 6098 * 3, "The original Huygens model must retain its faces and materials.");
@@ -593,7 +593,7 @@ public partial class BootstrapSmoke : Node
         Require(left.Visible && right.Visible && Math.Abs(first.Y.Normalized().Dot(left.Basis.Y.Normalized())) < .001f &&
             first.X.Normalized().Dot(left.Basis.X.Normalized()) > .9999f,
             "The free-flying model must turn a quarter revolution in about two seconds.");
-        Require(scene.Renderer(0).ProbeStatus?.StartsWith("Free flight", StringComparison.Ordinal) == true,
+        Require(scene.Renderer(0).ProbeStatus?.StartsWith(UI.WorkspaceText.Choose("Free flight", "Свободный полёт"), StringComparison.Ordinal) == true,
             "The phase label must update at separation.");
 
         string? capture = System.Environment.GetEnvironmentVariable("SPACETANGENT_PROBE_CAPTURE");
@@ -675,7 +675,7 @@ public partial class BootstrapSmoke : Node
         Require(Math.Abs(left.SunDirection.Length() - 1) < 1e-6f && Math.Abs(right.SunDirection.Length() - 1) < 1e-6f,
             "The terrain shader requires unit light directions.");
         var coordinates = scene.FindChildren("*", "LineEdit", recursive: true, owned: false).OfType<LineEdit>()
-            .First(field => field.PlaceholderText == "Lon°, lat°, width km ↵");
+            .First(field => field.PlaceholderText == UI.WorkspaceText.Choose("Lon°, lat°, width km ↵", "Долгота°; широта°; ширина, км ↵"));
         ObserverView untouched = session[1];
         coordinates.EmitSignal(LineEdit.SignalName.TextSubmitted, "-20, 10, 600");
         Require(session[0].Terrain == new LunarTerrainCamera(-20, 10, 600) && session[1] == untouched,

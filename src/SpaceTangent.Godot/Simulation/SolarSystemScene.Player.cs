@@ -166,7 +166,8 @@ public partial class SolarSystemScene
         {
             session.SetPlaying(view, false);
             session.Seek(view, epoch);
-            session.SetEarthObserver(view, result.Story.SunCamera(ephemeris, epoch, SolarEclipseExperience.NewYork, "New York"));
+            session.SetEarthObserver(view, result.Story.SunCamera(ephemeris, epoch, SolarEclipseExperience.NewYork, WorkspaceText.Choose("New York",
+                "Нью-Йорк")));
             session.SetMode(view, CameraMode.Surface);
             session.SetFieldOfView(view, 2);
             session.SelectObject(view, SolarSystemSample.SunId);

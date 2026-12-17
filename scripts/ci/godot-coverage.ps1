@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Godot,
     [Parameter(Mandatory=$true)][string]$De440,
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
+    [ValidateSet('en','ru')][string]$Language = 'en',
     [switch]$SkipBuild
 )
 $ErrorActionPreference='Stop'
@@ -21,11 +22,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Public-data profile capture failed.' }
 $capture=Join-Path $root 'capture'
 & (Join-Path $checkout 'scripts/testing/godot-probe-coverage.ps1') -DataProfile $profile -OutputDirectory $capture `
     -Scene res://tests/BootstrapSmoke.tscn -SuccessMarker 'SpaceTangent bootstrap smoke passed' `
-    -Godot $Godot -ProbeOptions $options -SkipBuild:$SkipBuild
+    -Godot $Godot -Language $Language -ProbeOptions $options -SkipBuild:$SkipBuild
 $ownership=Join-Path $root 'native-ownership'
 & (Join-Path $checkout 'scripts/testing/godot-probe-coverage.ps1') -DataProfile $profile -OutputDirectory $ownership `
     -Scene res://tests/GpuAssetOwnershipProbe.tscn -SuccessMarker 'SpaceTangent GPU asset ownership probe passed' `
-    -Godot $Godot -RequiredModules @('SpaceTangent.Godot') -SkipBuild
+    -Godot $Godot -Language $Language -RequiredModules @('SpaceTangent.Godot') -SkipBuild
 foreach ($run in @($capture, $ownership)) {
     if ((Get-Content -LiteralPath (Join-Path $run 'godot.log') -Raw) -match '(?m)^ERROR:|SCRIPT ERROR|SHADER ERROR') {
         throw 'Public-data Godot collection produced unexpected engine diagnostics.'

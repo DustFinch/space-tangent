@@ -1,15 +1,65 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
+using System.Globalization;
 using SpaceTangent.Application;
 using SpaceTangent.Core.World;
+using SpaceTangent.Core.Observing;
 
 namespace SpaceTangent.Godot.UI;
 
 internal static class WorkspaceText
 {
-    private static readonly bool Russian = TranslationServer.GetLocale().Split('_', '-')[0] == "ru";
+    internal static readonly bool Russian = TranslationServer.GetLocale().Split('_', '-')[0] == "ru";
 
     internal static string Choose(string english, string russian) => Russian ? russian : english;
+
+    // Text fields allow either decimal mark. File formats and command-line options remain invariant.
+    internal static bool TryNumber(string text, out double value) =>
+        double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+        && double.IsFinite(value);
+
+    internal static string Pilot(ShipPilot pilot) => pilot switch
+    {
+        ShipPilot.Manual => Choose("Manual", "ручное управление"),
+        ShipPilot.Approach => Choose("Approach", "сближение"),
+        ShipPilot.Orbit => Choose("Orbit", "орбита"),
+        _ => pilot.ToString()
+    };
+
+    internal static string Event(ObservationCaption? caption, string fallback)
+    {
+        if (!Russian || caption is not { } item) return fallback;
+        string eclipse = item.Eclipse switch
+        {
+            EclipseClass.Total => "Полное",
+            EclipseClass.Annular => "Кольцеобразное",
+            EclipseClass.Penumbral => "Полутеневое",
+            _ => "Частное"
+        };
+        return item.Kind switch
+        {
+            ObservationKind.NewMoon => "Новолуние",
+            ObservationKind.FirstQuarter => "Первая четверть",
+            ObservationKind.FullMoon => "Полнолуние",
+            ObservationKind.LastQuarter => "Последняя четверть",
+            ObservationKind.Opposition => $"Противостояние · {item.Name}",
+            ObservationKind.Elongation => $"Наибольшая элонгация · {item.Name} · {item.Degrees:F2}°",
+            ObservationKind.Season => item.Degrees switch
+            {
+                0 => "Мартовское равноденствие", 90 => "Июньское солнцестояние",
+                180 => "Сентябрьское равноденствие", _ => "Декабрьское солнцестояние"
+            },
+            ObservationKind.Approach => $"Сближение · {item.Name} / {item.Other ?? "цель"} · {item.Degrees:F3}°",
+            ObservationKind.SolarEclipse => $"{eclipse} солнечное затмение" + (item.Local ? " · в месте наблюдения" : ""),
+            ObservationKind.LunarEclipse => $"{eclipse} лунное затмение" + (item.Local ? " · Луна над горизонтом" : ""),
+            ObservationKind.Shadow => $"Тень спутника {item.Name} на Юпитере · сферическая модель",
+            ObservationKind.MeteorPeak => $"Максимум потока {item.Name} · только дата",
+            ObservationKind.Flare => $"{item.Name} вспышка · блеск {item.Magnitude:F1} · высота {item.Degrees:F1}°",
+            ObservationKind.Pass => $"Пролёт {item.Name} · максимальная высота {item.Degrees:F1}°",
+            ObservationKind.Conjunction => $"Соединение {item.Name} и {item.Other} · расстояние {item.Degrees:F3}°",
+            _ => fallback
+        };
+    }
 
     internal static string ObjectName(CatalogueObject item) => DemoWorlds.Find(item.Id) is null
         ? item.Name : item.Name + Choose(" · Fictional", " · Вымышленный мир");

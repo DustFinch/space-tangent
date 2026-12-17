@@ -33,7 +33,7 @@ public partial class WorkspaceInputSmoke
                 "A night row must seek and point Sirius without moving the independent Jason-1 observer.");
             var another = rows.GetChildren().OfType<Button>().First(button => button != sirius);
             another.EmitSignal(Button.SignalName.Pressed);
-            Require(!Find<Label>("WorkspaceStatus").Text.StartsWith("Recalculate", StringComparison.Ordinal),
+            Require(!Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Recalculate", "Пересчитайте"), StringComparison.Ordinal),
                 "Selecting another row must remain valid after the first row repoints the same site.");
             var held = Session[0];
             await KeyPress(Key.Tab);
@@ -87,8 +87,9 @@ public partial class WorkspaceInputSmoke
             await KeyPress(Key.Tab);
             Require(await _scene.ReloadAddOns(null), "Reloading the chart data.");
             export.EmitSignal(Button.SignalName.Pressed);
-            Require(Directory.GetFiles(output, "*.csv").Length == 1 && Session[1] == right &&
-                Session.DeltaT == DeltaTModel.MorrisonStephenson2004, "Charts must reject results from a replaced data generation.");
+            Require(Directory.GetFiles(output, "*.csv").Length == 1, "Charts must reject results from a replaced data generation.");
+            Require(Session[1] == right, $"Reload must retain the other view. Expected {right}, got {Session[1]}.");
+            Require(Session.DeltaT == DeltaTModel.MorrisonStephenson2004, "Reload must retain the chart time model.");
             var edge = left with { Epoch = Session.World.Ephemeris.End.AddSeconds(-3600) };
             ScenarioFile.Save(path, new([edge, right], false, 0, 0, Session.DeltaT));
             Require(_scene.LoadScenario(path), "The coverage-edge chart scene must open.");
@@ -110,14 +111,14 @@ public partial class WorkspaceInputSmoke
                 "Recalculating exportable charts", 60);
             System.Environment.SetEnvironmentVariable("SPACETANGENT_OBSERVATIONS_OUTPUT", csv);
             export.EmitSignal(Button.SignalName.Pressed);
-            Require(Find<Label>("WorkspaceStatus").Text.StartsWith("Could not write ephemerides:", StringComparison.Ordinal) &&
+            Require(Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Could not write ephemerides:", "Не удалось записать эфемериды:"), StringComparison.Ordinal) &&
                 File.ReadAllLines(csv).Length == 31, "An obstructed chart export must report its failure and preserve the existing CSV.");
             System.Environment.SetEnvironmentVariable("SPACETANGENT_OBSERVATIONS_OUTPUT", output);
             ObserverView beforeStale = Session[1];
             calculate.EmitSignal(Button.SignalName.Pressed);
             calculate.EmitSignal(Button.SignalName.Pressed);
             _scene.SetDeltaT(DeltaTModel.EspenakMeeus2006);
-            await Until(() => Find<Label>("ChartSummary").Text.StartsWith("Observer conditions changed.", StringComparison.Ordinal),
+            await Until(() => Find<Label>("ChartSummary").Text.StartsWith(UI.WorkspaceText.Choose("Observer conditions changed.", "Условия наблюдения изменились."), StringComparison.Ordinal),
                 "Rejecting a cancelled or stale chart calculation", 60);
             Require((Session[1] with { FieldOfViewDegrees = beforeStale.FieldOfViewDegrees }) == beforeStale,
                 "A stale chart result must not change the independent camera or epoch.");
@@ -165,10 +166,10 @@ public partial class WorkspaceInputSmoke
             GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
             var status = Find<Label>("WorkspaceStatus");
             await KeyPress(Key.N, ctrl: true);
-            await Until(() => status.Text.StartsWith("Night ephemerides ready", StringComparison.Ordinal),
+            await Until(() => status.Text.StartsWith(UI.WorkspaceText.Choose("Night ephemerides ready", "Ночные эфемериды готовы"), StringComparison.Ordinal),
                 "Calculating the Moscow night");
             var details = Find<Label>("HorizontalCoordinates");
-            Require(details.IsVisibleInTree() && details.Text.Contains("Culmination", StringComparison.Ordinal),
+            Require(details.IsVisibleInTree() && details.Text.Contains(UI.WorkspaceText.Choose("Culmination", "Кульминация"), StringComparison.Ordinal),
                 "The existing ephemerides pane must show the refined culmination.");
             await KeyPress(Key.Tab);
             await KeyPress(Key.N, ctrl: true, shift: true);
@@ -196,11 +197,11 @@ public partial class WorkspaceInputSmoke
             ScenarioFile.Save(path, new([polar, right], false, 0, 0, DeltaTModel.MorrisonStephenson2004));
             Require(_scene.LoadScenario(path), "The polar summer scene must open.");
             await KeyPress(Key.N, ctrl: true);
-            await Until(() => status.Text.StartsWith("No covered nautical darkness", StringComparison.Ordinal),
+            await Until(() => status.Text.StartsWith(UI.WorkspaceText.Choose("No covered nautical darkness", "Нет данных для периода темнее навигационных сумерек"), StringComparison.Ordinal),
                 "Calculating polar summer visibility");
             System.Environment.SetEnvironmentVariable(outputVariable, csv);
             await KeyPress(Key.N, ctrl: true, alt: true);
-            Require(status.Text.StartsWith("Could not write night ephemerides.", StringComparison.Ordinal) &&
+            Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Could not write night ephemerides.", "Не удалось записать ночные эфемериды."), StringComparison.Ordinal) &&
                 File.ReadAllLines(csv).SequenceEqual(rows), "A blocked night export must preserve the existing CSV.");
             System.Environment.SetEnvironmentVariable(outputVariable, output);
             GD.Print("UI: calculated winter Sirius and polar summer ephemerides, wrote 29 CSV samples, and kept Jason-1 independent");

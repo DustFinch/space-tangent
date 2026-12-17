@@ -8,14 +8,18 @@ namespace SpaceTangent.Application;
 
 public sealed record ObserverEvent(JulianInstant Epoch, ObjectId Target, string Description)
 {
+    public ObservationCaption? Caption { get; }
+    internal ObserverEvent(JulianInstant epoch, ObjectId target, ObservationCaption caption)
+        : this(epoch, target, caption.ToString()) => Caption = caption;
+
     public HorizontalCoordinates? FlareDirection { get; init; }
 }
 
 public static class ObserverEventFinder
 {
     private static ObserverEvent FlareEvent(ObjectId id, string name, SatelliteFlare flare) =>
-        new(flare.Peak, id, FormattableString.Invariant(
-            $"{name} flare · magnitude {flare.Magnitude:F1} · {flare.Horizontal.AltitudeDegrees:F1}° altitude"))
+        new(flare.Peak, id, new ObservationCaption(ObservationKind.Flare, name,
+            Degrees: flare.Horizontal.AltitudeDegrees, Magnitude: flare.Magnitude))
         {
             FlareDirection = flare.Horizontal
         };
@@ -51,7 +55,7 @@ public static class ObserverEventFinder
             foreach (var pass in ObservationEventSearch.FindSatellitePasses(ephemeris, State, site, deltaT,
                          from, end, 10, cancellation))
                 events.Add(new(pass.AboveHorizon.Peak, selected,
-                    FormattableString.Invariant($"{spacecraft.Name} pass · {pass.PeakAltitudeDegrees:F1}° maximum altitude")));
+                    new ObservationCaption(ObservationKind.Pass, spacecraft.Name, Degrees: pass.PeakAltitudeDegrees)));
 
             CartesianState? State(JulianInstant epoch)
             {
@@ -89,19 +93,19 @@ public static class ObserverEventFinder
                         continue;
                     foreach (var item in ObservationEventSearch.FindConjunctions(epoch =>
                                  Pair(planet.SystemId, other.SystemId, epoch), from, end, 2, cancellation))
-                        events.Add(new(item.Peak, planet.Id, FormattableString.Invariant(
-                            $"{planet.Name} and {other.Name} conjunction · {item.SeparationDegrees:F3}° separation")));
+                        events.Add(new(item.Peak, planet.Id, new ObservationCaption(
+                            ObservationKind.Conjunction, planet.Name, other.Name, item.SeparationDegrees)));
                 }
             }
             else
             {
                 foreach (var solar in ObservationEventSearch.FindSolarEclipses(ephemeris, site, deltaT, from, end, cancellation))
-                    events.Add(new(solar.Partial.Peak, SolarSystemSample.SunId, $"{solar.Class} solar eclipse"));
+                    events.Add(new(solar.Partial.Peak, SolarSystemSample.SunId, new ObservationCaption(ObservationKind.SolarEclipse, Eclipse: solar.Class)));
                 if (observer.Selection != SolarSystemSample.SunId)
                     foreach (var lunar in ObservationEventSearch.FindLunarEclipses(ephemeris, from, end, cancellation))
                         if (MoonAboveHorizon(lunar.Penumbral.First) || MoonAboveHorizon(lunar.Penumbral.Peak) ||
                             MoonAboveHorizon(lunar.Penumbral.Last))
-                            events.Add(new(lunar.Penumbral.Peak, SolarSystemSample.MoonId, $"{lunar.Class} lunar eclipse"));
+                            events.Add(new(lunar.Penumbral.Peak, SolarSystemSample.MoonId, new ObservationCaption(ObservationKind.LunarEclipse, Eclipse: lunar.Class)));
             }
         }
         return events.OrderBy(item => item.Epoch).FirstOrDefault();

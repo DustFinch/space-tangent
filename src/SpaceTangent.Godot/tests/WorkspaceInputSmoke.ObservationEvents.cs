@@ -26,7 +26,7 @@ public partial class WorkspaceInputSmoke
             await Click(Find<Button>("CalculateAlmanac"));
             var rows = Find<VBoxContainer>("AlmanacRows");
             await Until(() => rows.GetChildCount() > 0, "Calculating the nearby almanac", 60);
-            var phase = rows.GetChildren().OfType<Button>().First(button => button.Text.EndsWith("Full Moon", StringComparison.Ordinal));
+            var phase = rows.GetChildren().OfType<Button>().First(button => button.Text.EndsWith(UI.WorkspaceText.Choose("Full Moon", "Полнолуние"), StringComparison.Ordinal));
             await TurnSurfaceWithViewportInput();
             var turned = Session[0].EarthObserver;
             Require(turned != first.EarthObserver, "The almanac test must actually rotate its camera after the query.");
@@ -67,7 +67,7 @@ public partial class WorkspaceInputSmoke
             GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
             var status = Find<Label>("WorkspaceStatus");
             await KeyPress(Key.E, ctrl: true);
-            await Until(() => status.Text.StartsWith("Total solar eclipse", StringComparison.Ordinal), "Finding the April 2024 eclipse");
+            await Until(() => status.Text.StartsWith(UI.WorkspaceText.Choose("Total solar eclipse", "Полное солнечное затмение"), StringComparison.Ordinal), "Finding the April 2024 eclipse");
             await KeyPress(Key.Tab);
             await KeyPress(Key.E, ctrl: true, shift: true);
             Require(Session[0].Epoch == before && Session[1].Epoch == right.Epoch,
@@ -101,14 +101,14 @@ public partial class WorkspaceInputSmoke
                     Require(_scene.LoadScenario(path), "The historical observation must open.");
                     GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
                     await KeyPress(Key.E, ctrl: true);
-                    Require(status.Text.StartsWith("Searching observation events", StringComparison.Ordinal),
+                    Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Searching observation events", "Поиск событий для наблюдения"), StringComparison.Ordinal),
                         $"Historical search did not start: {status.Text}");
                     var elapsed = System.Diagnostics.Stopwatch.StartNew();
                     int timeout = System.Environment.GetEnvironmentVariable("SPACETANGENT_COVERAGE_CAPTURE") == "1" ? 180 : 60;
-                    await Until(() => !status.Text.StartsWith("Searching observation events", StringComparison.Ordinal),
+                    await Until(() => !status.Text.StartsWith(UI.WorkspaceText.Choose("Searching observation events", "Поиск событий для наблюдения"), StringComparison.Ordinal),
                         "Finding an antenna reflection in the original TLE catalogue", timeout);
                     GD.Print($"UI: historical Iridium search completed in {elapsed.Elapsed.TotalSeconds:F1} seconds.");
-                    Require(status.Text.Contains(" flare · magnitude ", StringComparison.Ordinal),
+                    Require(status.Text.Contains(UI.WorkspaceText.Choose(" flare · magnitude ", " вспышка · блеск "), StringComparison.Ordinal),
                         $"Expected a historical flare: {status.Text}");
                     await KeyPress(Key.E, ctrl: true, shift: true);
                     Require(Session[0].Epoch.CompareTo(historical.Epoch) > 0 &&

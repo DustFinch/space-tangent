@@ -5,6 +5,7 @@ using SpaceTangent.Core.Addons;
 using SpaceTangent.Core.Ephemerides;
 using SpaceTangent.Core.Spice;
 using SpaceTangent.Core.World;
+using SpaceTangent.Godot.UI;
 
 namespace SpaceTangent.Godot.Simulation;
 
@@ -178,10 +179,12 @@ internal sealed class MissionCameraRendering
         _missionNode.Show();
         double distance = (state - center).PositionKilometers.Length;
         ProbeStatus = centerId == probe.Track.Carrier
-            ? FormattableString.Invariant($"Attached to Cassini · {distance * 1000:F2} m")
+            ? WorkspaceText.Choose(FormattableString.Invariant($"Attached to Cassini · {distance * 1000:F2} m"),
+                FormattableString.Invariant($"На борту Кассини · {distance * 1000:F2} м"))
             : snapshot.Epoch.CompareTo(probe.Track.Landing) < 0
-                ? FormattableString.Invariant($"Free flight · {distance:F1} km from Titan center")
-                : "Landed on Titan";
+                ? WorkspaceText.Choose(FormattableString.Invariant($"Free flight · {distance:F1} km from Titan center"),
+                    FormattableString.Invariant($"Свободный полёт · {distance:F1} км от центра Титана"))
+                : WorkspaceText.Choose("Landed on Titan", "Посадка на Титан");
         return true;
     }
 

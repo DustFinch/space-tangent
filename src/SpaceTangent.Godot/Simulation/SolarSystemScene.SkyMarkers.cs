@@ -2,6 +2,7 @@
 using SpaceTangent.Application;
 using SpaceTangent.Contracts;
 using SpaceTangent.Core.Observing;
+using SpaceTangent.Godot.UI;
 
 namespace SpaceTangent.Godot.Simulation;
 
@@ -63,8 +64,10 @@ public partial class SolarSystemScene
         };
         ApplyScenario(current with { Views = Array.AsReadOnly(views) });
         _status.Text = pulsar is not null
-            ? FormattableString.Invariant($"{marker.Name} · Pulsar · period {marker.Detail:G5} s")
-            : FormattableString.Invariant($"{marker.Name} · Quasar · z = {marker.Detail:G5}");
+            ? WorkspaceText.Choose(FormattableString.Invariant($"{marker.Name} · Pulsar · period {marker.Detail:G5} s"),
+                FormattableString.Invariant($"{marker.Name} · Пульсар · период {marker.Detail:G5} с"))
+            : WorkspaceText.Choose(FormattableString.Invariant($"{marker.Name} · Quasar · z = {marker.Detail:G5}"),
+                FormattableString.Invariant($"{marker.Name} · Квазар · z = {marker.Detail:G5}"));
         return true;
 
         static string Key(string value) => string.Concat(value.Where(character => !char.IsWhiteSpace(character))).ToUpperInvariant();

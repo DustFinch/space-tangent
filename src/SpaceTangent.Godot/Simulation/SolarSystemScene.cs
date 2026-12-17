@@ -360,23 +360,27 @@ public partial class SolarSystemScene : Control
         AddScriptMenu(scripts);
         _workspace.AddRailSpacer();
         var settings = _workspace.AddPage("Settings", WorkspaceText.Choose("Settings", "Настройки"));
-        settings.AddChild(SimulatorTheme.Section("Workspace"));
+        settings.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Workspace", "Рабочее пространство")));
 
-        AddButton(settings, "Views side by side", () => SetSplitLayout(ViewSplit.SideBySide)).Name = "SideBySideViews";
-        AddButton(settings, "Stack views", () => SetSplitLayout(ViewSplit.Stacked)).Name = "StackViews";
-        AddButton(settings, "Free flight", StartFreeFlight).Name = "FreeFlight";
-        AddButton(settings, "Follow body rotation", FollowBodyRotation).Name = "FollowBodyRotation";
+        AddButton(settings, WorkspaceText.Choose("Views side by side", "Виды рядом"), () => SetSplitLayout(ViewSplit.SideBySide)).Name = "SideBySideViews";
+        AddButton(settings, WorkspaceText.Choose("Stack views", "Виды друг над другом"), () => SetSplitLayout(ViewSplit.Stacked)).Name = "StackViews";
+        AddButton(settings, WorkspaceText.Choose("Free flight", "Свободный полёт"), StartFreeFlight).Name = "FreeFlight";
+        AddButton(settings, WorkspaceText.Choose("Follow body rotation", "Вращаться вместе с телом"), FollowBodyRotation).Name = "FollowBodyRotation";
         AddButton(settings, WorkspaceText.Choose("Open time settings", "Открыть настройки времени"), () => _workspace.Open("Time"));
         AddButton(settings, WorkspaceText.Choose("Exit application", "Выйти из программы"), () => GetTree().Quit()).Name = "ExitApplication";
         var help = _workspace.AddPage("Help", WorkspaceText.Choose("Controls", "Управление"), "Settings");
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("F11 / Alt+Enter    Full screen", "F11 / Alt+Enter    На весь экран")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("F9    Hide or show controls", "F9    Скрыть или вернуть интерфейс")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("Alt+F4    Exit on Windows", "Alt+F4    Выход в Windows")));
-        help.AddChild(SimulatorTheme.Detail("Ctrl+U    Split or close the second view"));
-        help.AddChild(SimulatorTheme.Detail("Tab    Switch the active view"));
-        help.AddChild(SimulatorTheme.Detail("Right drag    Orbit around the camera target"));
-        help.AddChild(SimulatorTheme.Detail("Wheel    Zoom the navigation camera"));
-        help.AddChild(SimulatorTheme.Detail("Esc    Stop a flight or close the side panel"));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("Ctrl+U    Split or close the second view",
+            "Ctrl+U    Разделить экран или закрыть второй вид")));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("Tab    Switch the active view", "Tab    Сменить активный вид")));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("Right drag    Orbit around the camera target",
+            "Правая кнопка мыши    Вращать камеру вокруг цели")));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("Wheel    Zoom the navigation camera",
+            "Колесо мыши    Изменить масштаб")));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("Esc    Stop a flight or close the side panel",
+            "Esc    Остановить полёт или закрыть боковую панель")));
         UpdateLoadedInputs();
         _workspace.Open("Search");
     }
@@ -389,11 +393,11 @@ public partial class SolarSystemScene : Control
         if (Session!.World.MissionName is { } mission)
             inputs.Add(mission);
         if (Session.World.TimelineId is not null)
-            inputs.Add("Cassini sampled timeline");
+            inputs.Add(WorkspaceText.Choose("Cassini sampled timeline", "Траектория Кассини по отсчётам"));
         if (Session.World.Probe is not null)
-            inputs.Add("Huygens timeline");
+            inputs.Add(WorkspaceText.Choose("Huygens timeline", "Траектория Гюйгенса"));
         if (Session.World.HasLunarTerrain)
-            inputs.Add("Lunar elevation");
+            inputs.Add(WorkspaceText.Choose("Lunar elevation", "Рельеф Луны"));
         _dataSummary.Text = string.Join("\n", inputs);
         _layersPanel.SetSatelliteAvailability(Assets.Count > 0);
     }
@@ -535,7 +539,8 @@ public partial class SolarSystemScene : Control
                     position.AltitudeDegrees
             });
             Session.SetSkyLayers(_active, observer.Sky with { Stars = true });
-            _status.Text = position.AltitudeDegrees >= 0 ? "" : "The star is below this observer's horizon.";
+            _status.Text = position.AltitudeDegrees >= 0 ? "" : WorkspaceText.Choose("The star is below this observer's horizon.",
+                "Звезда ниже горизонта наблюдателя.");
             SetMode(_active, CameraMode.Surface);
         }
         catch (ArgumentOutOfRangeException)
@@ -669,19 +674,24 @@ public partial class SolarSystemScene : Control
                 break;
             case Key.A when key.CtrlPressed && GetViewport().GuiGetFocusOwner() is not LineEdit:
                 _status.Text = _views[_active].Measurements.ToggleAngle()
-                    ? "Angle measurement · drag across the view. Ctrl+A closes the tool." : "Angle measurement closed.";
+                    ? WorkspaceText.Choose("Angle measurement · drag across the view. Ctrl+A closes the tool.",
+                        "Измерение угла · проведите мышью по виду. Ctrl+A завершит измерение.") : WorkspaceText.Choose("Angle measurement closed.",
+                        "Измерение угла завершено.");
                 break;
             case Key.B when key.CtrlPressed && !key.ShiftPressed && GetViewport().GuiGetFocusOwner() is not LineEdit:
                 bool showMarks = Session[_active].ReferenceMarks == BodyReferenceMarks.None;
                 Session.SetReferenceMarks(_active, showMarks ? BodyReferenceMarks.All : BodyReferenceMarks.None);
-                _status.Text = showMarks ? "Reference marks visible in this view." : "Reference marks hidden.";
+                _status.Text = showMarks ? WorkspaceText.Choose("Reference marks visible in this view.",
+                    "Ориентиры показаны в этом виде.") : WorkspaceText.Choose("Reference marks hidden.",
+                    "Ориентиры скрыты.");
                 Refresh();
                 break;
             case Key.M when key.AltPressed && !key.CtrlPressed && !key.ShiftPressed && !key.MetaPressed &&
                 Session[_active] is { Mode: CameraMode.Surface, Navigation: null } surface:
                 var mount = surface.ObserverCamera;
                 Session.SetEarthObserver(_active, mount with { EquatorialMount = !mount.EquatorialMount });
-                _status.Text = mount.EquatorialMount ? "Altazimuth mount." : "Equatorial mount.";
+                _status.Text = mount.EquatorialMount ? WorkspaceText.Choose("Altazimuth mount.", "Азимутальная монтировка.") : WorkspaceText.Choose("Equatorial mount.",
+                    "Экваториальная монтировка.");
                 Refresh();
                 break;
             case Key.M when key.CtrlPressed:
@@ -691,7 +701,9 @@ public partial class SolarSystemScene : Control
                 var layers = Session![_active].Sky;
                 bool visible = !layers.SurfacePlaces;
                 Session.SetSkyLayers(_active, layers with { SurfacePlaces = visible });
-                _status.Text = visible ? "Surface locations visible at their map scale." : "Surface location labels hidden.";
+                _status.Text = visible ? WorkspaceText.Choose("Surface locations visible at their map scale.",
+                    "Названия мест появятся при подходящем масштабе.") : WorkspaceText.Choose("Surface location labels hidden.",
+                    "Названия мест скрыты.");
                 Refresh();
                 break;
             case Key.E when key.CtrlPressed && key.ShiftPressed:
@@ -726,7 +738,9 @@ public partial class SolarSystemScene : Control
                 break;
             case Key.N when key.AltPressed && !key.CtrlPressed && !key.ShiftPressed && !key.MetaPressed:
                 Session.NightMode = !Session.NightMode;
-                _status.Text = Session.NightMode ? "Red night mode enabled." : "Red night mode disabled.";
+                _status.Text = Session.NightMode ? WorkspaceText.Choose("Red night mode enabled.",
+                    "Включён красный ночной режим.") : WorkspaceText.Choose("Red night mode disabled.",
+                    "Красный ночной режим выключен.");
                 UpdateNightMode(Session.NightMode);
                 break;
             case Key.N when key.CtrlPressed && key.AltPressed && !key.ShiftPressed:
@@ -1021,8 +1035,10 @@ public partial class SolarSystemScene : Control
 
     private void FollowBodyRotation()
     {
-        _status.Text = Session!.FollowBodyRotation(_active) ? "Following the selected body's rotation."
-            : "Select a body with a rotation model at this epoch.";
+        _status.Text = Session!.FollowBodyRotation(_active) ? WorkspaceText.Choose("Following the selected body's rotation.",
+            "Камера вращается вместе с выбранным телом.")
+            : WorkspaceText.Choose("Select a body with a rotation model at this epoch.",
+                "Выберите тело с моделью вращения для этой эпохи.");
         Refresh();
     }
 
@@ -1038,8 +1054,10 @@ public partial class SolarSystemScene : Control
         if (key.Keycode == Key.O && !Session!.InShip(_active))
         {
             _status.Text = Session.ToggleAutoOrbit(_active)
-                ? Session[_active].AutoOrbit is { Enabled: true } ? "Automatic orbit enabled." : "Automatic orbit stopped."
-                : "Select a target in a space view to orbit.";
+                ? Session[_active].AutoOrbit is { Enabled: true } ? WorkspaceText.Choose("Automatic orbit enabled.",
+                    "Автоматический облёт включён.") : WorkspaceText.Choose("Automatic orbit stopped.",
+                    "Автоматический облёт остановлен.")
+                : WorkspaceText.Choose("Select a target in a space view to orbit.", "Для облёта выберите цель в космосе.");
             Refresh();
             return true;
         }
@@ -1081,8 +1099,11 @@ public partial class SolarSystemScene : Control
         if (frame == NavigationFrame.Inertial)
             return false;
         _status.Text = Session!.FollowRelativeFrame(_active, frame) ?
-            frame == NavigationFrame.Chase ? "Following the selected body's orbital motion." : "Phase-locked to the selected body and its parent."
-            : "Select a body with a usable orbital frame at this epoch.";
+            frame == NavigationFrame.Chase ? WorkspaceText.Choose("Following the selected body's orbital motion.",
+                "Камера следует за движением тела по орбите.") : WorkspaceText.Choose("Phase-locked to the selected body and its parent.",
+                "Камера привязана к выбранному телу и его центральному объекту.")
+            : WorkspaceText.Choose("Select a body with a usable orbital frame at this epoch.",
+                "Выберите тело с доступной орбитальной системой отсчёта для этой эпохи.");
         Refresh();
         return true;
     }
@@ -1116,9 +1137,10 @@ public partial class SolarSystemScene : Control
             FileMode = FileDialog.FileModeEnum.SaveFile, DeletingEnabled = false };
         AddChild(open);
         AddChild(save);
-        open.AddFilter("*.stscene,*.cel,*.json", "Scenarios and observer saves");
-        open.AddFilter("*.stframes", "Observer frame recordings");
-        save.AddFilter("*.stscene", "SpaceTangent scenarios");
+        open.AddFilter("*.stscene,*.cel,*.json", WorkspaceText.Choose("Scenarios and observer saves",
+            "Сценарии и сохранённые наблюдения"));
+        open.AddFilter("*.stframes", WorkspaceText.Choose("Observer frame recordings", "Записи кадров наблюдателя"));
+        save.AddFilter("*.stscene", WorkspaceText.Choose("SpaceTangent scenarios", "Сценарии SpaceTangent"));
         open.FileSelected += path =>
         {
             if (Path.GetExtension(path).Equals(".cel", StringComparison.OrdinalIgnoreCase))
@@ -1136,7 +1158,7 @@ public partial class SolarSystemScene : Control
         popup.AddItem(WorkspaceText.Choose("Clear saved startup views", "Очистить виды запуска"), 4);
         var import = new FileDialog { Name = "ImportObserverSettings", Access = FileDialog.AccessEnum.Filesystem,
             FileMode = FileDialog.FileModeEnum.OpenFile, DeletingEnabled = false };
-        import.AddFilter("*.json", "Observer settings");
+        import.AddFilter("*.json", WorkspaceText.Choose("Observer settings", "Настройки наблюдателя"));
         AddChild(import);
         import.FileSelected += async path =>
         {
@@ -1163,8 +1185,8 @@ public partial class SolarSystemScene : Control
         var open = new FileDialog { Name = "OpenScript", Access = FileDialog.AccessEnum.Filesystem,
             FileMode = FileDialog.FileModeEnum.OpenFile, DeletingEnabled = false };
         AddChild(open);
-        open.AddFilter("*.lua,*.celx", "Lua scripts");
-        open.AddFilter("plugin.json", "Lua plugin manifest");
+        open.AddFilter("*.lua,*.celx", WorkspaceText.Choose("Lua scripts", "Сценарии Lua"));
+        open.AddFilter("plugin.json", WorkspaceText.Choose("Lua plugin manifest", "Манифест плагина Lua"));
         open.FileSelected += path =>
         {
             if (Path.GetFileName(path).Equals("plugin.json", StringComparison.OrdinalIgnoreCase))
@@ -1598,8 +1620,8 @@ public partial class SolarSystemScene : Control
         catch (ArgumentOutOfRangeException)
         {
             return EarthCivilTime.ModeledHistoricalUt1(epoch, model) is { } modeled
-                ? FormattableString.Invariant(
-                    $"{modeled.Date}  {modeled.Time:HH:mm:ss} UT1 (modeled{(modeled.Date.IsJulian ? ", Julian" : "")})")
+                ? WorkspaceText.Choose(FormattableString.Invariant($"{modeled.Date}  {modeled.Time:HH:mm:ss} UT1 (modeled{(modeled.Date.IsJulian ? ", Julian" : "")})"),
+                    FormattableString.Invariant($"{modeled.Date}  {modeled.Time:HH:mm:ss} UT1 (модель{(modeled.Date.IsJulian ? ", юлианский календарь" : "")})"))
                 : "TDB";
         }
     }
@@ -1611,7 +1633,7 @@ public partial class SolarSystemScene : Control
     {
         try
         {
-            if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+            if (!WorkspaceText.TryNumber(text, out double value))
                 throw new FormatException(WorkspaceText.Choose("Enter a Julian date in TDB, for example 2453167.5.", "Введите юлианскую дату в TDB, например 2453167.5."));
             Seek(view, JulianInstant.FromJulianDate(value, TimeScale.Tdb));
             _status.Text = "";
@@ -1624,7 +1646,7 @@ public partial class SolarSystemScene : Control
 
     private void SeekTerrain(int view, LineEdit coordinates, string text)
     {
-        string[] fields = text.Split(',', StringSplitOptions.TrimEntries);
+        string[] fields = text.Split(text.Contains(';') ? ';' : ',', StringSplitOptions.TrimEntries);
         if (fields.Length == 3 && Read(0, out double longitude) && Read(1, out double latitude) && Read(2, out double width))
         {
             var camera = new LunarTerrainCamera(longitude, latitude, width);
@@ -1636,10 +1658,12 @@ public partial class SolarSystemScene : Control
                 return;
             }
         }
-        _status.Text = WorkspaceText.Choose("Enter longitude (−180–180°), latitude (−90–90°) and width (50–4600 km), separated by commas.", "Введите через запятую долготу (−180–180°), широту (−90–90°) и ширину (50–4600 км).");
+        _status.Text = WorkspaceText.Choose(
+            "Enter longitude (−180–180°), latitude (−90–90°) and width (50–4600 km). Use semicolons with decimal commas.",
+            "Введите долготу (−180–180°), широту (−90–90°) и ширину (50–4600 км). Разделяйте значения точкой с запятой.");
 
         bool Read(int index, out double value) =>
-            double.TryParse(fields[index], NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+            WorkspaceText.TryNumber(fields[index], out value);
     }
 
     private void ActivateView(int index)
@@ -1686,7 +1710,7 @@ public partial class SolarSystemScene : Control
         if (target is null)
             return "";
         SimulationWorld world = Session!.World;
-        var details = $"Catalogue ID: {target.Id.Value}";
+        var details = WorkspaceText.Choose($"Catalogue ID: {target.Id.Value}", $"ID каталога: {target.Id.Value}");
         if (PlanetEphemerides.CenterAt(world.Planets, target.Id, Session[_active].Epoch) is { } center)
             details += "\n" + (center.ApproximateBarycenter
                 ? WorkspaceText.Choose("Approximate: system barycenter; centre correction unavailable: ",
@@ -1696,31 +1720,39 @@ public partial class SolarSystemScene : Control
         if (world.EarthPlaces.Find(target.Id) is { } place)
         {
             string region = place.Region.Length == 0 ? "" : "\n" + place.Region;
-            string darkness = place.Bortle is { } bortle ? FormattableString.Invariant($"\nBortle {bortle}") : "";
+            string darkness = place.Bortle is { } bortle ? WorkspaceText.Choose(FormattableString.Invariant($"\nBortle {bortle}"),
+                FormattableString.Invariant($"\nКласс по Бортлю: {bortle}")) : "";
             string zone = place.TimeZone.Length == 0 ? "" : "\n" + place.TimeZone;
-            return details + region + FormattableString.Invariant(
-                $"\nLatitude {place.LatitudeDegrees:F4}° · Longitude {place.LongitudeDegrees:F4}°\nAltitude {place.AltitudeMeters:G} m") + darkness + zone;
+            return details + region + WorkspaceText.Choose(FormattableString.Invariant($"\nLatitude {place.LatitudeDegrees:F4}° · Longitude {place.LongitudeDegrees:F4}°\nAltitude {place.AltitudeMeters:G} m"),
+                FormattableString.Invariant($"\nШирота {place.LatitudeDegrees:F4}° · долгота {place.LongitudeDegrees:F4}°\nВысота {place.AltitudeMeters:G} м")) + darkness + zone;
         }
         if (world.FindSurfaceSite(target.Id) is { } site)
         {
             var parent = world.Catalogue.Find(site.Body)?.Name ?? site.Body.Value;
-            return details + FormattableString.Invariant($"\nOn {parent}\n{site.Definition.LatitudeDegrees:F2}° latitude, {site.Definition.LongitudeDegrees:F2}° longitude");
+            return details + WorkspaceText.Choose(FormattableString.Invariant($"\nOn {parent}\n{site.Definition.LatitudeDegrees:F2}° latitude, {site.Definition.LongitudeDegrees:F2}° longitude"),
+                FormattableString.Invariant($"\nНа поверхности {parent}\nШирота {site.Definition.LatitudeDegrees:F2}°, долгота {site.Definition.LongitudeDegrees:F2}°"));
         }
         if (world.FindStellarTarget(target.Id) is { } spatial)
         {
-            details += FormattableString.Invariant($"\nDistance: {spatial.DistanceParsecs * StellarEntry.KilometersPerParsec / StellarEntry.KilometersPerLightYear:N2} ly");
-            return spatial.IsBarycenter ? details + "\nSystem barycenter" :
-                details + FormattableString.Invariant($"\nVisual magnitude: {spatial.VisualMagnitude:F2}");
+            details += WorkspaceText.Choose(FormattableString.Invariant($"\nDistance: {spatial.DistanceParsecs * StellarEntry.KilometersPerParsec / StellarEntry.KilometersPerLightYear:N2} ly"),
+                FormattableString.Invariant($"\nРасстояние: {spatial.DistanceParsecs * StellarEntry.KilometersPerParsec / StellarEntry.KilometersPerLightYear:N2} св. лет"));
+            return spatial.IsBarycenter ? details + WorkspaceText.Choose("\nSystem barycenter", "\nБарицентр системы") :
+                details + WorkspaceText.Choose(FormattableString.Invariant($"\nVisual magnitude: {spatial.VisualMagnitude:F2}"),
+                    FormattableString.Invariant($"\nВидимая звёздная величина: {spatial.VisualMagnitude:F2}"));
         }
         if (world.BrightStars.Find(target.Id) is { } bright)
-            return details + FormattableString.Invariant($"\nVisual magnitude: {bright.VisualMagnitude:F2}");
+            return details + WorkspaceText.Choose(FormattableString.Invariant($"\nVisual magnitude: {bright.VisualMagnitude:F2}"),
+                FormattableString.Invariant($"\nВидимая звёздная величина: {bright.VisualMagnitude:F2}"));
         if (world.DeepSky.Find(target.Id) is { } deep)
-            return details + FormattableString.Invariant($"\nDistance: {deep.DistanceLightYears:N0} ly\nEstimated radius: {deep.RadiusLightYears:N0} ly");
+            return details + WorkspaceText.Choose(FormattableString.Invariant($"\nDistance: {deep.DistanceLightYears:N0} ly\nEstimated radius: {deep.RadiusLightYears:N0} ly"),
+                FormattableString.Invariant($"\nРасстояние: {deep.DistanceLightYears:N0} св. лет\nОценка радиуса: {deep.RadiusLightYears:N0} св. лет"));
         if (world.Exoplanets.Find(target.Id) is { } planet)
-            return details + FormattableString.Invariant($"\nRadius: {planet.RadiusKilometers:N0} km\nHost: {world.Catalogue.Find(planet.Host)?.Name ?? planet.Host.Value}");
+            return details + WorkspaceText.Choose(FormattableString.Invariant($"\nRadius: {planet.RadiusKilometers:N0} km\nHost: {world.Catalogue.Find(planet.Host)?.Name ?? planet.Host.Value}"),
+                FormattableString.Invariant($"\nРадиус: {planet.RadiusKilometers:N0} км\nЗвезда: {world.Catalogue.Find(planet.Host)?.Name ?? planet.Host.Value}"));
         if (snapshot?.SolarSystem is { } solar && snapshot.TryState(target.Id, out var state))
-            return details + FormattableString.Invariant($"\nFrom Earth: {(state - solar.Earth).PositionKilometers.Length:N1} km");
-        return details + "\nState unavailable at this epoch";
+            return details + WorkspaceText.Choose(FormattableString.Invariant($"\nFrom Earth: {(state - solar.Earth).PositionKilometers.Length:N1} km"),
+                FormattableString.Invariant($"\nОт Земли: {(state - solar.Earth).PositionKilometers.Length:N1} км"));
+        return details + WorkspaceText.Choose("\nState unavailable at this epoch", "\nНет данных для этой эпохи");
     }
 
     private long _reportedNavigationEpoch;
@@ -1792,11 +1824,13 @@ public partial class SolarSystemScene : Control
             if (view.LightTimeDelayed)
                 controls.Epoch.Text += "   ·   " + WorkspaceText.Choose("Clock offset", "Сдвиг часов") +
                     (view.LightTimeOffsetNanoseconds is { } offset
-                        ? FormattableString.Invariant($" −{offset / 1e9:G6} s") : " (legacy)");
+                        ? FormattableString.Invariant($" −{offset / 1e9:G6} s") : WorkspaceText.Choose(" (legacy)",
+                            "  (прежний формат)"));
             if (ship is not null)
             {
                 string targetName = ship.Target is { } aim ? session.World.Catalogue.Find(aim)?.Name ?? aim.Value : "—";
-                controls.Epoch.Text += FormattableString.Invariant($"   ·   Ship {ship.Pilot} · {ship.SpeedKilometersPerSecond:G4} km/s · {targetName}");
+                controls.Epoch.Text += WorkspaceText.Choose(FormattableString.Invariant($"   ·   Ship {ship.Pilot} · {ship.SpeedKilometersPerSecond:G4} km/s · {targetName}"),
+                    FormattableString.Invariant($"   ·   Корабль {WorkspaceText.Pilot(ship.Pilot)} · {ship.SpeedKilometersPerSecond:G4} км/с · {targetName}"));
             }
             else if (session.IsFlying(index))
                 controls.Epoch.Text += WorkspaceText.Choose("   ·   Flying to target", "   ·   Перелёт к цели");
@@ -1805,12 +1839,18 @@ public partial class SolarSystemScene : Control
             if (!available)
                 controls.Epoch.Text += view.Mode switch
                 {
-                    CameraMode.Mission => "   Cassini state or pointing is outside kernel coverage.",
-                    CameraMode.Timeline => "   Cassini is outside the sampled timeline.",
-                    CameraMode.Probe => "   Huygens is outside the available timeline or kernel coverage.",
-                    CameraMode.LunarTerrain => "   Lunar terrain is unavailable.",
-                    CameraMode.MarsTerrain => "   Olympus Mons needs the local Mars data pack.",
-                    _ => "   Surface view is unavailable at this epoch."
+                    CameraMode.Mission => WorkspaceText.Choose("   Cassini state or pointing is outside kernel coverage.",
+                        "   Для этого момента в ядрах нет положения или ориентации Кассини."),
+                    CameraMode.Timeline => WorkspaceText.Choose("   Cassini is outside the sampled timeline.",
+                        "   Момент за пределами записанной траектории Кассини."),
+                    CameraMode.Probe => WorkspaceText.Choose("   Huygens is outside the available timeline or kernel coverage.",
+                        "   Для этого момента нет данных траектории или ядер Гюйгенса."),
+                    CameraMode.LunarTerrain => WorkspaceText.Choose("   Lunar terrain is unavailable.",
+                        "   Рельеф Луны недоступен."),
+                    CameraMode.MarsTerrain => WorkspaceText.Choose("   Olympus Mons needs the local Mars data pack.",
+                        "   Для Олимпа нужен локальный пакет данных Марса."),
+                    _ => WorkspaceText.Choose("   Surface view is unavailable at this epoch.",
+                        "   Для этой эпохи вид с поверхности недоступен.")
                 };
             if (controls.Renderer.ProbeStatus is { } phase)
                 controls.Epoch.Text += "\n" + phase;

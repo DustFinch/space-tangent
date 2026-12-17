@@ -11,6 +11,10 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
+        language: [en]
+        include:
+          - os: windows-latest
+            language: ru
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
@@ -33,11 +37,11 @@ jobs:
           path: .ci/de440.440
           key: de440-29915576d0a6555766b99485ac3056ee415e86df4fce282611c31afb329ad062
       - name: Test and measure headless simulation with public DE440
-        run: ./scripts/ci/godot-smoke.ps1
+        run: ./scripts/ci/godot-smoke.ps1 -Language ${{ matrix.language }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: public-godot-coverage-${{ matrix.os }}
+          name: public-godot-coverage-${{ matrix.os }}-${{ matrix.language }}
           path: |
             .ci/godot-coverage
             .ci/startup-places

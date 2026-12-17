@@ -25,24 +25,24 @@ public partial class WorkspaceInputSmoke
             Require(_scene.LoadScenario(path), "The optional-resource witness must open a plain diagram.");
             Tree.Root.GuiGetFocusOwner()?.ReleaseFocus();
             await KeyPress(Key.P, ctrl: true);
-            Require(status.Text.StartsWith("Panoramas apply", StringComparison.Ordinal), "A diagram cannot accept a ground panorama.");
+            Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Panoramas apply", "Панорамы доступны"), StringComparison.Ordinal), "A diagram cannot accept a ground panorama.");
             await KeyPress(Key.Key0, ctrl: true);
-            Require(status.Text.StartsWith("A virtual eyepiece needs", StringComparison.Ordinal), "A diagram cannot accept a perspective eyepiece.");
+            Require(status.Text.StartsWith(UI.WorkspaceText.Choose("A virtual eyepiece needs", "Виртуальный окуляр доступен"), StringComparison.Ordinal), "A diagram cannot accept a perspective eyepiece.");
             _scene.SetMode(0, CameraMode.Surface);
             var other = Session[1];
             await KeyPress(Key.Key0, ctrl: true, shift: true);
-            Require(status.Text.StartsWith("Could not read local optics profiles.", StringComparison.Ordinal) && Session[1] == other,
+            Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Could not read local optics profiles.", "Не удалось прочитать локальные профили оптики."), StringComparison.Ordinal) && Session[1] == other,
                 "A malformed optical library must report its failure without changing the independent observer.");
             File.Delete(optics);
             await KeyPress(Key.P, ctrl: true);
-            Require(status.Text.StartsWith("No Earth panoramas", StringComparison.Ordinal), "An empty panorama directory must explain its absence.");
+            Require(status.Text.StartsWith(UI.WorkspaceText.Choose("No Earth panoramas", "В локальном каталоге ландшафтов нет земных панорам"), StringComparison.Ordinal), "An empty panorama directory must explain its absence.");
             Directory.CreateDirectory(Path.Combine(root, "broken")); File.WriteAllText(Path.Combine(root, "broken", "landscape.ini"), "bad");
             Directory.CreateDirectory(Path.Combine(root, "large"));
             using (var large = File.Create(Path.Combine(root, "large", "landscape.ini"))) large.SetLength(65537);
             await KeyPress(Key.P, ctrl: true);
-            Require(status.Text.StartsWith("No Earth panoramas", StringComparison.Ordinal), "Malformed and oversized definitions must not appear as available panoramas.");
+            Require(status.Text.StartsWith(UI.WorkspaceText.Choose("No Earth panoramas", "В локальном каталоге ландшафтов нет земных панорам"), StringComparison.Ordinal), "Malformed and oversized definitions must not appear as available panoramas.");
             _scene.SetLandscapeChoice(0, "recoverable");
-            await Until(() => status.Text.StartsWith("Landscape recoverable is unavailable.", StringComparison.Ordinal), "Reporting a missing panorama");
+            await Until(() => status.Text.StartsWith(UI.WorkspaceText.Choose("Landscape recoverable is unavailable.", "Ландшафт recoverable недоступен."), StringComparison.Ordinal), "Reporting a missing panorama");
             Require(_scene.Renderer(0).VisibleLandscape is null && Session[1] == other,
                 "A failed panorama must preserve the ground sky and the independent camera.");
             string recovery = Path.Combine(root, "recoverable"); Directory.CreateDirectory(recovery);

@@ -27,7 +27,7 @@ public partial class WorkspaceInputSmoke
             GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
 
             await KeyPress(Key.Slash, '?', shift: true);
-            Require(Find<Label>("WorkspaceStatus").Text.StartsWith("Light travel time", StringComparison.Ordinal),
+            Require(Find<Label>("WorkspaceStatus").Text.StartsWith(UI.WorkspaceText.Choose("Light travel time", "Время распространения света"), StringComparison.Ordinal),
                 "The question-mark key must report the selected body's light time.");
             double seconds = (sample.Moon.PositionKilometers - sample.Earth.PositionKilometers + new Vector3d(0, 24_000, 0)).Length /
                 SimulationSession.LightKilometersPerSecond;

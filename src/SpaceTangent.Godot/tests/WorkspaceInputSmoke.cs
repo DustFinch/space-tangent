@@ -49,6 +49,17 @@ public partial class WorkspaceInputSmoke : Node
             await Until(() => _scene.InitializationFinished, "Simulation startup", 25);
             Require(_scene.Session is not null && Session.World.Satellites.Any(satellite => satellite.Id == Jason),
                 "DE440 and the original Jason-1 add-on must load.");
+            VerifyWorkspaceInput();
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_WORKSPACE_CAPTURE") is { Length: > 0 } output)
+            {
+                Directory.CreateDirectory(output);
+                foreach (string tab in new[] { "Search", "Layers", "Location", "Settings", "Search" })
+                {
+                    var button = Find<Button>(tab + "Tab");
+                    if (!button.ButtonPressed) await Click(button);
+                    await CaptureGallery(output, tab);
+                }
+            }
             Tree.Root.NotifyMouseEntered();
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_DISPLAY_SMOKE_ONLY") == "1")
             {
@@ -366,9 +377,9 @@ public partial class WorkspaceInputSmoke : Node
         var preset = Session[0];
         await FillField("ObserverLatitude", "91");
         await Click(Find<Button>("ApplyObserver"));
-        Require(Session[0] == preset && Find<Label>("WorkspaceStatus").Text.Contains("latitude"),
+        Require(Session[0] == preset && Find<Label>("WorkspaceStatus").Text.Contains(UI.WorkspaceText.Choose("latitude", "широта")),
             "An out-of-range site must leave the view unchanged and explain the error.");
-        await FillField("ObserverLatitude", "69.6500");
+        await FillField("ObserverLatitude", "69,6500");
         await FillField("ObserverLongitude", "18.9500");
         await FillField("ObserverHeight", "0.025");
         await FillField("ObserverAzimuth", "180");
@@ -396,9 +407,9 @@ public partial class WorkspaceInputSmoke : Node
             .Single(button => button.TooltipText == "sol/moon");
         await Click(moon);
         await Click(Find<Button>("EphemeridesTab"));
-        await Until(() => Find<Label>("HorizontalCoordinates").Text.Contains("Azimuth"),
+        await Until(() => Find<Label>("HorizontalCoordinates").Text.Contains(UI.WorkspaceText.Choose("Azimuth", "Азимут")),
             "Showing the selected Moon's horizontal coordinates");
-        Require(Find<Label>("CivilTwilight").Text.Contains("Morning") && Find<Label>("CivilTwilight").Text.Contains("Evening"),
+        Require(Find<Label>("CivilTwilight").Text.Contains(UI.WorkspaceText.Choose("Morning", "Утро")) && Find<Label>("CivilTwilight").Text.Contains(UI.WorkspaceText.Choose("Evening", "Вечер")),
             "The Greenwich ephemerides panel must show both civil twilight intervals.");
 
         var expected = Session.CaptureScenario(1);
@@ -789,6 +800,24 @@ public partial class WorkspaceInputSmoke : Node
         Position = point, GlobalPosition = point, ButtonIndex = button,
         ButtonMask = !down ? 0 : button == MouseButton.Right ? MouseButtonMask.Right : MouseButtonMask.Left, Pressed = down
     };
+
+    private static void VerifyWorkspaceInput()
+    {
+        Require(UI.WorkspaceText.TryNumber("2453167,5", out double day) && day == 2453167.5 &&
+            UI.WorkspaceText.TryNumber("-0.125", out double height) && height == -.125 &&
+            !UI.WorkspaceText.TryNumber("12,3.4", out _) && !UI.WorkspaceText.TryNumber("NaN", out _) &&
+            !UI.WorkspaceText.TryNumber("1e999", out _), "Accept a single decimal mark and only finite coordinates.");
+
+        const string output = "SPACETANGENT_OBSERVATIONS_OUTPUT";
+        string? configured = System.Environment.GetEnvironmentVariable(output);
+        try
+        {
+            System.Environment.SetEnvironmentVariable(output, "   ");
+            Require(SolarSystemScene.ObservationsDirectory() == ProjectSettings.GlobalizePath("user://observations"),
+                "Blank observation export settings must use the user directory for both CSV exports.");
+        }
+        finally { System.Environment.SetEnvironmentVariable(output, configured); }
+    }
 
     private async Task TypeText(string text)
     {

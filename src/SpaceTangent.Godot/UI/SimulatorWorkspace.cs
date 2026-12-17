@@ -161,8 +161,10 @@ internal sealed class SimulatorWorkspace
         facts.AddChild(_objectName);
         var actions = new HBoxContainer();
         facts.AddChild(actions);
-        _goTo = CameraButton(actions, "GoToObject", "Go to", "Fly to the selected object · Esc cancels the flight", goTo);
-        _track = CameraButton(actions, "TrackObject", "Track", "Keep the selected object centered as time advances", track);
+        _goTo = CameraButton(actions, "GoToObject", WorkspaceText.Choose("Go to", "Перелететь"), WorkspaceText.Choose("Fly to the selected object · Esc cancels the flight",
+            "Перелететь к выбранному объекту · Esc отменяет перелёт"), goTo);
+        _track = CameraButton(actions, "TrackObject", WorkspaceText.Choose("Track", "Следить"), WorkspaceText.Choose("Keep the selected object centered as time advances",
+            "Удерживать выбранный объект в центре при изменении времени"), track);
         facts.AddChild(new HSeparator());
         facts.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Current state", "Текущее состояние")));
         _objectDetails = SimulatorTheme.Detail("");
@@ -314,7 +316,7 @@ internal sealed class SimulatorWorkspace
             if (selected)
                 _title.Text = _pages[page.Group].Title;
         }
-        _shortcut.Text = id switch { "Search" => "Enter", "Time" => "Space", _ => "" };
+        _shortcut.Text = id switch { "Search" => "Enter", "Time" => WorkspaceText.Choose("Space", "Пробел"), _ => "" };
         _shortcut.Visible = _shortcut.Text.Length != 0;
         _sidebar.Visible = !_presentation && id is not null;
     }

@@ -202,7 +202,8 @@ public partial class SolarSystemScene
     {
         if (Session is not { } session) return null;
         if (_journeyChoice.Selected > 0)
-            return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, _journeyChoice.Selected, new(2006, 1, 20), default, "Space journey",
+            return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, _journeyChoice.Selected, new(2006, 1, 20), default, WorkspaceText.Choose("Space journey",
+                "Космическое путешествие"),
                 _journeyChoice.Selected==6 ? BlackHoleExperience.Featured[_compactObject.Selected] : null);
         if (!DateOnly.TryParseExact(_journeyDate.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var date)) return null;
@@ -406,13 +407,13 @@ public partial class SolarSystemScene
             var size = _views[_active].Renderer.GetViewport().GetVisibleRect().Size;
             double halfField = Math.Atan(Math.Tan(55 * Math.PI / 360) * Math.Min(1, size.X / Math.Max(1, size.Y)));
             double range = radius / Math.Sin(halfField) * 1.12;
-            session.OpenMissionViewpoint(_active, new("Mission overview", SolarSystemSample.SunId, null, range, 15, 55, false));
+            session.OpenMissionViewpoint(_active, new(WorkspaceText.Choose("Mission overview", "Обзор миссии"), SolarSystemSample.SunId, null, range, 15, 55, false));
             session.SelectObject(_active, _missionJourney.Spacecraft);
             session.ShowGuidedSky(_active, GuidedSky.MissionOverview);
             _views[_active].Renderer.SetJourneyOverview(_missionJourney.OverviewPaths);
             session.SetFieldOfView(_active, 55); Refresh(); return;
         }
-        if (!session.OpenMissionViewpoint(_active, new("Halley tails", _halleyJourney!.Comet, SolarSystemSample.SunId, 20_000_000, 110, 30, false)))
+        if (!session.OpenMissionViewpoint(_active, new(WorkspaceText.Choose("Halley tails", "Хвосты кометы Галлея"), _halleyJourney!.Comet, SolarSystemSample.SunId, 20_000_000, 110, 30, false)))
         { _journeySummary.Text = WorkspaceText.Choose("The comet's spatial state is unavailable.", "Не удалось определить положение кометы."); return; }
         session.ToggleTracking(_active);
         session.SetFieldOfView(_active, 45); Refresh();

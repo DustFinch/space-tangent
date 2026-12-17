@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Scene,
     [Parameter(Mandatory=$true)][string]$SuccessMarker,
     [Parameter(Mandatory=$true)][string]$Godot,
+    [ValidateSet('en','ru')][string]$Language='en',
     [string]$ProbeOptions,
     [string[]]$UserArguments=@(),
     [ValidateSet(0,1)][int]$ExpectedExitCode=0,
@@ -81,11 +82,11 @@ try {
         Check 'Godot restore'
         & dotnet build (Join-Path $project 'SpaceTangent.Godot.csproj') --no-restore
         Check 'Godot build'
-        & $Godot --headless --path $project --editor --import --quit
+        & $Godot --headless --language $Language --path $project --editor --import --quit
         Check 'Godot import'
     }
     $log=Join-Path $out 'godot.log'
-    $arguments='--path '+(Quote $project)+' '+$Scene+' --audio-driver Dummy --log-file '+(Quote $log)
+    $arguments='--language '+$Language+' --path '+(Quote $project)+' '+$Scene+' --audio-driver Dummy --log-file '+(Quote $log)
     if ($Render) { $arguments+=' --rendering-method gl_compatibility --rendering-driver opengl3 --resolution 1600x900' }
     else { $arguments='--headless '+$arguments }
     if ($UserArguments.Count -ne 0) { $arguments+=' -- '+(($UserArguments | ForEach-Object { Quote $_ }) -join ' ') }

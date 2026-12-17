@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
 using SpaceTangent.Application;
+using SpaceTangent.Godot.UI;
 
 namespace SpaceTangent.Godot.Simulation;
 
@@ -58,8 +59,8 @@ internal partial class BrightSkyOverlay
         }
         if (marks.HasFlag(SkyMarkings.ZenithAndNadir))
         {
-            MarkPoint(zenith, "Zenith");
-            MarkPoint(-zenith, "Nadir");
+            MarkPoint(zenith, WorkspaceText.Choose("Zenith", "Зенит"));
+            MarkPoint(-zenith, WorkspaceText.Choose("Nadir", "Надир"));
         }
     }
 
@@ -145,17 +146,17 @@ internal partial class BrightSkyOverlay
         Vector3 ecliptic = EclipticDirection(0, 90), galactic = GalacticDirection(0, 90);
         if (marks.HasFlag(SkyMarkings.Poles))
         {
-            MarkPoint(ecliptic, "North ecliptic pole");
-            MarkPoint(-ecliptic, "South ecliptic pole");
-            MarkPoint(galactic, "North galactic pole");
-            MarkPoint(-galactic, "South galactic pole");
+            MarkPoint(ecliptic, WorkspaceText.Choose("North ecliptic pole", "Северный полюс эклиптики"));
+            MarkPoint(-ecliptic, WorkspaceText.Choose("South ecliptic pole", "Южный полюс эклиптики"));
+            MarkPoint(galactic, WorkspaceText.Choose("North galactic pole", "Северный галактический полюс"));
+            MarkPoint(-galactic, WorkspaceText.Choose("South galactic pole", "Южный галактический полюс"));
         }
         if (pole is not { } axis)
             return;
         if (marks.HasFlag(SkyMarkings.Poles))
         {
-            MarkPoint(axis, "North celestial pole");
-            MarkPoint(-axis, "South celestial pole");
+            MarkPoint(axis, WorkspaceText.Choose("North celestial pole", "Северный полюс мира"));
+            MarkPoint(-axis, WorkspaceText.Choose("South celestial pole", "Южный полюс мира"));
         }
         if (marks.HasFlag(SkyMarkings.EquatorOfDate))
             MarkCircle(axis, rightAngle, PolarMark);
@@ -169,10 +170,10 @@ internal partial class BrightSkyOverlay
         }
         if (marks.HasFlag(SkyMarkings.EquinoxesAndSolstices))
         {
-            MarkPoint(equinox, "March equinox");
-            MarkPoint(-equinox, "September equinox");
-            MarkPoint(solstice, "June solstice");
-            MarkPoint(-solstice, "December solstice");
+            MarkPoint(equinox, WorkspaceText.Choose("March equinox", "Мартовское равноденствие"));
+            MarkPoint(-equinox, WorkspaceText.Choose("September equinox", "Сентябрьское равноденствие"));
+            MarkPoint(solstice, WorkspaceText.Choose("June solstice", "Июньское солнцестояние"));
+            MarkPoint(-solstice, WorkspaceText.Choose("December solstice", "Декабрьское солнцестояние"));
         }
         if (marks.HasFlag(SkyMarkings.ArchaeoLines))
         {

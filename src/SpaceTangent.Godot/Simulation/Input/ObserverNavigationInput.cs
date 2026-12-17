@@ -112,7 +112,7 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
         if (measurements.HandleAngleInput(input))
         {
             if (measurements.AngleDegrees is { } angle)
-                _actions.Status("Angle " + MeasurementOverlay.FormatAngle(angle));
+                _actions.Status(WorkspaceText.Choose("Angle ", "Угол ") + MeasurementOverlay.FormatAngle(angle));
             _owner.GetViewport().SetInputAsHandled();
             return;
         }

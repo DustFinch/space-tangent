@@ -55,7 +55,7 @@ internal sealed class LocalAddonsPanel
             FileMode = FileDialog.FileModeEnum.OpenDir, DeletingEnabled = false };
         _mission = new FileDialog { Name = "OpenAddonMission", Access = FileDialog.AccessEnum.Filesystem,
             FileMode = FileDialog.FileModeEnum.OpenFile, DeletingEnabled = false };
-        _mission.AddFilter("*.ssc,*.json", "Mission catalogues");
+        _mission.AddFilter("*.ssc,*.json", WorkspaceText.Choose("Mission catalogues", "Каталоги миссий"));
         owner.AddChild(_directory);
         owner.AddChild(_mission);
         _directory.DirSelected += async path => await add(Kind, path);
@@ -121,7 +121,8 @@ internal sealed class LocalAddonsPanel
             if (kind == AddonSourceKind.Mission && path.Explicit is null && !File.Exists(location))
                 location = path.WithExtension(".ssc").Resolve();
             AddSource($"DefaultAddon{kind}", Title(kind), settings.UsesDefault(kind) && loaded?.FilteredPacks.ContainsKey(path) != true, location,
-                loaded?.HasSource(kind, path) == true, enabled => _setDefault(kind, enabled), "Default");
+                loaded?.HasSource(kind, path) == true, enabled => _setDefault(kind, enabled), WorkspaceText.Choose("Default",
+                    "По умолчанию"));
         }
     }
 
@@ -136,7 +137,7 @@ internal sealed class LocalAddonsPanel
             ClipText = true, TooltipText = path };
         row.AddChild(toggle);
         _switches.Add(toggle);
-        string status = loaded ? "Loaded" : enabled ? "Unavailable" : "Disabled";
+        string status = loaded ? WorkspaceText.Choose("Loaded", "Загружено") : enabled ? WorkspaceText.Choose("Unavailable", "Недоступно") : WorkspaceText.Choose("Disabled", "Отключено");
         var detail = SimulatorTheme.Detail($"{category} · {status}");
         detail.TooltipText = path;
         row.AddChild(detail);
@@ -145,11 +146,11 @@ internal sealed class LocalAddonsPanel
 
     private static string Title(AddonSourceKind kind) => kind switch
     {
-        AddonSourceKind.Science => "Science satellites",
-        AddonSourceKind.Mission => "SPICE mission",
-        AddonSourceKind.Timeline => "Sampled timeline",
-        AddonSourceKind.Terrain => "Lunar terrain",
-        AddonSourceKind.BodyCatalog => "SSC body catalogue",
+        AddonSourceKind.Science => WorkspaceText.Choose("Science satellites", "Научные спутники"),
+        AddonSourceKind.Mission => WorkspaceText.Choose("SPICE mission", "Миссия SPICE"),
+        AddonSourceKind.Timeline => WorkspaceText.Choose("Sampled timeline", "Траектория по отсчётам"),
+        AddonSourceKind.Terrain => WorkspaceText.Choose("Lunar terrain", "Рельеф Луны"),
+        AddonSourceKind.BodyCatalog => WorkspaceText.Choose("SSC body catalogue", "Каталог тел SSC"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 }

@@ -2,6 +2,7 @@
 using Godot;
 using SpaceTangent.Application;
 using SpaceTangent.Core.Observing;
+using SpaceTangent.Godot.UI;
 
 namespace SpaceTangent.Godot.Simulation;
 
@@ -19,7 +20,8 @@ public partial class SolarSystemScene
         var current = Session![_active];
         if (current.Mode != CameraMode.Surface || current.Navigation is not null || current.EarthObserver?.IsEarth == false)
         {
-            _status.Text = "Panoramas apply in the Earth surface view.";
+            _status.Text = WorkspaceText.Choose("Panoramas apply in the Earth surface view.",
+                "Панорамы доступны в виде с поверхности Земли.");
             return;
         }
         if (clear)
@@ -35,7 +37,8 @@ public partial class SolarSystemScene
                 : [];
             if (choices.Length == 0)
             {
-                _status.Text = "No Earth panoramas in the local landscapes directory.";
+                _status.Text = WorkspaceText.Choose("No Earth panoramas in the local landscapes directory.",
+                    "В локальном каталоге ландшафтов нет земных панорам.");
                 return;
             }
             int currentIndex = Array.IndexOf(choices, current.EarthObserver?.LandscapeId);
@@ -43,7 +46,7 @@ public partial class SolarSystemScene
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = "Could not read local landscapes. " + error.Message;
+            _status.Text = WorkspaceText.Choose("Could not read local landscapes. ", "Не удалось прочитать локальные ландшафты. ") + error.Message;
         }
     }
 
@@ -70,7 +73,7 @@ public partial class SolarSystemScene
         if (id is not null && _landscapeTextures.TryGetValue(id, out var attempted) && attempted is null)
             _landscapeTextures.Remove(id);
         session.SetEarthObserver(view, camera with { LandscapeId = id });
-        _status.Text = id is null ? "Local panorama hidden." : "Landscape · " + id;
+        _status.Text = id is null ? WorkspaceText.Choose("Local panorama hidden.", "Локальная панорама скрыта.") : WorkspaceText.Choose("Landscape · ", "Ландшафт · ") + id;
         Refresh();
     }
 
@@ -119,7 +122,8 @@ public partial class SolarSystemScene
             {
                 _landscapeTextures[id] = null;
                 if (Session![_active].EarthObserver?.LandscapeId == id)
-                    _status.Text = $"Landscape {id} is unavailable. {error.Message}";
+                    _status.Text = WorkspaceText.Choose($"Landscape {id} is unavailable. {error.Message}",
+                        $"Ландшафт {id} недоступен. {error.Message}");
             }
         }
         finally { _landscapesLoading.Remove(id); }

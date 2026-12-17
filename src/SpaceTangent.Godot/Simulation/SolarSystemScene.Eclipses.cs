@@ -75,7 +75,8 @@ public partial class SolarSystemScene
         var camera = session[_active].ObserverCamera;
         if (_eclipseSite.Selected == 2 && !camera.IsEarth) return null;
         var site = _eclipseSite.Selected switch { 0 => SolarEclipseExperience.Dallas, 1 => SolarEclipseExperience.NewYork, _ => camera.Site };
-        string name = _eclipseSite.Selected switch { 0 => "Dallas", 1 => "New York", _ => camera.CivilClock?.Name ?? "Observer" };
+        string name = _eclipseSite.Selected switch { 0 => WorkspaceText.Choose("Dallas", "Даллас"), 1 => WorkspaceText.Choose("New York", "Нью-Йорк"), _ => camera.CivilClock?.Name ?? WorkspaceText.Choose("Observer",
+            "Наблюдатель") };
         return new(session.World, session.ViewIdentity(_active), site, date, name, session.DeltaT, _loadGeneration);
     }
 

@@ -25,7 +25,7 @@ public partial class WorkspaceInputSmoke
             await KeyPress(Key.H, ctrl: true);
             Require(Session[0].Sky.Meteors && !Session[1].Sky.Meteors, "Only the active surface view should show meteors.");
             await KeyPress(Key.H, ctrl: true, shift: true);
-            Require(status.Text.StartsWith("Perseids peak", StringComparison.Ordinal), "The next peak must be the Perseids.");
+            Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Perseids peak", "Максимум потока Perseids"), StringComparison.Ordinal), "The next peak must be the Perseids.");
             await KeyPress(Key.Tab);
             await KeyPress(Key.H, ctrl: true, alt: true);
             Require(Session[0].Epoch == start && Session[1] == right, "The other view must not take the meteor result.");

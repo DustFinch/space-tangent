@@ -16,20 +16,20 @@ public partial class WorkspaceInputSmoke
         var status = Find<Label>("WorkspaceStatus");
         await Click(Find<Button>("BookmarksTab"));
         await Click(Find<Button>("StoreBookmark"));
-        Require(status.Text.StartsWith("Could not save bookmark.", StringComparison.Ordinal), "An empty bookmark name must show its refusal.");
+        Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Could not save bookmark.", "Не удалось сохранить закладку."), StringComparison.Ordinal), "An empty bookmark name must show its refusal.");
         await FillField("BookmarkName", "Recovery witness"); await Click(Find<Button>("StoreBookmark"));
         Require(new ObserverBookmarkFile(bookmarks).Load().Count == 1, "A valid bookmark must still save after refusal.");
-        var delete = Find<Button>("RestoreBookmark").GetParent().GetChildren().OfType<Button>().Single(button => button.Text == "Delete");
+        var delete = Find<Button>("RestoreBookmark").GetParent().GetChildren().OfType<Button>().Single(button => button.Text == UI.WorkspaceText.Choose("Delete", "Удалить"));
         await Click(delete);
         Require(new ObserverBookmarkFile(bookmarks).Load().Count == 0 && delete.Disabled, "Deleting the last bookmark must disable its controls.");
         await Click(Find<Button>("StoreBookmark"));
         File.Delete(bookmarks); Directory.CreateDirectory(bookmarks);
         await Click(Find<Button>("StoreBookmark"));
-        Require(status.Text.StartsWith("Could not save bookmark.", StringComparison.Ordinal), "An unwritable bookmark destination must report failure.");
+        Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Could not save bookmark.", "Не удалось сохранить закладку."), StringComparison.Ordinal), "An unwritable bookmark destination must report failure.");
         await Click(delete);
-        Require(status.Text.StartsWith("Could not delete bookmark.", StringComparison.Ordinal), "A failed delete must keep the in-memory bookmark.");
+        Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Could not delete bookmark.", "Не удалось удалить закладку."), StringComparison.Ordinal), "A failed delete must keep the in-memory bookmark.");
         Directory.Delete(bookmarks); await Click(delete);
-        Require(delete.Disabled && status.Text == "Bookmark deleted.", "Delete must recover when the destination becomes writable.");
+        Require(delete.Disabled && status.Text == UI.WorkspaceText.Choose("Bookmark deleted.", "Закладка удалена."), "Delete must recover when the destination becomes writable.");
 
         string invalid = Path.Combine(directory, "invalid.stscene"); File.WriteAllText(invalid, "{broken");
         Require(!_scene.LoadScenario(invalid) && status.Text.StartsWith(UI.WorkspaceText.Choose("Could not open scenario.", "Не удалось открыть сцену."), StringComparison.Ordinal),
@@ -41,7 +41,7 @@ public partial class WorkspaceInputSmoke
         Require(!_scene.StartReplay(invalid) && !_scene.Replaying, "Invalid replay must close its partially opened file.");
         Require(await _scene.StopRecording() is null, "Stopping an inactive recording is a no-op.");
         foreach (string path in new[] { "", "bad\0capture.png" })
-            Require(!_scene.QueueScreenshot(path) && status.Text.StartsWith("Could not prepare screenshot.", StringComparison.Ordinal),
+            Require(!_scene.QueueScreenshot(path) && status.Text.StartsWith(UI.WorkspaceText.Choose("Could not prepare screenshot.", "Не удалось подготовить снимок."), StringComparison.Ordinal),
                 "A malformed screenshot path must report its refusal before capture.");
         const string captureVariable = "SPACETANGENT_CAPTURE_OUTPUT";
         string? previousCaptureDirectory = System.Environment.GetEnvironmentVariable(captureVariable);
@@ -50,7 +50,7 @@ public partial class WorkspaceInputSmoke
             string blockedCaptureDirectory = Path.Combine(directory, "blocked-capture-directory");
             File.WriteAllText(blockedCaptureDirectory, "This file cannot be used as a directory.");
             System.Environment.SetEnvironmentVariable(captureVariable, blockedCaptureDirectory);
-            Require(!_scene.QueueScreenshot() && status.Text.StartsWith("Could not prepare screenshot.", StringComparison.Ordinal),
+            Require(!_scene.QueueScreenshot() && status.Text.StartsWith(UI.WorkspaceText.Choose("Could not prepare screenshot.", "Не удалось подготовить снимок."), StringComparison.Ordinal),
                 "An unusable configured capture directory must report its refusal.");
         }
         finally { System.Environment.SetEnvironmentVariable(captureVariable, previousCaptureDirectory); }
@@ -98,18 +98,18 @@ public partial class WorkspaceInputSmoke
         File.WriteAllText(input,"{ print { text \"Local tour\" } }");
         source.EmitSignal(FileDialog.SignalName.FileSelected,input); Require(target.Visible,"Conversion must open its destination dialog."); target.Hide();
         target.EmitSignal(FileDialog.SignalName.FileSelected,output);
-        Require(File.Exists(output)&&status.Text=="Tour saved as Lua.","The converted Lua file must be written.");
+        Require(File.Exists(output)&&status.Text==UI.WorkspaceText.Choose("Tour saved as Lua.", "Тур сохранён как сценарий Lua."),"The converted Lua file must be written.");
         source.EmitSignal(FileDialog.SignalName.FileSelected,input); target.Hide();
         target.EmitSignal(FileDialog.SignalName.FileSelected,directory);
-        Require(status.Text.StartsWith("Could not save tour.",StringComparison.Ordinal),"A failed conversion write must show its diagnostic.");
+        Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Could not save tour.", "Не удалось сохранить тур."),StringComparison.Ordinal),"A failed conversion write must show its diagnostic.");
         File.WriteAllText(input,"{ preloadtex {} }");
         source.EmitSignal(FileDialog.SignalName.FileSelected,input); target.Hide(); target.EmitSignal(FileDialog.SignalName.FileSelected,output);
-        Require(status.Text.Contains("conversion notes",StringComparison.Ordinal),"Unapplied options must be reported beside the saved tour.");
+        Require(status.Text.Contains(UI.WorkspaceText.Choose("conversion notes", "Примечаний о преобразовании"),StringComparison.Ordinal),"Unapplied options must be reported beside the saved tour.");
         source.EmitSignal(FileDialog.SignalName.FileSelected,input); target.Hide(); target.EmitSignal(FileDialog.SignalName.Canceled);
         byte[] saved=File.ReadAllBytes(output); target.EmitSignal(FileDialog.SignalName.FileSelected,output);
         Require(saved.SequenceEqual(File.ReadAllBytes(output)),"Cancelled conversion must discard the pending writer.");
         File.WriteAllText(input,"{broken"); source.EmitSignal(FileDialog.SignalName.FileSelected,input);
-        Require(status.Text.StartsWith("Could not convert tour.",StringComparison.Ordinal),"Malformed tours must not open a destination.");
+        Require(status.Text.StartsWith(UI.WorkspaceText.Choose("Could not convert tour.", "Не удалось преобразовать тур."),StringComparison.Ordinal),"Malformed tours must not open a destination.");
 
         var paths=new List<string>();
         for(int index=0;index<9;index++)
@@ -120,16 +120,16 @@ public partial class WorkspaceInputSmoke
             File.WriteAllText(Path.Combine(root,"main.lua"),"return 1");
             if(index<8) Require(_scene.OpenPlugin(manifest)is not null,"A valid plugin below the eight-plugin bound must load.");
         }
-        Require(_scene.OpenPlugin(paths[8])is null&&status.Text.Contains("eight plugins",StringComparison.Ordinal),"The ninth concurrent plugin must be refused visibly.");
+        Require(_scene.OpenPlugin(paths[8])is null&&status.Text.Contains(UI.WorkspaceText.Choose("eight plugins", "восьми плагинов"),StringComparison.Ordinal),"The ninth concurrent plugin must be refused visibly.");
         var popup=Find<MenuButton>("ScriptMenu").GetPopup();
-        int first=Enumerable.Range(0,popup.ItemCount).Single(index=>popup.GetItemText(index)=="Disable Witness 0");
+        int first=Enumerable.Range(0,popup.ItemCount).Single(index=>popup.GetItemText(index)==UI.WorkspaceText.Choose("Disable Witness 0", "Отключить Witness 0"));
         popup.EmitSignal(PopupMenu.SignalName.IdPressed,(long)popup.GetItemId(first));
-        Require(_scene.OpenPlugin(paths[0])is null&&status.Text.StartsWith("Plugin disabled",StringComparison.Ordinal),"A disabled plugin must remain disabled on an ordinary reopen.");
+        Require(_scene.OpenPlugin(paths[0])is null&&status.Text.StartsWith(UI.WorkspaceText.Choose("Plugin disabled", "Плагин отключён"),StringComparison.Ordinal),"A disabled plugin must remain disabled on an ordinary reopen.");
         Require(_scene.OpenPlugin(paths[0],reenable:true)is not null,"Explicit reenabling must persist and restart the plugin.");
         await ToSignal(Tree,SceneTree.SignalName.ProcessFrame);
         for(int index=0;index<8;index++)
         {
-            int item=Enumerable.Range(0,popup.ItemCount).Single(row=>popup.GetItemText(row)=="Disable Witness "+index);
+            int item=Enumerable.Range(0,popup.ItemCount).Single(row=>popup.GetItemText(row)==UI.WorkspaceText.Choose("Disable Witness ", "Отключить Witness ")+index);
             popup.EmitSignal(PopupMenu.SignalName.IdPressed,(long)popup.GetItemId(item));
         }
         Require(_scene.OpenPlugin(paths[0],reenable:true)is not null,"Start one fresh plugin before importing its disabled preference.");
@@ -183,7 +183,7 @@ public partial class WorkspaceInputSmoke
             Require(Session[0]==before&&status.Text.Contains(UI.WorkspaceText.Choose("outside", "за пределами"),StringComparison.Ordinal),"A leap second cannot be interpreted in modeled UT1.");
             var epoch=Find<LineEdit>("TimePanelEpoch"); epoch.Text="not-a-date"; epoch.EmitSignal(LineEdit.SignalName.TextSubmitted,epoch.Text);
             Require(Session[0]==before&&status.Text.StartsWith(UI.WorkspaceText.Choose("Could not set the epoch.", "Не удалось задать эпоху."),StringComparison.Ordinal),"Invalid TDB input must preserve the existing epoch.");
-            var now=date.GetParent().GetParent().FindChildren("*","Button",recursive:true,owned:false).OfType<Button>().Single(button=>button.Text=="Now");
+            var now=date.GetParent().GetParent().FindChildren("*","Button",recursive:true,owned:false).OfType<Button>().Single(button=>button.Text==UI.WorkspaceText.Choose("Now", "Сейчас"));
             var low=DateTime.UtcNow.AddSeconds(-3); await Click(now); var high=DateTime.UtcNow.AddSeconds(3);
             var utc=TimeConversion.ToUtc(Session[0].Epoch);
             Require(utc.Date.ToDateTime(new TimeOnly(utc.Hour,utc.Minute,(int)utc.Second))>=low&&

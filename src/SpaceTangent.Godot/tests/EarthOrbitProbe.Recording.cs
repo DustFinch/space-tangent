@@ -104,7 +104,7 @@ public partial class EarthOrbitProbe
             File.WriteAllText(script, $"st.capture('queued-{index}')");
             var queued = scene.RunScript(script) ?? throw new InvalidOperationException("Could not open the queue boundary script.");
             queued.Step(0);
-            Require(index == 32 ? queued.Error?.Contains("Too many script screenshots", StringComparison.Ordinal) == true : queued.Error is null,
+            Require(index == 32 ? queued.Error?.Contains(UI.WorkspaceText.Choose("Too many script screenshots", "Слишком много снимков"), StringComparison.Ordinal) == true : queued.Error is null,
                 "Separate scripts must share the 32-image host queue until a rendered frame. Actual: " + queued.Error);
         }
         await Wait(() => Directory.GetFiles(output, "queued-*.png").Length == 32);
@@ -112,7 +112,7 @@ public partial class EarthOrbitProbe
 
         Require(scene.StartRecording(2), "The bounded movie must start.");
         Require(!scene.StartRecording() && !scene.StartReplay(replay), "A live movie must reject a second movie and replay.");
-        await Wait(() => status.Text.StartsWith("Saved 2 frames", StringComparison.Ordinal));
+        await Wait(() => status.Text.StartsWith(UI.WorkspaceText.Choose("Saved 2 frames", "Сохранено кадров: 2"), StringComparison.Ordinal));
         Require(await scene.StopRecording() is null, "The frame budget must close the active recorder.");
         int oldMaximum = Engine.MaxFps;
         using (var press = new InputEventKey { Keycode = Key.F10, ShiftPressed = true, Pressed = true })
@@ -120,7 +120,7 @@ public partial class EarthOrbitProbe
         await Wait(() => scene.RecordedFrames >= 1);
         using (var press = new InputEventKey { Keycode = Key.F10, ShiftPressed = true, Pressed = true })
             scene._UnhandledKeyInput(press);
-        await Wait(() => status.Text.StartsWith("Saved ", StringComparison.Ordinal));
+        await Wait(() => status.Text.StartsWith(UI.WorkspaceText.Choose("Saved ", "Сохранено кадров: "), StringComparison.Ordinal));
         Require(Engine.MaxFps == oldMaximum, "The recording shortcut must restore the previous frame limit.");
 
         string blocked = Path.Combine(output, "blocked-output"); File.WriteAllText(blocked, "keep");
@@ -128,10 +128,10 @@ public partial class EarthOrbitProbe
         try
         {
             System.Environment.SetEnvironmentVariable("SPACETANGENT_CAPTURE_OUTPUT", blocked);
-            Require(!scene.StartRecording() && status.Text.StartsWith("Could not start recording.", StringComparison.Ordinal),
+            Require(!scene.StartRecording() && status.Text.StartsWith(UI.WorkspaceText.Choose("Could not start recording.", "Не удалось начать запись."), StringComparison.Ordinal),
                 "An unwritable movie directory must report failure without starting a worker.");
             Require(scene.QueueScreenshot(Path.Combine(blocked, "refused.png")), "The screenshot path can be queued before the filesystem failure.");
-            await Wait(() => status.Text.StartsWith("Could not save screenshot.", StringComparison.Ordinal));
+            await Wait(() => status.Text.StartsWith(UI.WorkspaceText.Choose("Could not save screenshot.", "Не удалось сохранить снимок."), StringComparison.Ordinal));
             Require(File.ReadAllText(blocked) == "keep", "A failed capture must preserve the obstructing file.");
         }
         finally { System.Environment.SetEnvironmentVariable("SPACETANGENT_CAPTURE_OUTPUT", previous); }
@@ -152,14 +152,14 @@ public partial class EarthOrbitProbe
         {
             Require(scene.StartReplay(corrupt), "A replay must open its first valid frame before reaching later corruption.");
             scene._Process(1d / 30);
-            Require(!scene.Replaying && status.Text.StartsWith("Could not advance observer replay.", StringComparison.Ordinal),
+            Require(!scene.Replaying && status.Text.StartsWith(UI.WorkspaceText.Choose("Could not advance observer replay.", "Не удалось продолжить воспроизведение."), StringComparison.Ordinal),
                 "A later frame digest failure must stop playback and report a controlled error.");
         }
         finally {scene.SetProcess(true);}
         using (var unlocked = new FileStream(corrupt, FileMode.Open, System.IO.FileAccess.ReadWrite, FileShare.None))
             Require(unlocked.Length == damaged.Length, "A failed replay must close its source handle.");
         Require(scene.StartRecording(), "The empty movie must start before its first draw.");
-        Require(await scene.StopRecording() is null && status.Text.StartsWith("Could not finish recording.", StringComparison.Ordinal),
+        Require(await scene.StopRecording() is null && status.Text.StartsWith(UI.WorkspaceText.Choose("Could not finish recording.", "Не удалось завершить запись."), StringComparison.Ordinal),
             "Finishing a movie before any draw must fail cleanly and restore the recorder state.");
         GD.Print("Recording boundaries GPU: filenames, 32-image queue, exact two-frame limit, shortcuts, output refusal and replay recovery passed.");
 

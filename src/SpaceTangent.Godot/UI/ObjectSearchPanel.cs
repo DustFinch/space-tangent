@@ -92,7 +92,7 @@ internal sealed class ObjectSearchPanel
         _compare = SimulatorButtons.Add(_shortcuts, WorkspaceText.Choose("Compare", "Сравнить"), compare);
         _compare.Name = "QuickCompare";
         _compare.TooltipText = WorkspaceText.Choose("Open the selection in a new view", "Открыть объект в новом виде");
-        _resultCount = SimulatorTheme.Section("Solar System and add-ons");
+        _resultCount = SimulatorTheme.Section(WorkspaceText.Choose("Solar System and add-ons", "Солнечная система и дополнения"));
         panel.AddChild(_resultCount);
         _results = new VBoxContainer { Name = "ObjectResults" };
         _results.AddThemeConstantOverride("separation", 1);

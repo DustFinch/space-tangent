@@ -27,12 +27,13 @@ public partial class WorkspaceInputSmoke
             var status = Find<Label>("WorkspaceStatus");
             button.EmitSignal(Button.SignalName.Pressed);
             button.EmitSignal(Button.SignalName.Pressed);
-            await Until(() => status.Text.StartsWith("Updated satellite groups:", StringComparison.Ordinal) ||
-                status.Text is "Satellite groups are current." or "Satellite group update failed." ||
-                status.Text.StartsWith("Could not update satellite groups.", StringComparison.Ordinal),
+            await Until(() => status.Text.StartsWith(UI.WorkspaceText.Choose("Updated satellite groups:", "Обновлено групп спутников:"), StringComparison.Ordinal) ||
+                status.Text == UI.WorkspaceText.Choose("Satellite groups are current.", "Данные спутников актуальны.") ||
+                status.Text.StartsWith(UI.WorkspaceText.Choose("Satellite groups updated:", "Обновлено групп спутников:"), StringComparison.Ordinal) ||
+                status.Text.StartsWith(UI.WorkspaceText.Choose("Could not update satellite groups.", "Не удалось обновить группы спутников."), StringComparison.Ordinal),
                 "Downloading the four supported public GP groups", 150);
-            Require((existingCapture ? status.Text == "Satellite groups are current." :
-                    status.Text == "Updated satellite groups: 4." && !ReferenceEquals(oldWorld, Session.World)) && Session.World.LocalSatellites.Count > 0,
+            Require((existingCapture ? status.Text == UI.WorkspaceText.Choose("Satellite groups are current.", "Данные спутников актуальны.") :
+                    status.Text == UI.WorkspaceText.Choose("Updated satellite groups: 4.", "Обновлено групп спутников: 4.") && !ReferenceEquals(oldWorld, Session.World)) && Session.World.LocalSatellites.Count > 0,
                 "All four live GP groups must load and republish before this probe can pass: " + status.Text + " " + status.TooltipText);
             var hashes = groups.ToDictionary(group => group, group => SHA256.HashData(File.ReadAllBytes(Path.Combine(cache, group + ".tle"))));
             var times = groups.ToDictionary(group => group, group => File.GetLastWriteTimeUtc(Path.Combine(cache, group + ".tle")));
@@ -50,14 +51,14 @@ public partial class WorkspaceInputSmoke
                     sha256 = Convert.ToHexString(hashes[group]).ToLowerInvariant(), downloadedFileTimeUtc = times[group] })
             }, new JsonSerializerOptions { WriteIndented = true }));
             button.EmitSignal(Button.SignalName.Pressed);
-            await Until(() => status.Text == "Satellite groups are current.", "Respecting the two-hour public update interval", 15);
+            await Until(() => status.Text == UI.WorkspaceText.Choose("Satellite groups are current.", "Данные спутников актуальны."), "Respecting the two-hour public update interval", 15);
             Require(groups.All(group => times[group] == File.GetLastWriteTimeUtc(Path.Combine(cache, group + ".tle")) &&
                 hashes[group].AsSpan().SequenceEqual(SHA256.HashData(File.ReadAllBytes(Path.Combine(cache, group + ".tle"))))),
                 "The throttled update must retain all downloaded bytes and timestamps without another request.");
             string blocked = Path.Combine(root, "blocked-cache"); File.WriteAllText(blocked, "keep");
             System.Environment.SetEnvironmentVariable(variable, blocked);
             button.EmitSignal(Button.SignalName.Pressed);
-            await Until(() => status.Text.StartsWith("Could not update satellite groups.", StringComparison.Ordinal), "Reporting an obstructed satellite cache", 15);
+            await Until(() => status.Text.StartsWith(UI.WorkspaceText.Choose("Could not update satellite groups.", "Не удалось обновить группы спутников."), StringComparison.Ordinal), "Reporting an obstructed satellite cache", 15);
             Require(File.ReadAllText(blocked) == "keep", "A failed update must retain the obstructing file.");
             GD.Print($"Live satellite update GPU: four GP groups, {Session.World.LocalSatellites.Count} local records, camera preservation, two-hour throttle and blocked-cache recovery; output={root}");
         }

@@ -1,0 +1,86 @@
+SpaceTangent @VERSION@ for Windows
+================================
+
+Source and licence
+------------------
+SpaceTangent, SpaceTangent.Application, SpaceTangent.Core and
+SpaceTangent.Contracts are distributed under GPL-2.0-or-later.
+See COPYING.txt for the GNU General Public License, version 2.
+This software comes without warranty.
+
+Application source at the build revision
+https://github.com/dustfinch/space-tangent/tree/@APP_SHA@
+Core source at the pinned revision
+https://github.com/dustfinch/space-tangent-core/tree/@CORE_SHA@
+Build instructions and data manifests are in docs/WINDOWS_BUILD.md
+and docs/PUBLIC_DATA.md in the application source. Release candidates
+built from local commits require those same sources before distribution.
+
+Runtime
+-------
+Godot Engine, GodotSharp and Godot.SourceGenerators 4.7.2 (MIT).
+Godot.SourceGenerators is a build tool. Engine notices and third-party terms
+are in licenses/godot-license.txt and licenses/godot-copyright.txt.
+https://github.com/godotengine/godot/tree/4.7.2-stable
+
+Microsoft.NETCore.App.Runtime.win-x64 10.0.16 (MIT).
+See licenses/runtime-license.txt and licenses/runtime-notices.txt.
+https://github.com/dotnet/runtime/tree/v10.0.16
+
+MoonSharp 2.0.0 (BSD-3-Clause), Marco Mastropaolo and contributors.
+See licenses/moonsharp.txt for the interpreter and component credits.
+https://github.com/moonsharp-devs/moonsharp/tree/v2.0.0.0
+
+Astronomical calculations and sky data
+---------------------------------------
+ERFA routines derived from IAU SOFA. See licenses/ERFA.txt.
+
+The truncated VSOP87 planetary series, lunar harmonics and TASS 1.7
+terms derive from Celestia revision 52075495b6194e23038cdabc7e126c80c5426dfb
+under GPL-2.0-or-later. VSOP87 implementation by Chris Laurel (2002),
+based on work by Pierre Bretagnon and Gérard Francou.
+https://github.com/CelestiaProject/Celestia/tree/52075495b6194e23038cdabc7e126c80c5426dfb/src/celephem
+
+The meteor shower table derives from Stellarium v26.3 MeteorShowers
+under GPL-2.0-or-later. See COPYING.txt and licenses/ATTRIBUTION.txt.
+
+HYG v4.1 by David Nash / Astronexus, filtered and adapted under CC BY-SA 4.0.
+Constellation lines from Olaf Frohn's d3-celestial under BSD-3-Clause.
+See licenses/ATTRIBUTION.txt, licenses/HYG-LICENSE.txt,
+licenses/cc-by-sa-4.0.txt and licenses/LINES-LICENSE.txt.
+
+Maps, artwork and fonts
+------------------------
+Solar System Scope planet maps, Moon, Earth day, night and clouds,
+and Saturn rings. CC BY 4.0. Original image data with local filenames.
+https://www.solarsystemscope.com/textures/
+See licenses/cc-by-4.0.txt.
+
+NASA Space Shuttle (D) model, converted for the exterior camera.
+See licenses/SHUTTLE_CREDITS.md.
+Gallery previews include NASA Earth Observatory Blue Marble imagery
+by Reto Stöckli and Robert Simmon, and Black Marble observations by
+NASA and NOAA from Suomi NPP VIIRS.
+https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/
+https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
+
+The bundled interface fonts use the SIL Open Font License.
+See licenses/OFL.txt.
+
+Public scientific inputs
+------------------------
+DE440, JPL planetary and lunar ephemerides, Park, Folkner, Williams
+and Boggs (2021), The Astronomical Journal 161, 105.
+https://doi.org/10.3847/1538-3881/abd414
+https://ssd.jpl.nasa.gov/ftp/eph/planets/Linux/de440/linux_p1550p2650.440
+SHA-256 29915576d0a6555766b99485ac3056ee415e86df4fce282611c31afb329ad062
+
+Halley's comet elements from JPL Horizons, solution 75, 1986-03-01 TDB.
+https://ssd.jpl.nasa.gov/horizons/
+Planetary constants PCK00011 and Jupiter centre segments derived from
+JUP365 via NAIF SPICE. The centre subset covers 1990 through 2050.
+https://naif.jpl.nasa.gov/pub/naif/generic_kernels/
+New Horizons reconstructed trajectories, Pluto and DE418 kernels from
+NASA PDS New Horizons SPICE archive, NH-J/P/SS-SPICE-6-V1.0.
+https://naif.jpl.nasa.gov/pub/naif/pds/data/nh-j_p_ss-spice-6-v1.0/
+NASA, JPL and the other data providers do not endorse this software.

@@ -1,0 +1,41 @@
+{
+  "upstream": {
+    "licenses/godot-license.txt": {
+      "url": "https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/LICENSE.txt",
+      "sha256": "b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80"
+    },
+    "licenses/godot-copyright.txt": {
+      "url": "https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/COPYRIGHT.txt",
+      "sha256": "cb1980c88089573bcacd7221d777c689bb8bbd778799f24c27fca0fe5f774d6d"
+    },
+    "licenses/moonsharp.txt": {
+      "url": "https://raw.githubusercontent.com/moonsharp-devs/moonsharp/v2.0.0.0/LICENSE",
+      "sha256": "0d42aedd4c41975a7c4e616703db9423c4bea0e5108e57e045809a2cb9fb386c"
+    },
+    "licenses/cc-by-4.0.txt": {
+      "url": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "licenses/cc-by-sa-4.0.txt": {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+      "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    "licenses/runtime-license.txt": {
+      "url": "https://raw.githubusercontent.com/dotnet/runtime/v10.0.16/LICENSE.TXT",
+      "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+    },
+    "licenses/runtime-notices.txt": {
+      "url": "https://raw.githubusercontent.com/dotnet/runtime/v10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "sha256": "3f444ebe8821cd7f1ed6c574ac29fff8c5b13424da97f9b72894812b5c390d46"
+    }
+  },
+  "local": {
+    "licenses/ERFA.txt": "deps/space-tangent-core/LICENSES/ERFA.txt",
+    "licenses/ATTRIBUTION.txt": "src/SpaceTangent.Godot/SkyData/ATTRIBUTION.txt",
+    "licenses/HYG-LICENSE.txt": "src/SpaceTangent.Godot/SkyData/HYG-LICENSE.txt",
+    "licenses/LINES-LICENSE.txt": "src/SpaceTangent.Godot/SkyData/LINES-LICENSE.txt",
+    "licenses/SHUTTLE_CREDITS.md": "src/SpaceTangent.Godot/Models/SHUTTLE_CREDITS.md",
+    "licenses/OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/OFL.txt",
+    "COPYING.txt": "COPYING"
+  }
+}

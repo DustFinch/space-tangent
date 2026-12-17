@@ -44,13 +44,14 @@ public sealed record InterfaceLanguage(string Code, string NativeName)
     {
         string tag = request?.Trim().Replace('_', '-').ToLowerInvariant() ?? "";
         string[] parts = tag.Split('-');
+        string? region = parts.Skip(1).FirstOrDefault(part => part.Length is 2 or 3);
         string code = parts[0] switch
         {
             "zh" when parts.Contains("hant") => "zh-Hant",
             "zh" when parts.Contains("hans") => "zh-Hans",
             "zh" => parts.Any(p => p is "tw" or "hk" or "mo") ? "zh-Hant" : "zh-Hans",
             "pt" => parts.Skip(1).Contains("pt") ? "pt-PT" : "pt-BR",
-            "es" when parts.Length > 1 && parts[1] is "419" or "ar" or "bo" or "br" or "bz" or "cl" or
+            "es" when region is "419" or "ar" or "bo" or "br" or "bz" or "cl" or
                 "co" or "cr" or "cu" or "do" or "ec" or "gt" or "hn" or "mx" or "ni" or "pa" or "pe" or
                 "pr" or "py" or "sv" or "us" or "uy" or "ve" => "es-419",
             _ => parts[0]

@@ -7,6 +7,61 @@ namespace SpaceTangent.Application.Tests;
 
 public sealed class LocalizationTests
 {
+    [Theory]
+    [InlineData("zh_Hans_HK", "zh-Hans")]
+    [InlineData("zh-Hant-CN", "zh-Hant")]
+    [InlineData("zh_TW", "zh-Hant")]
+    [InlineData("zh-SG", "zh-Hans")]
+    [InlineData("zh-MO", "zh-Hant")]
+    [InlineData("pt_PT", "pt-PT")]
+    [InlineData("pt_BR", "pt-BR")]
+    [InlineData("es_ES", "es")]
+    [InlineData("es-MX", "es-419")]
+    [InlineData("es_Latn_AR", "es-419")]
+    [InlineData("ur-PK", "ur")]
+    [InlineData("AR_eg", "ar")]
+    [InlineData("fr_CA", "fr")]
+    [InlineData("bn_IN", "bn")]
+    public void ResolveRegionalAndScriptCodes(string tag, string expected) =>
+        Assert.Equal(expected, InterfaceLanguage.Resolve(tag).Code);
+
+    [Fact]
+    public void EveryDirectedPreferenceChangeRoundTripsThroughTheEmbeddedCatalogues()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        string file = Path.Combine(directory.FullName, "locale");
+        try
+        {
+            var languages = InterfaceLanguage.Supported;
+            Assert.Equal(25, languages.Count);
+            var reference = languages.ToDictionary(x => x.Code, x => LanguagePack.Load(x.Code));
+            int transitions = 0;
+            foreach (var first in languages)
+            {
+                foreach (var next in languages.Where(other => other != first))
+                {
+                    Assert.True(LanguagePreference.TrySave(file, first));
+                    var before = LanguagePack.Load(LanguagePreference.Read(file, next.Code).Code);
+                    Assert.Equal(first, before.Language);
+                    Assert.True(LanguagePreference.TrySave(file, next));
+                    var after = LanguagePack.Load(LanguagePreference.Read(file, first.Code).Code);
+                    Assert.Equal(next, after.Language);
+                    Assert.Equal(next.Code is "ar" or "ur", after.Language.RightToLeft);
+                    foreach (string key in new[] { "Workspace.Settings", "Time.Time", "Chapter.ev-present.caption" })
+                    {
+                        Assert.Equal(reference[first.Code].Text(key), before.Text(key));
+                        Assert.Equal(reference[next.Code].Text(key), after.Text(key));
+                    }
+                    foreach (int count in new[] { 0, 1, 2, 4, 12, 21, 100, 1_000_000 })
+                        Assert.DoesNotContain("{count}", after.ObjectCount(count));
+                    transitions++;
+                }
+            }
+            Assert.Equal(600, transitions);
+        }
+        finally { File.Delete(file); directory.Delete(); }
+    }
+
     [Fact]
     public void EmbeddedMessagesUseNamedFieldsWithoutChangingTheMachineCulture()
     {

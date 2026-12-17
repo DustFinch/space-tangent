@@ -62,6 +62,7 @@ def unicode_glyphs(path):
 
 class LocaleTests(unittest.TestCase):
     def test_exact_keys_nonempty_and_reorderable_fields(self):
+        self.assertEqual(len(LANGUAGES), 25)
         self.assertIn("en", LANGUAGES)
         self.assertIn("ru", LANGUAGES)
         self.assertEqual(len(LANGUAGES), len(set(LANGUAGES.values())))
@@ -81,6 +82,16 @@ class LocaleTests(unittest.TestCase):
                     fields = re.findall(r"\{[a-zA-Z0-9_]+\}", text)
                     self.assertEqual(Counter(fields), Counter(re.findall(r"\{[^{}]+\}", source.get(k, "{count}"))), label)
                     self.assertEqual((text.count("{"), text.count("}")), (len(fields), len(fields)), label)
+
+    def test_only_reviewed_words_and_designations_match_english(self):
+        actual = {}
+        for group in GROUPS:
+            source = read(BASE / group / "en.json")
+            for lang in sorted(set(LANGUAGES) - {"en"}):
+                for key, value in read(BASE / group / (lang + ".json")).items():
+                    if value == source.get(key):
+                        actual.setdefault(key, []).append(lang)
+        self.assertEqual(read(ROOT / "scripts/testing/unchanged-text.json"), actual)
 
     def test_name_sources_and_sparse_overrides(self):
         names = read(BASE / "names/en.json")

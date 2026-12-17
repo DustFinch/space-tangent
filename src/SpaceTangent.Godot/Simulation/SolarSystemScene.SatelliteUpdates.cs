@@ -16,7 +16,7 @@ public partial class SolarSystemScene
 
         using var cancellation = new CancellationTokenSource();
         _satelliteUpdate = cancellation;
-        _status.Text = Choose("Downloading satellite groups...", "Загрузка групп спутников…");
+        _status.Text = T("SatelliteUpdates.DownloadingSatelliteGroups");
         try
         {
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
@@ -31,10 +31,12 @@ public partial class SolarSystemScene
                 return;
 
             _status.Text = result.Failures.Count > 0 || result.Deferred > 0
-                ? Choose($"Satellite groups updated: {result.Updated}. Failed: {result.Failures.Count}. Waiting to retry: {result.Deferred}.",
-                    $"Обновлено групп спутников: {result.Updated}. Ошибок: {result.Failures.Count}. Ожидают повтора: {result.Deferred}.")
-                : result.Updated > 0 ? Choose($"Updated satellite groups: {result.Updated}.", $"Обновлено групп спутников: {result.Updated}.")
-                : Choose("Satellite groups are current.", "Данные спутников актуальны.");
+                ? T("SatelliteUpdates.SatelliteGroupsUpdatedUpdatedFailedFailurescount",
+                    ("updated", $"{result.Updated}"),
+                    ("failuresCount", $"{result.Failures.Count}"),
+                    ("deferred", $"{result.Deferred}"))
+                : result.Updated > 0 ? T("SatelliteUpdates.UpdatedSatelliteGroupsUpdated", ("updated", $"{result.Updated}"))
+                : T("SatelliteUpdates.SatelliteGroupsAreCurrent");
             _status.TooltipText = string.Join("\n", result.Failures);
             foreach (string failure in result.Failures)
                 global::Godot.GD.Print($"Satellite group update: {failure}");
@@ -43,7 +45,7 @@ public partial class SolarSystemScene
         catch (Exception error) when (IsLoadError(error))
         {
             if (IsInsideTree())
-                _status.Text = Choose("Could not update satellite groups. ", "Не удалось обновить группы спутников. ") + error.Message;
+                _status.Text = T("SatelliteUpdates.CouldNotUpdateSatelliteGroups") + error.Message;
         }
         finally
         {

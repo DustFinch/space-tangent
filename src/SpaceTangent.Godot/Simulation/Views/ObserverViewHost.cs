@@ -132,22 +132,22 @@ internal sealed class ObserverViewHost
         panel.AddChild(tools);
         var epoch = new Label { TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         panel.AddChild(epoch);
-        AddButton(tools, WorkspaceText.Choose("−1 h", "−1 ч"), () => _actions.Advance(CurrentIndex(), -3600));
+        AddButton(tools, WorkspaceText.T("ViewHost.1H"), () => _actions.Advance(CurrentIndex(), -3600));
         Button play = AddButton(tools, ViewControls.PlaybackButton(false), () => _actions.TogglePlaying(CurrentIndex()));
-        Button advanceHour = AddButton(tools, WorkspaceText.Choose("+1 h", "+1 ч"), () => _actions.Advance(CurrentIndex(), 3600));
+        Button advanceHour = AddButton(tools, WorkspaceText.T("ViewHost.1H2"), () => _actions.Advance(CurrentIndex(), 3600));
         advanceHour.Name = $"AdvanceHour{index}";
         var mode = new OptionButton();
-        mode.AddItem(WorkspaceText.Choose("Inner planets", "Внутренние планеты"), (int)CameraMode.Solar);
-        mode.AddItem(WorkspaceText.Choose("Earth–Moon view", "Земля и Луна"), (int)CameraMode.Lunar);
-        mode.AddItem(WorkspaceText.Choose("Earth satellites", "Спутники Земли"), (int)CameraMode.Satellites);
-        mode.AddItem(WorkspaceText.Choose("Surface", "Поверхность"), (int)CameraMode.Surface);
-        mode.AddItem(WorkspaceText.Choose("Cassini at Saturn", "Cassini у Сатурна"), (int)CameraMode.Mission);
-        mode.AddItem(WorkspaceText.Choose("Cassini timeline", "Полёт Cassini"), (int)CameraMode.Timeline);
-        mode.AddItem(WorkspaceText.Choose("Huygens", "Гюйгенс"), (int)CameraMode.Probe);
-        mode.AddItem(WorkspaceText.Choose("Lunar terrain", "Рельеф Луны"), (int)CameraMode.LunarTerrain);
-        mode.AddItem(WorkspaceText.Choose("Outer planets", "Внешние планеты"), (int)CameraMode.SolarOuter);
-        mode.AddItem(WorkspaceText.Choose("Olympus Mons", "Олимп"), (int)CameraMode.MarsTerrain);
-        mode.AddItem(WorkspaceText.Choose("Object camera", "Камера объекта"), NavigationOption);
+        mode.AddItem(WorkspaceText.T("ViewHost.InnerPlanets"), (int)CameraMode.Solar);
+        mode.AddItem(WorkspaceText.T("ViewHost.EarthMoonView"), (int)CameraMode.Lunar);
+        mode.AddItem(WorkspaceText.T("ViewHost.EarthSatellites"), (int)CameraMode.Satellites);
+        mode.AddItem(WorkspaceText.T("ViewHost.Surface"), (int)CameraMode.Surface);
+        mode.AddItem(WorkspaceText.T("ViewHost.CassiniAtSaturn"), (int)CameraMode.Mission);
+        mode.AddItem(WorkspaceText.T("ViewHost.CassiniTimeline"), (int)CameraMode.Timeline);
+        mode.AddItem(WorkspaceText.T("ViewHost.Huygens"), (int)CameraMode.Probe);
+        mode.AddItem(WorkspaceText.T("ViewHost.LunarTerrain"), (int)CameraMode.LunarTerrain);
+        mode.AddItem(WorkspaceText.T("ViewHost.OuterPlanets"), (int)CameraMode.SolarOuter);
+        mode.AddItem(WorkspaceText.T("ViewHost.OlympusMons"), (int)CameraMode.MarsTerrain);
+        mode.AddItem(WorkspaceText.T("ViewHost.ObjectCamera"), NavigationOption);
         mode.SetItemDisabled(NavigationOption, true);
         mode.SetItemDisabled((int)CameraMode.Surface, !_hasSurfaceTextures);
         mode.ItemSelected += item => _actions.SetMode(CurrentIndex(), (CameraMode)mode.GetItemId((int)item));
@@ -155,7 +155,7 @@ internal sealed class ObserverViewHost
         var field = new SpinBox { Name = $"ViewField{index}", MinValue = 2, MaxValue = 120, Step = .01,
             Value = _session[index].EffectiveFieldOfView, LocalizeNumeralSystem = false,
             CustomMinimumSize = new Vector2(112, 0),
-            Suffix = "° FOV", TooltipText = WorkspaceText.Choose("Vertical field of view", "Вертикальное поле зрения") };
+            Suffix = "° FOV", TooltipText = WorkspaceText.T("ViewHost.VerticalFieldOfView") };
         field.ValueChanged += value =>
         {
             if (_refreshingField) return;
@@ -166,20 +166,18 @@ internal sealed class ObserverViewHost
         selection.ItemSelected += item => _actions.SelectSatellite(CurrentIndex(), (int)item);
         tools.AddChild(selection);
         var timelineEpoch = new LineEdit { Name = "TimelineEpoch", PlaceholderText = "JD TDB ↵", Visible = false,
-            TooltipText = WorkspaceText.Choose("Enter a TDB Julian date, such as 2453167.5, and press Enter.",
-                "Введите юлианскую дату TDB, например 2453167,5, и нажмите Enter.") };
+            TooltipText = WorkspaceText.T("ViewHost.EnterATdbJulianDateSuch") };
         timelineEpoch.TextSubmitted += text => _actions.SeekTimeline(CurrentIndex(), text);
         panel.AddChild(timelineEpoch);
 
         var terrainTools = new HBoxContainer { Name = "TerrainTools", Visible = false };
-        AddButton(terrainTools, WorkspaceText.Choose("Globe", "Глобус"), () => _actions.SetTerrainCamera(CurrentIndex(), LunarTerrainCamera.Globe));
-        AddButton(terrainTools, WorkspaceText.Choose("Copernicus", "Коперник"), () => _actions.SetTerrainCamera(CurrentIndex(), LunarTerrainCamera.Copernicus));
+        AddButton(terrainTools, WorkspaceText.T("ViewHost.Globe"), () => _actions.SetTerrainCamera(CurrentIndex(), LunarTerrainCamera.Globe));
+        AddButton(terrainTools, WorkspaceText.T("ViewHost.Copernicus"), () => _actions.SetTerrainCamera(CurrentIndex(), LunarTerrainCamera.Copernicus));
         var terrainCoordinates = new LineEdit
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            PlaceholderText = WorkspaceText.Choose("Lon°, lat°, width km ↵", "Долгота°; широта°; ширина, км ↵"),
-            TooltipText = WorkspaceText.Choose("East longitude, north latitude and view width in km. Separate values with commas.",
-                "Восточная долгота, северная широта и ширина вида в км. Разделяйте значения точкой с запятой.")
+            PlaceholderText = WorkspaceText.T("ViewHost.LonLatWidthKm"),
+            TooltipText = WorkspaceText.T("ViewHost.EastLongitudeNorthLatitudeAndView")
         };
         terrainCoordinates.TextSubmitted += text => _actions.SeekTerrain(CurrentIndex(), terrainCoordinates, text);
         terrainTools.AddChild(terrainCoordinates);

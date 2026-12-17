@@ -32,13 +32,12 @@ public partial class SolarSystemScene
         _nextObserverEvent = null;
         if (observer.EarthObserver is { IsEarth: false })
         {
-            _status.Text = WorkspaceText.Choose("Local events need an Earth site. Use nearby events or charts.",
-                "Для местных событий выберите место на Земле. Доступны также ближайшие события и графики.");
+            _status.Text = WorkspaceText.T("ObservationEvents.LocalEventsNeedAnEarthSite");
             return;
         }
         using var cancellation = _eventSearch.Begin();
         using var resourceUse = _addonResources.Borrow(context.World.DistantStars);
-        _status.Text = WorkspaceText.Choose("Searching observation events…", "Поиск событий для наблюдения…");
+        _status.Text = WorkspaceText.T("ObservationEvents.SearchingObservationEvents");
         try
         {
             var found = await Task.Run(() => ObserverEventFinder.Next(context.World, observer, context.DeltaT, cancellation.Token),
@@ -48,19 +47,19 @@ public partial class SolarSystemScene
                 return;
             if (found is null)
             {
-                _status.Text = WorkspaceText.Choose("No covered observation event in the search interval.",
-                    "В заданном интервале нет доступных событий.");
+                _status.Text = WorkspaceText.T("ObservationEvents.NoCoveredObservationEventInThe");
                 return;
             }
             _nextObserverEvent = (context, found);
-            _status.Text = WorkspaceText.Choose($"{found.Description} · {CivilTimeLabel(found.Epoch, context.DeltaT)} · Ctrl+Shift+E to go",
-                $"{WorkspaceText.Event(found.Caption, found.Description)} · {CivilTimeLabel(found.Epoch, context.DeltaT)} · Ctrl+Shift+E для перехода");
+            _status.Text = WorkspaceText.T("ObservationEvents.DescriptionTimeCtrlShiftETo",
+                ("description", WorkspaceText.Event(found.Caption, found.Description)),
+                ("time", $"{CivilTimeLabel(found.Epoch, context.DeltaT)}"));
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception error) when (error is OperationUnavailableException or ArgumentOutOfRangeException or ArithmeticException)
         {
             if (!cancellation.IsCancellationRequested && IsInsideTree())
-                _status.Text = WorkspaceText.Choose("Could not search observation events: ", "Не удалось найти события: ") + error.Message;
+                _status.Text = WorkspaceText.T("ObservationEvents.CouldNotSearchObservationEvents") + error.Message;
         }
     }
 
@@ -68,8 +67,7 @@ public partial class SolarSystemScene
     {
         if (_nextObserverEvent is not { } next || next.Context != CurrentEventContext())
         {
-            _status.Text = WorkspaceText.Choose("Search for an observation event in this view with Ctrl+E.",
-                "Для поиска события в этом виде нажмите Ctrl+E.");
+            _status.Text = WorkspaceText.T("ObservationEvents.SearchForAnObservationEventIn");
             return;
         }
         var session = Session!;

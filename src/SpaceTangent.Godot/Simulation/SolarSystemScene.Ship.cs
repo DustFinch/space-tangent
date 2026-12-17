@@ -21,12 +21,11 @@ public partial class SolarSystemScene
             else if (SimulationViewport.ShipModelAvailable)
             {
                 session.BoardShip(_active);
-                _status.Text = WorkspaceText.Choose("Ship · W/S throttle, A/D/R/F steer, Q/E roll, X stop, C cockpit. Ctrl+Shift+G approach, Ctrl+Shift+O orbit.",
-                    "Корабль · W/S тяга, A/D/R/F поворот, Q/E крен, X стоп, C кабина. Ctrl+Shift+G сближение, Ctrl+Shift+O орбита.");
+                _status.Text = WorkspaceText.T("Ship.ShipWSThrottleAD");
                 Refresh();
             }
             else
-                _status.Text = WorkspaceText.Choose("The ship model is unavailable.", "Модель корабля недоступна.");
+                _status.Text = WorkspaceText.T("Ship.TheShipModelIsUnavailable");
             return true;
         }
         if (!session.InShip(_active))
@@ -63,8 +62,7 @@ public partial class SolarSystemScene
     private void SetShipPilot(ShipPilot mode)
     {
         _status.Text = Session!.SetShipPilot(_active, mode)
-            ? WorkspaceText.Choose($"Ship autopilot · {mode}.", $"Автопилот корабля · {WorkspaceText.Pilot(mode)}.") : WorkspaceText.Choose("Select an object with an available position.",
-                "Выберите объект с известным положением.");
+            ? WorkspaceText.T("Ship.ShipAutopilotMode", ("mode", WorkspaceText.Pilot(mode))) : WorkspaceText.T("Ship.SelectAnObjectWithAnAvailable");
         Refresh();
     }
 
@@ -73,7 +71,7 @@ public partial class SolarSystemScene
         if (!Session!.LeaveShip(_active))
             return false;
         _shipKeys.Clear();
-        _status.Text = WorkspaceText.Choose("Left the ship.", "Вы покинули корабль.");
+        _status.Text = WorkspaceText.T("Ship.LeftTheShip");
         Refresh();
         return true;
     }

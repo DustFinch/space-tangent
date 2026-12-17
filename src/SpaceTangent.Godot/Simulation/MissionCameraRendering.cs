@@ -179,12 +179,12 @@ internal sealed class MissionCameraRendering
         _missionNode.Show();
         double distance = (state - center).PositionKilometers.Length;
         ProbeStatus = centerId == probe.Track.Carrier
-            ? WorkspaceText.Choose(FormattableString.Invariant($"Attached to Cassini · {distance * 1000:F2} m"),
-                FormattableString.Invariant($"На борту Кассини · {distance * 1000:F2} м"))
+            ? WorkspaceText.T("MissionCameraRendering.AttachedToCassiniDistanceM",
+                ("distance", FormattableString.Invariant($"{distance * 1000:F2}")))
             : snapshot.Epoch.CompareTo(probe.Track.Landing) < 0
-                ? WorkspaceText.Choose(FormattableString.Invariant($"Free flight · {distance:F1} km from Titan center"),
-                    FormattableString.Invariant($"Свободный полёт · {distance:F1} км от центра Титана"))
-                : WorkspaceText.Choose("Landed on Titan", "Посадка на Титан");
+                ? WorkspaceText.T("MissionCameraRendering.FreeFlightDistanceKmFromTitan",
+                    ("distance", FormattableString.Invariant($"{distance:F1}")))
+                : WorkspaceText.T("MissionCameraRendering.LandedOnTitan");
         return true;
     }
 

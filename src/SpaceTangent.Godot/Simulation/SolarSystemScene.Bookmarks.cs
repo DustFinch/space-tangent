@@ -27,36 +27,33 @@ public partial class SolarSystemScene
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _workspace.Status.Text = UI.WorkspaceText.Choose("Could not read bookmarks. ", "Не удалось прочитать закладки. ") + error.Message;
+            _workspace.Status.Text = UI.WorkspaceText.T("Bookmarks.CouldNotReadBookmarks") + error.Message;
         }
         panel.AddChild(new HSeparator());
-        panel.AddChild(UI.SimulatorTheme.Section(WorkspaceText.Choose("Bookmarks", "Закладки")));
-        _bookmarkName = new LineEdit { Name = "BookmarkName", PlaceholderText = WorkspaceText.Choose("Bookmark name",
-            "Название закладки"), MaxLength = 100 };
+        panel.AddChild(UI.SimulatorTheme.Section(WorkspaceText.T("Bookmarks.Bookmarks")));
+        _bookmarkName = new LineEdit { Name = "BookmarkName", PlaceholderText = WorkspaceText.T("Bookmarks.BookmarkName"), MaxLength = 100 };
         panel.AddChild(_bookmarkName);
-        AddButton(panel, WorkspaceText.Choose("Save bookmark", "Сохранить закладку"), StoreBookmark).Name = "StoreBookmark";
+        AddButton(panel, WorkspaceText.T("Bookmarks.SaveBookmark"), StoreBookmark).Name = "StoreBookmark";
         _bookmarkList = new OptionButton { Name = "SavedBookmarks" };
         panel.AddChild(_bookmarkList);
         var buttons = new HBoxContainer();
         panel.AddChild(buttons);
-        _openBookmark = AddButton(buttons, WorkspaceText.Choose("Open", "Открыть"), () => OpenSceneLink(_bookmarks[_bookmarkList.Selected].Link));
+        _openBookmark = AddButton(buttons, WorkspaceText.T("Bookmarks.Open"), () => OpenSceneLink(_bookmarks[_bookmarkList.Selected].Link));
         _openBookmark.Name = "RestoreBookmark";
-        _deleteBookmark = AddButton(buttons, WorkspaceText.Choose("Delete", "Удалить"), DeleteBookmark);
+        _deleteBookmark = AddButton(buttons, WorkspaceText.T("Bookmarks.Delete"), DeleteBookmark);
         RefreshBookmarks();
-        _missionViewpoints = new MenuButton { Name = "MissionViewpoints", Text = WorkspaceText.Choose("Mission viewpoints",
-            "Точки обзора миссии"), Visible = false };
+        _missionViewpoints = new MenuButton { Name = "MissionViewpoints", Text = WorkspaceText.T("Bookmarks.MissionViewpoints"), Visible = false };
         panel.AddChild(_missionViewpoints);
         _missionViewpoints.GetPopup().IdPressed += OpenMissionViewpoint;
 
         panel.AddChild(new HSeparator());
-        panel.AddChild(UI.SimulatorTheme.Section(WorkspaceText.Choose("Scene link", "Ссылка на сцену")));
-        _sceneLink = new LineEdit { Name = "SceneLinkInput", PlaceholderText = WorkspaceText.Choose("Paste a scene link",
-            "Вставьте ссылку на сцену"), MaxLength = SceneLink.MaximumLength };
+        panel.AddChild(UI.SimulatorTheme.Section(WorkspaceText.T("Bookmarks.SceneLink")));
+        _sceneLink = new LineEdit { Name = "SceneLinkInput", PlaceholderText = WorkspaceText.T("Bookmarks.PasteASceneLink"), MaxLength = SceneLink.MaximumLength };
         panel.AddChild(_sceneLink);
         var links = new HBoxContainer();
         panel.AddChild(links);
-        AddButton(links, WorkspaceText.Choose("Create link", "Создать ссылку"), () => CreateSceneLink()).Name = "CreateSceneLink";
-        AddButton(links, WorkspaceText.Choose("Open link", "Открыть ссылку"), () => OpenSceneLink(_sceneLink.Text)).Name = "OpenSceneLink";
+        AddButton(links, WorkspaceText.T("Bookmarks.CreateLink"), () => CreateSceneLink()).Name = "CreateSceneLink";
+        AddButton(links, WorkspaceText.T("Bookmarks.OpenLink"), () => OpenSceneLink(_sceneLink.Text)).Name = "OpenSceneLink";
     }
 
     private void RefreshMissionViewpoints()
@@ -78,8 +75,8 @@ public partial class SolarSystemScene
             return;
         var viewpoint = items[(int)id];
         _status.Text = session.OpenMissionViewpoint(_active, viewpoint)
-            ? WorkspaceText.Choose($"Viewpoint opened. {viewpoint.Name}", $"Точка обзора открыта. {viewpoint.Name}")
-            : WorkspaceText.Choose("The viewpoint is unavailable at this epoch.", "Для этой эпохи точка обзора недоступна.");
+            ? WorkspaceText.T("Bookmarks.ViewpointOpenedViewpointname", ("viewpointName", $"{viewpoint.Name}"))
+            : WorkspaceText.T("Bookmarks.TheViewpointIsUnavailableAtThis");
         Refresh();
     }
 
@@ -89,14 +86,14 @@ public partial class SolarSystemScene
         {
             var (selected, added, skipped) = _bookmarkStore.ImportFavorites(path, Session!.World, Session.DeltaT, _bookmarkList.Selected);
             RefreshBookmarks(selected);
-            _status.Text = WorkspaceText.Choose($"Imported {added} favorites ({skipped} skipped).",
-                $"Импортировано избранных объектов: {added} (пропущено: {skipped}).");
+            _status.Text = WorkspaceText.T("Bookmarks.ImportedAddedFavoritesSkippedSkipped",
+                ("added", $"{added}"),
+                ("skipped", $"{skipped}"));
             return true;
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = WorkspaceText.Choose($"Could not import favorites. {error.Message}",
-                $"Не удалось импортировать избранное. {error.Message}");
+            _status.Text = WorkspaceText.T("Bookmarks.CouldNotImportFavoritesError", ("error", $"{error.Message}"));
             return false;
         }
     }
@@ -107,12 +104,11 @@ public partial class SolarSystemScene
         {
             int selected = _bookmarkStore.Store(_bookmarkName.Text, Session!.CaptureScenario(_active));
             RefreshBookmarks(selected);
-            _status.Text = WorkspaceText.Choose("Bookmark saved.", "Закладка сохранена.");
+            _status.Text = WorkspaceText.T("Bookmarks.BookmarkSaved");
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = WorkspaceText.Choose($"Could not save bookmark. {error.Message}",
-                $"Не удалось сохранить закладку. {error.Message}");
+            _status.Text = WorkspaceText.T("Bookmarks.CouldNotSaveBookmarkError", ("error", $"{error.Message}"));
         }
     }
 
@@ -124,12 +120,11 @@ public partial class SolarSystemScene
         try
         {
             RefreshBookmarks(_bookmarkStore.Delete(selected));
-            _status.Text = WorkspaceText.Choose("Bookmark deleted.", "Закладка удалена.");
+            _status.Text = WorkspaceText.T("Bookmarks.BookmarkDeleted");
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = WorkspaceText.Choose($"Could not delete bookmark. {error.Message}",
-                $"Не удалось удалить закладку. {error.Message}");
+            _status.Text = WorkspaceText.T("Bookmarks.CouldNotDeleteBookmarkError", ("error", $"{error.Message}"));
         }
     }
 
@@ -154,12 +149,11 @@ public partial class SolarSystemScene
                 : SceneLink.Write(session.CaptureScenario(_active));
             _sceneLink.GrabFocus();
             _sceneLink.SelectAll();
-            _status.Text = WorkspaceText.Choose("Scene link ready to copy.", "Ссылка на сцену готова к копированию.");
+            _status.Text = WorkspaceText.T("Bookmarks.SceneLinkReadyToCopy");
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = WorkspaceText.Choose($"Could not create scene link. {error.Message}",
-                $"Не удалось создать ссылку. {error.Message}");
+            _status.Text = WorkspaceText.T("Bookmarks.CouldNotCreateSceneLinkError", ("error", $"{error.Message}"));
         }
     }
 
@@ -169,13 +163,11 @@ public partial class SolarSystemScene
         {
             var (scenario, warning) = SceneLink.Read(text, Session!.World, Session.DeltaT);
             ApplyScenario(scenario);
-            _status.Text = warning is null ? WorkspaceText.Choose("Scene link opened.", "Сцена открыта по ссылке.") : WorkspaceText.Choose($"Scene link opened. {warning}",
-                $"Сцена открыта по ссылке. {warning}");
+            _status.Text = warning is null ? WorkspaceText.T("Bookmarks.SceneLinkOpened") : WorkspaceText.T("Bookmarks.SceneLinkOpenedWarning", ("warning", $"{warning}"));
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = WorkspaceText.Choose($"Could not open scene link. {error.Message}",
-                $"Не удалось открыть сцену по ссылке. {error.Message}");
+            _status.Text = WorkspaceText.T("Bookmarks.CouldNotOpenSceneLinkError", ("error", $"{error.Message}"));
         }
     }
 }

@@ -15,13 +15,10 @@ public partial class SolarSystemScene
 
     private void BuildAlmanacControls()
     {
-        var page = _workspace.AddPage("Events", WorkspaceText.Choose("Nearby events", "Ближайшие события"), "Location");
-        page.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose(
-            "45 days: geocentric phases, approaches, elongations and seasons; eclipses at this Earth site. The first global Jovian shadow is searched over 3 days. Meteor maxima are dates, not precise times.",
-            "45 дней: геоцентрические фазы, сближения, элонгации и сезоны; затмения для земной площадки. Первая глобальная тень на Юпитере — за 3 дня. Максимумы метеоров указаны датой, без точного времени.")));
-        AddButton(page, WorkspaceText.Choose("Calculate nearby events", "Найти ближайшие события"), () => _ = FindNearbyEvents()).Name = "CalculateAlmanac";
-        _almanacSummary = SimulatorTheme.Detail(WorkspaceText.Choose("Calculate from the active view's epoch and site.",
-            "Расчёт с учётом времени и места активного вида."));
+        var page = _workspace.AddPage("Events", WorkspaceText.T("Almanac.NearbyEvents"), "Location");
+        page.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Almanac.45DaysGeocentricPhasesApproachesElongations")));
+        AddButton(page, WorkspaceText.T("Almanac.CalculateNearbyEvents"), () => _ = FindNearbyEvents()).Name = "CalculateAlmanac";
+        _almanacSummary = SimulatorTheme.Detail(WorkspaceText.T("Almanac.CalculateFromTheActiveViewS"));
         _almanacSummary.Name = "AlmanacSummary";
         page.AddChild(_almanacSummary);
         _almanacRows = new() { Name = "AlmanacRows" };
@@ -44,7 +41,7 @@ public partial class SolarSystemScene
         using var cancellation = _almanacSearch.Begin();
         using var resourceUse = _addonResources.Borrow(context.World.DistantStars);
         ClearAlmanacRows();
-        _almanacSummary.Text = WorkspaceText.Choose("Calculating nearby events…", "Поиск ближайших событий…");
+        _almanacSummary.Text = WorkspaceText.T("Almanac.CalculatingNearbyEvents");
         var meteors = _brightSky?.Meteors;
         try
         {
@@ -52,10 +49,10 @@ public partial class SolarSystemScene
                 cancellation.Token), cancellation.Token);
             if (cancellation.IsCancellationRequested || !IsInsideTree()) return;
             if (!ReferenceEquals(session, Session) || context != CurrentAlmanacContext())
-            { _almanacSummary.Text = WorkspaceText.Choose("Observer conditions changed. Recalculate nearby events.",
-                "Условия наблюдения изменились. Повторите поиск событий."); return; }
-            _almanacSummary.Text = WorkspaceText.Choose($"{result.Count} events · from {CivilTimeLabel(observer.Epoch, context.DeltaT)}",
-                $"Событий: {result.Count} · с {CivilTimeLabel(observer.Epoch, context.DeltaT)}");
+            { _almanacSummary.Text = WorkspaceText.T("Almanac.ObserverConditionsChangedRecalculateNearbyEvents"); return; }
+            _almanacSummary.Text = WorkspaceText.T("Almanac.CountEventsFromTime",
+                ("count", $"{result.Count}"),
+                ("time", $"{CivilTimeLabel(observer.Epoch, context.DeltaT)}"));
             foreach (var entry in result)
             {
                 string time = entry.DateOnly ? CivilCalendarDisplay.CivilDay(entry.Epoch, context.DeltaT)?.ToString() ?? "—" :
@@ -65,8 +62,7 @@ public partial class SolarSystemScene
                 {
                     if (context != CurrentAlmanacContext())
                     {
-                        _status.Text = WorkspaceText.Choose("Recalculate events for the current view, site, data and ΔT.",
-                            "Пересчитайте события для текущего вида, места, данных и ΔT.");
+                        _status.Text = WorkspaceText.T("Almanac.RecalculateEventsForTheCurrentView");
                         return;
                     }
                     session.SetPlaying(_active, false);
@@ -84,8 +80,7 @@ public partial class SolarSystemScene
         catch (Exception error) when (error is OperationUnavailableException or ArgumentOutOfRangeException or ArithmeticException)
         {
             if (!cancellation.IsCancellationRequested && IsInsideTree() && context == CurrentAlmanacContext())
-                _almanacSummary.Text = WorkspaceText.Choose("Could not calculate nearby events: ",
-                    "Не удалось рассчитать ближайшие события: ") + error.Message;
+                _almanacSummary.Text = WorkspaceText.T("Almanac.CouldNotCalculateNearbyEvents") + error.Message;
         }
     }
 

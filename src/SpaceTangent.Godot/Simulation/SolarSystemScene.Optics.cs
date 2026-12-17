@@ -41,8 +41,7 @@ public partial class SolarSystemScene
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = WorkspaceText.Choose("Could not read local optics profiles. ",
-                "Не удалось прочитать локальные профили оптики. ") + error.Message;
+            _status.Text = WorkspaceText.T("Optics.CouldNotReadLocalOpticsProfiles") + error.Message;
         }
     }
 
@@ -51,8 +50,7 @@ public partial class SolarSystemScene
         var view = Session![_active];
         if (!view.SupportsOptics)
         {
-            _status.Text = WorkspaceText.Choose("A virtual eyepiece needs a perspective flight or Earth surface view.",
-                "Виртуальный окуляр доступен в перспективном полёте или в виде с поверхности Земли.");
+            _status.Text = WorkspaceText.T("Optics.AVirtualEyepieceNeedsAPerspective");
             return;
         }
         var optics = view.Optics ?? new(ObserverOpticsLibrary.Default, false);
@@ -67,8 +65,7 @@ public partial class SolarSystemScene
             }
             catch (Exception error) when (IsLoadError(error))
             {
-                _status.Text = WorkspaceText.Choose("Could not read local optics profiles. ",
-                    "Не удалось прочитать локальные профили оптики. ") + error.Message;
+                _status.Text = WorkspaceText.T("Optics.CouldNotReadLocalOpticsProfiles") + error.Message;
                 return;
             }
         }
@@ -80,13 +77,16 @@ public partial class SolarSystemScene
             optics = optics with { Active = !optics.Active };
         if (!profile.IsValid())
         {
-            _status.Text = WorkspaceText.Choose("This optical combination is outside the supported field.",
-                "Это сочетание оптики выходит за пределы допустимого поля зрения.");
+            _status.Text = WorkspaceText.T("Optics.ThisOpticalCombinationIsOutsideThe");
             return;
         }
         Session.SetOptics(_active, optics with { Profile = profile });
         Refresh();
-        _status.Text = WorkspaceText.Choose(FormattableString.Invariant($"{profile.Tube.Name} · {profile.Eyepiece.Name} · {profile.Magnification():F0}× · field {profile.TrueFieldDegrees():F3}° · {(optics.Active ? "active" : "stored")}"),
-            FormattableString.Invariant($"{profile.Tube.Name} · {profile.Eyepiece.Name} · {profile.Magnification():F0}× · поле {profile.TrueFieldDegrees():F3}° · {(optics.Active ? "активен" : "сохранён")}"));
+        _status.Text = WorkspaceText.T("Optics.ProfiletubeProfileeyepieceMagnificationFieldTruefielddegreesState",
+            ("profileTube", $"{profile.Tube.Name}"),
+            ("profileEyepiece", $"{profile.Eyepiece.Name}"),
+            ("magnification", FormattableString.Invariant($"{profile.Magnification():F0}")),
+            ("trueFieldDegrees", FormattableString.Invariant($"{profile.TrueFieldDegrees():F3}")),
+            ("state", WorkspaceText.T(optics.Active ? "Optics.ActiveState" : "Optics.StoredState")));
     }
 }

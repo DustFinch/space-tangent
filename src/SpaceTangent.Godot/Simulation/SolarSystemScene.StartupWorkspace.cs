@@ -30,7 +30,7 @@ public partial class SolarSystemScene
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = Choose("Could not restore startup views. ", "Не удалось восстановить виды при запуске. ") + error.Message;
+            _status.Text = T("StartupWorkspace.CouldNotRestoreStartupViews") + error.Message;
         }
     }
 
@@ -41,12 +41,12 @@ public partial class SolarSystemScene
             string path = StartupWorkspacePath();
             if (!SaveScenario(path))
                 return false;
-            _status.Text = Choose("Current views saved for startup.", "Текущие виды сохранены для следующего запуска.");
+            _status.Text = T("StartupWorkspace.CurrentViewsSavedForStartup");
             return true;
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = Choose("Could not save startup views. ", "Не удалось сохранить виды для запуска. ") + error.Message;
+            _status.Text = T("StartupWorkspace.CouldNotSaveStartupViews") + error.Message;
             return false;
         }
     }
@@ -56,11 +56,11 @@ public partial class SolarSystemScene
         try
         {
             File.Delete(StartupWorkspacePath());
-            _status.Text = Choose("Saved startup views cleared.", "Сохранённые для запуска виды удалены.");
+            _status.Text = T("StartupWorkspace.SavedStartupViewsCleared");
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = Choose("Could not clear startup views. ", "Не удалось удалить сохранённые для запуска виды. ") + error.Message;
+            _status.Text = T("StartupWorkspace.CouldNotClearStartupViews") + error.Message;
         }
     }
 }

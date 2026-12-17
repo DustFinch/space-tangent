@@ -20,12 +20,11 @@ public partial class SolarSystemScene
             bool wasDisabled = _localAddons.DisabledPlugins.Contains(manifest.Id, StringComparer.Ordinal);
             if (wasDisabled && !reenable)
             {
-                _status.Text = WorkspaceText.Choose($"Plugin disabled · {manifest.Name}", $"Плагин отключён · {manifest.Name}");
+                _status.Text = WorkspaceText.T("Plugins.PluginDisabledManifestname", ("manifestName", $"{manifest.Name}"));
                 return null;
             }
             if (_plugins.Count >= 8 && !_plugins.ContainsKey(manifest.Id))
-                throw new OperationUnavailableException(WorkspaceText.Choose("At most eight plugins can run at once.",
-                    "Одновременно могут работать не более восьми плагинов."));
+                throw new OperationUnavailableException(WorkspaceText.T("Plugins.AtMostEightPluginsCanRun"));
             var media = new ScriptMediaPlayer(Renderer(_active));
             var plugin = new ObserverLuaPlugin(manifest, Session!, _active, _surfaceTextures is not null,
                 line => GD.Print($"Plugin {manifest.Id}: {line}"), request => media.Present(manifest.Root, request), media.Clear);
@@ -47,13 +46,12 @@ public partial class SolarSystemScene
                 Refresh();
             _plugins.Add(manifest.Id, plugin);
             UpdatePluginMenu();
-            _status.Text = WorkspaceText.Choose($"Plugin enabled · {manifest.Name}", $"Плагин включён · {manifest.Name}");
+            _status.Text = WorkspaceText.T("Plugins.PluginEnabledManifestname", ("manifestName", $"{manifest.Name}"));
             return plugin;
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = WorkspaceText.Choose($"Could not open plugin. {error.Message}",
-                $"Не удалось открыть плагин. {error.Message}");
+            _status.Text = WorkspaceText.T("Plugins.CouldNotOpenPluginError", ("error", $"{error.Message}"));
             return null;
         }
     }
@@ -97,7 +95,7 @@ public partial class SolarSystemScene
             _scriptMenu.RemoveItem(_scriptMenu.ItemCount - 1);
         _pluginMenuActions.Clear();
         _tourConversionSource.ClearFilters();
-        _tourConversionSource.AddFilter("*.cel,*.celx", WorkspaceText.Choose("Tour sources", "Исходные файлы тура"));
+        _tourConversionSource.AddFilter("*.cel,*.celx", WorkspaceText.T("Plugins.TourSources"));
         int menuId = 100;
         var extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var plugin in _plugins.Values)
@@ -108,7 +106,7 @@ public partial class SolarSystemScene
                 Add(entry.Title, () => plugin.StartFile(entry.File));
             foreach (var command in plugin.Commands)
                 Add(command.Title, () => plugin.RunCommand(command.Id));
-            Add(WorkspaceText.Choose("Disable ", "Отключить ") + name, () =>
+            Add(WorkspaceText.T("Plugins.Disable") + name, () =>
             {
                 var settings = _localAddons with { DisabledPlugins = [.. _localAddons.DisabledPlugins, plugin.Manifest.Id] };
                 _localAddonFile.Save(settings);
@@ -117,7 +115,7 @@ public partial class SolarSystemScene
                 if (plugin.Disable())
                     Refresh();
                 UpdatePluginMenu();
-                _status.Text = WorkspaceText.Choose($"Plugin disabled · {name}", $"Плагин отключён · {name}");
+                _status.Text = WorkspaceText.T("Plugins.PluginDisabledName", ("name", $"{name}"));
             });
             foreach (var importer in plugin.Importers)
                 if (extensions.Add(importer.Extension))
@@ -136,8 +134,7 @@ public partial class SolarSystemScene
         if (!_pluginMenuActions.TryGetValue(id, out var invoke))
             return;
         try { invoke(); }
-        catch (Exception error) when (IsLoadError(error)) { _status.Text = WorkspaceText.Choose($"Could not run plugin. {error.Message}",
-            $"Не удалось запустить плагин. {error.Message}"); }
+        catch (Exception error) when (IsLoadError(error)) { _status.Text = WorkspaceText.T("Plugins.CouldNotRunPluginError", ("error", $"{error.Message}")); }
     }
 
     private TourConversion ConvertTourFile(string path)

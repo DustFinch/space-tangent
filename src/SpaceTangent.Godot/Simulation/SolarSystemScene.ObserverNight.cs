@@ -18,15 +18,14 @@ public partial class SolarSystemScene
         var context = CurrentEventContext();
         if (context.Selection is null)
         {
-            _status.Text = WorkspaceText.Choose("Select a target before calculating night ephemerides.",
-                "Перед расчётом ночных эфемерид выберите цель.");
+            _status.Text = WorkspaceText.T("Night.SelectATargetBeforeCalculatingNight");
             return;
         }
         _eventSearch.Cancel();
         _observerNight = null;
         using var cancellation = _eventSearch.Begin();
         using var resourceUse = _addonResources.Borrow(context.World.DistantStars);
-        _status.Text = WorkspaceText.Choose("Calculating night ephemerides…", "Расчёт ночных эфемерид…");
+        _status.Text = WorkspaceText.T("Night.CalculatingNightEphemerides");
         try
         {
             var night = await Task.Run(() => ObserverNightFinder.ForSelection(context.World, observer,
@@ -39,22 +38,17 @@ public partial class SolarSystemScene
             UpdateActiveFrame();
             _status.Text = night.Visibility switch
             {
-                NightVisibility.Visible => WorkspaceText.Choose("Night ephemerides ready · Ctrl+Shift+N to go · Ctrl+Alt+N for CSV",
-                    "Ночные эфемериды готовы · Ctrl+Shift+N для перехода · Ctrl+Alt+N для CSV"),
-                NightVisibility.NoDarkness => WorkspaceText.Choose("No covered nautical darkness · Ctrl+Alt+N for CSV",
-                    "Нет данных для периода темнее навигационных сумерек · Ctrl+Alt+N для CSV"),
-                NightVisibility.BelowAltitude => WorkspaceText.Choose("Target stays below 10° during darkness · Ctrl+Alt+N for CSV",
-                    "В тёмное время цель ниже 10° · Ctrl+Alt+N для CSV"),
-                _ => WorkspaceText.Choose("Target has no covered night ephemeris · Ctrl+Alt+N for CSV",
-                    "Нет ночных эфемерид цели · Ctrl+Alt+N для CSV")
+                NightVisibility.Visible => WorkspaceText.T("Night.NightEphemeridesReadyCtrlShiftN"),
+                NightVisibility.NoDarkness => WorkspaceText.T("Night.NoCoveredNauticalDarknessCtrlAlt"),
+                NightVisibility.BelowAltitude => WorkspaceText.T("Night.TargetStaysBelow10DuringDarkness"),
+                _ => WorkspaceText.T("Night.TargetHasNoCoveredNightEphemeris")
             };
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception error) when (error is OperationUnavailableException or ArgumentOutOfRangeException or ArithmeticException)
         {
             if (!cancellation.IsCancellationRequested && IsInsideTree() && CurrentEventContext() == context)
-                _status.Text = WorkspaceText.Choose("Could not calculate night ephemerides. ",
-                    "Не удалось рассчитать ночные эфемериды. ") + error.Message;
+                _status.Text = WorkspaceText.T("Night.CouldNotCalculateNightEphemerides") + error.Message;
         }
     }
 
@@ -65,13 +59,12 @@ public partial class SolarSystemScene
     {
         if (CurrentObserverNight()?.BestDarkSample is not { } sample)
         {
-            _status.Text = WorkspaceText.Choose("Calculate a night with a visible dark sample in this view using Ctrl+N.",
-                "Нажмите Ctrl+N, чтобы рассчитать ночь с видимой целью в этом виде.");
+            _status.Text = WorkspaceText.T("Night.CalculateANightWithAVisible");
             return;
         }
         Session!.SetPlaying(_active, false);
         Seek(_active, sample.Epoch);
-        _status.Text = WorkspaceText.Choose("Best dark sample · ", "Лучший момент в темноте · ") + CivilTimeLabel(sample.Epoch, Session.DeltaT);
+        _status.Text = WorkspaceText.T("Night.BestDarkSample") + CivilTimeLabel(sample.Epoch, Session.DeltaT);
     }
 
     internal static string ObservationsDirectory()
@@ -85,8 +78,7 @@ public partial class SolarSystemScene
     {
         if (CurrentObserverNight() is not { } night)
         {
-            _status.Text = WorkspaceText.Choose("Calculate night ephemerides in this view with Ctrl+N.",
-                "Для расчёта ночных эфемерид в этом виде нажмите Ctrl+N.");
+            _status.Text = WorkspaceText.T("Night.CalculateNightEphemeridesInThisView");
             return;
         }
         string directory = ObservationsDirectory();
@@ -97,11 +89,11 @@ public partial class SolarSystemScene
             string path = Path.Combine(directory, name);
             using (var writer = new StreamWriter(new FileStream(path, FileMode.CreateNew)))
                 ObserverEphemerides.WriteCsv(writer, night);
-            _status.Text = WorkspaceText.Choose($"Night CSV saved to {path}", $"Ночной CSV сохранён в {path}");
+            _status.Text = WorkspaceText.T("Night.NightCsvSavedToPath", ("path", $"{path}"));
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = WorkspaceText.Choose("Could not write night ephemerides. ", "Не удалось записать ночные эфемериды. ") + error.Message;
+            _status.Text = WorkspaceText.T("Night.CouldNotWriteNightEphemerides") + error.Message;
         }
     }
 }

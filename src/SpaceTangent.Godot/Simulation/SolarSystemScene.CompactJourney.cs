@@ -16,11 +16,11 @@ public partial class SolarSystemScene
     {
         _compactJourneyOptions=new(){Visible=false}; page.AddChild(_compactJourneyOptions);
         _compactObject=new(){Name="CompactJourneyObject"};
-        foreach(string name in new[]{WorkspaceText.Choose("Sagittarius A*","Стрелец A*"),"M87*",WorkspaceText.Choose("Cygnus X-1","Лебедь X-1")}) _compactObject.AddItem(name);
+        foreach(string name in new[]{WorkspaceText.T("CompactJourney.SagittariusA"),"M87*",WorkspaceText.T("CompactJourney.CygnusX1")}) _compactObject.AddItem(name);
         _compactObject.ItemSelected+=_=>InvalidateJourney(); _compactJourneyOptions.AddChild(_compactObject);
         _compactEmission=new(){Name="CompactJourneyEmission"};
-        _compactEmission.AddItem(WorkspaceText.Choose("Physical thermal model","Физическая тепловая модель"));
-        _compactEmission.AddItem(WorkspaceText.Choose("Illustrative visible plasma","Иллюстративная видимая плазма"));
+        _compactEmission.AddItem(WorkspaceText.T("CompactJourney.PhysicalThermalModel"));
+        _compactEmission.AddItem(WorkspaceText.T("CompactJourney.IllustrativeVisiblePlasma"));
         _compactEmission.Select(1); _compactJourneyOptions.AddChild(_compactEmission);
         _compactEmission.ItemSelected+=index=>
         {
@@ -28,16 +28,16 @@ public partial class SolarSystemScene
             Session!.SetSkyLayers(_active,Session[_active].Sky with {CompactEmission=(CompactEmissionMode)index,CinematicBlackHoles=index==1}); Refresh();
         };
         _compactQuality=new(){Name="CompactJourneyQuality"};
-        foreach(string quality in new[]{WorkspaceText.Choose("Fast · 50% 3D resolution","Быстро · 50% разрешения 3D"),
-            WorkspaceText.Choose("Balanced · 75% 3D resolution","Баланс · 75% разрешения 3D"),WorkspaceText.Choose("Detailed · full 3D resolution","Подробно · полное разрешение 3D")}) _compactQuality.AddItem(quality);
+        foreach(string quality in new[]{WorkspaceText.T("CompactJourney.Fast503dResolution"),
+            WorkspaceText.T("CompactJourney.Balanced753dResolution"),WorkspaceText.T("CompactJourney.DetailedFull3dResolution")}) _compactQuality.AddItem(quality);
         _compactQuality.Select(1); _compactJourneyOptions.AddChild(_compactQuality);
         _compactQuality.ItemSelected+=index=>
         {
             if(!CanStartSceneWork) return;
             Session!.SetSkyLayers(_active,Session[_active].Sky with {CompactQuality=(CompactRenderQuality)index}); Refresh();
         };
-        _compactCorona=new(){Name="CompactJourneyCorona",Text=WorkspaceText.Choose("Illustrative corona","Иллюстративная корона"),ButtonPressed=true};
-        _compactJets=new(){Name="CompactJourneyJets",Text=WorkspaceText.Choose("Illustrative jets","Иллюстративные джеты"),ButtonPressed=true};
+        _compactCorona=new(){Name="CompactJourneyCorona",Text=WorkspaceText.T("CompactJourney.IllustrativeCorona"),ButtonPressed=true};
+        _compactJets=new(){Name="CompactJourneyJets",Text=WorkspaceText.T("CompactJourney.IllustrativeJets"),ButtonPressed=true};
         _compactJourneyOptions.AddChild(_compactCorona); _compactJourneyOptions.AddChild(_compactJets);
         _compactCorona.Toggled+=enabled=>
         {

@@ -27,11 +27,11 @@ public partial class SolarSystemScene
         var title = JourneyGallery.Description(visit.Offer.Id).Title;
         var angle = visit.Offer.Id switch
         {
-            JourneyId.Eclipse when Session.ViewCount < ObserverLayout.MaximumViews => Choose("+ New York", "+ Нью-Йорк"),
-            JourneyId.Halley or JourneyId.NewHorizons => Choose("Overview", "Общий план"),
-            JourneyId.Evolution => Choose("Next scale", "Сменить масштаб"),
-            JourneyId.LocalGroup => Choose("Group view", "Общий план"),
-            JourneyId.Nebula or JourneyId.BlackHole => Choose("Wide view", "Издалека"),
+            JourneyId.Eclipse when Session.ViewCount < ObserverLayout.MaximumViews => T("Player.NewYork"),
+            JourneyId.Halley or JourneyId.NewHorizons => T("Player.Overview"),
+            JourneyId.Evolution => T("Player.NextScale"),
+            JourneyId.LocalGroup => T("Player.GroupView"),
+            JourneyId.Nebula or JourneyId.BlackHole => T("Player.WideView"),
             _ => ""
         };
         var story = _eclipseResult?.Story;
@@ -166,8 +166,7 @@ public partial class SolarSystemScene
         {
             session.SetPlaying(view, false);
             session.Seek(view, epoch);
-            session.SetEarthObserver(view, result.Story.SunCamera(ephemeris, epoch, SolarEclipseExperience.NewYork, WorkspaceText.Choose("New York",
-                "Нью-Йорк")));
+            session.SetEarthObserver(view, result.Story.SunCamera(ephemeris, epoch, SolarEclipseExperience.NewYork, WorkspaceText.T("Eclipses.NewYork")));
             session.SetMode(view, CameraMode.Surface);
             session.SetFieldOfView(view, 2);
             session.SelectObject(view, SolarSystemSample.SunId);
@@ -204,7 +203,7 @@ public partial class SolarSystemScene
         bool eclipse = visit.Offer.Id == JourneyId.Eclipse;
         if (eclipse ? !ValidEclipse() : !ValidJourney())
         {
-            _status.Text = Choose("The observer changed. Start the route again.", "Условия изменились. Запустите маршрут заново.");
+            _status.Text = T("Player.TheObserverChangedStartTheRoute");
             EndVisit(false);
             return;
         }

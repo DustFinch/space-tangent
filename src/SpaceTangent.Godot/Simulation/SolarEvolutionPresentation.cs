@@ -141,21 +141,18 @@ internal sealed class SolarEvolutionPresentation
             _moon.Scale = Vector3.One * (float)(1737.4 * units * 12);
             Orbit((float)(frame.MoonDistanceKilometers * units));
         }
-        string stage = frame.FutureGigayears >= 7 ? WorkspaceText.Choose("White dwarf", "Белый карлик") :
-            frame.SunRadiusAu > .1 ? WorkspaceText.Choose("Red giant", "Красный гигант") : WorkspaceText.Choose("Changing Sun", "Эволюция Солнца");
-        _legend.Text = WorkspaceText.Choose(
-            FormattableString.Invariant($"ILLUSTRATIVE · +{frame.FutureGigayears:F2} billion years\n{stage} · scientific date held\n"),
-            $"ИЛЛЮСТРАЦИЯ · +{frame.FutureGigayears:F2} млрд лет\n{stage} · дата симуляции сохранена\n") +
-            (lunar ? frame.EarthSurvives ? WorkspaceText.Choose(
-                FormattableString.Invariant($"Earth–Moon: {frame.MoonDistanceKilometers:N0} km\nBody radii ×12; separation to scale"),
-                $"Земля — Луна · {frame.MoonDistanceKilometers:N0} км\nРадиусы увеличены в 12 раз, расстояние в масштабе") :
-                WorkspaceText.Choose("Earth and Moon no longer survive in this illustrative case.\nChoose an earlier age to compare them.",
-                    "В этой модели Земля и Луна уже поглощены.\nДля сравнения выберите более ранний этап.") :
-                WorkspaceText.Choose(
-                    FormattableString.Invariant($"Sun: {frame.SunRadiusAu:F4} AU · mass {frame.SunMassRatio:F2} solar\nPlanet radii ×220; minimum visible size applies\nOrbit distances to scale; orbital phases illustrative"),
-                    $"Радиус Солнца · {frame.SunRadiusAu:F4} а. е. · масса {frame.SunMassRatio:F2} солнечной\nРадиусы планет увеличены в 220 раз с учётом порога видимости\nОрбиты в масштабе, положения планет условны"));
-        _legend.Text += WorkspaceText.Choose("\nDrag · Orbit     Wheel · Zoom     Double-click · Reset",
-            "\nМышь · Поворот     Колесо · Зум     Двойной щелчок · Сброс");
+        string stage = frame.FutureGigayears >= 7 ? WorkspaceText.T("SolarEvolutionPresentation.WhiteDwarf") :
+            frame.SunRadiusAu > .1 ? WorkspaceText.T("SolarEvolutionPresentation.RedGiant") : WorkspaceText.T("SolarEvolutionPresentation.ChangingSun");
+        _legend.Text = WorkspaceText.T("SolarEvolutionPresentation.IllustrativeFuturegigayearsBillionYearsStageScientific",
+            ("futureGigayears", FormattableString.Invariant($"{frame.FutureGigayears:F2}")),
+            ("stage", $"{stage}")) +
+            (lunar ? frame.EarthSurvives ? WorkspaceText.T("SolarEvolutionPresentation.EarthMoonMoondistancekilometersKmBodyRadii",
+                ("moonDistanceKilometers", FormattableString.Invariant($"{frame.MoonDistanceKilometers:N0}"))) :
+                WorkspaceText.T("SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive") :
+                WorkspaceText.T("SolarEvolutionPresentation.SunSunradiusauAuMassSunmassratioSolar",
+                    ("sunRadiusAu", FormattableString.Invariant($"{frame.SunRadiusAu:F4}")),
+                    ("sunMassRatio", FormattableString.Invariant($"{frame.SunMassRatio:F2}"))));
+        _legend.Text += WorkspaceText.T("SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick");
     }
 
     internal void Hide()

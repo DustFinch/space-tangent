@@ -27,7 +27,6 @@ internal sealed record ViewControls(PanelContainer Panel, SimulationViewport Ren
     internal double CameraDollyRate { get; set; }
 
     internal static string PlaybackButton(bool playing) => playing
-        ? WorkspaceText.Choose("Pause", "Пауза")
-        : WorkspaceText.Choose("Play", "Пуск");
+        ? WorkspaceText.T("Eclipses.Pause")
+        : WorkspaceText.T("ViewControls.Play");
 }
-

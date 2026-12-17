@@ -28,23 +28,20 @@ public partial class SolarSystemScene
             }
         }
         catch (Exception error) when (IsLoadError(error))
-        { _status.Text = WorkspaceText.Choose($"Could not restore observing places. {error.Message}",
-            $"Не удалось восстановить места наблюдений. {error.Message}"); }
+        { _status.Text = WorkspaceText.T("Places.CouldNotRestoreObservingPlacesError", ("error", $"{error.Message}")); }
     }
 
     private void AdvanceObserverPlaces(double delta)
     {
         try { _observerPlaces?.Advance(delta); }
         catch (Exception error) when (IsLoadError(error))
-        { _status.Text = WorkspaceText.Choose($"Could not save observing places. {error.Message}",
-            $"Не удалось сохранить места наблюдений. {error.Message}"); }
+        { _status.Text = WorkspaceText.T("Places.CouldNotSaveObservingPlacesError", ("error", $"{error.Message}")); }
     }
 
     private void FlushObserverPlaces()
     {
         try { _observerPlaces?.Flush(); }
         catch (Exception error) when (IsLoadError(error))
-        { _status.Text = WorkspaceText.Choose($"Could not save observing places. {error.Message}",
-            $"Не удалось сохранить места наблюдений. {error.Message}"); }
+        { _status.Text = WorkspaceText.T("Places.CouldNotSaveObservingPlacesError", ("error", $"{error.Message}")); }
     }
 }

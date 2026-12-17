@@ -25,8 +25,7 @@ internal sealed class ScriptMediaPlayer(SimulationViewport renderer)
             _requestsThisSecond = 0;
         }
         if (++_requestsThisSecond > 32)
-            throw new OperationUnavailableException(WorkspaceText.Choose("Script media requests are too frequent.",
-                "Сценарий слишком часто запрашивает медиафайлы."));
+            throw new OperationUnavailableException(WorkspaceText.T("ScriptMediaPlayer.ScriptMediaRequestsAreTooFrequent"));
         if (request is ScriptMediaRequest.Sound { File.Length: 0 } stop)
         {
             StopSound(stop.Channel);
@@ -34,8 +33,7 @@ internal sealed class ScriptMediaPlayer(SimulationViewport renderer)
         }
 
         if (!Attached)
-            throw new OperationUnavailableException(WorkspaceText.Choose("The script media view is closed.",
-                "Панель мультимедиа сценария закрыта."));
+            throw new OperationUnavailableException(WorkspaceText.T("ScriptMediaPlayer.TheScriptMediaViewIsClosed"));
         string asset = ResolveAsset(directory, request.File);
         using var file = File.OpenRead(asset);
         if (file.Length is <= 0 or > MaximumAssetBytes)

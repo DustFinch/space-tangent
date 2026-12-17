@@ -34,37 +34,33 @@ public partial class SolarSystemScene
 
     private void BuildEclipseControls()
     {
-        var page = _workspace.AddPage("Eclipses", WorkspaceText.Choose("Eclipses", "Затмения"), "Location");
-        page.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("A solar eclipse from the ground", "Солнечное затмение с Земли")));
-        page.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose(
-            "Try 8 April 2024 in Dallas. Watch the Moon cross the Sun, then slow down for totality. All contact times below are UTC.",
-            "Начните с 8 апреля 2024 года в Далласе. Луна закрывает Солнце, а полная фаза показана медленнее. Времена контактов ниже — UTC.")));
-        _eclipseDate = new() { Name = "EclipseDate", Text = "2024-04-08", PlaceholderText = WorkspaceText.Choose("YYYY-MM-DD", "ГГГГ-ММ-ДД") };
+        var page = _workspace.AddPage("Eclipses", WorkspaceText.T("Eclipses.Eclipses"), "Location");
+        page.AddChild(SimulatorTheme.Section(WorkspaceText.T("Eclipses.ASolarEclipseFromTheGround")));
+        page.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Eclipses.Try8April2024InDallas")));
+        _eclipseDate = new() { Name = "EclipseDate", Text = "2024-04-08", PlaceholderText = WorkspaceText.T("Eclipses.YyyyMmDd") };
         _eclipseDate.TextChanged += _ => InvalidateEclipse();
         page.AddChild(_eclipseDate);
         _eclipseSite = new() { Name = "EclipseSite" };
-        _eclipseSite.AddItem(WorkspaceText.Choose("Dallas", "Даллас"));
-        _eclipseSite.AddItem(WorkspaceText.Choose("New York", "Нью-Йорк"));
-        _eclipseSite.AddItem(WorkspaceText.Choose("This view's Earth site", "Земная площадка этого вида"));
+        _eclipseSite.AddItem(WorkspaceText.T("Eclipses.Dallas"));
+        _eclipseSite.AddItem(WorkspaceText.T("Eclipses.NewYork"));
+        _eclipseSite.AddItem(WorkspaceText.T("Eclipses.ThisViewSEarthSite"));
         _eclipseSite.ItemSelected += _ => InvalidateEclipse();
         page.AddChild(_eclipseSite);
-        AddButton(page, WorkspaceText.Choose("Find eclipse", "Найти затмение"), () => _ = FindEclipse()).Name = "FindEclipse";
-        _eclipseSummary = SimulatorTheme.Detail(WorkspaceText.Choose("Choose a date and observing place.", "Выберите дату и место наблюдения."));
+        AddButton(page, WorkspaceText.T("Eclipses.FindEclipse"), () => _ = FindEclipse()).Name = "FindEclipse";
+        _eclipseSummary = SimulatorTheme.Detail(WorkspaceText.T("Eclipses.ChooseADateAndObservingPlace"));
         _eclipseSummary.Name = "EclipseSummary";
         page.AddChild(_eclipseSummary);
         var transport = new HBoxContainer(); page.AddChild(transport);
-        _eclipsePlay = AddButton(transport, WorkspaceText.Choose("Watch · 2 min", "Смотреть · 2 мин"), PlayEclipse);
+        _eclipsePlay = AddButton(transport, WorkspaceText.T("Eclipses.Watch2Min"), PlayEclipse);
         _eclipsePlay.Name = "PlayEclipse";
-        _eclipsePause = AddButton(transport, WorkspaceText.Choose("Pause", "Пауза"), () => { _eclipseWatching = false; UpdateEclipseControls(); });
+        _eclipsePause = AddButton(transport, WorkspaceText.T("Eclipses.Pause"), () => { _eclipseWatching = false; UpdateEclipseControls(); });
         _eclipsePause.Name = "PauseEclipse";
         _eclipseProgress = new() { Name = "EclipseProgress", MinValue = 0, MaxValue = SolarEclipseExperience.DurationSeconds, Step = .01 };
         _eclipseProgress.ValueChanged += seconds => { if (ValidEclipse()) OpenEclipseAt(seconds); };
         page.AddChild(_eclipseProgress);
         _eclipsePhase = SimulatorTheme.Detail(""); _eclipsePhase.Name = "EclipsePhase"; page.AddChild(_eclipsePhase);
         _eclipseContacts = new() { Name = "EclipseContacts" }; page.AddChild(_eclipseContacts);
-        page.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose(
-            "A clear-sky close-up uses physical Sun/Moon sizes. The corona is illustrative. Clock synchronization follows the toolbar switch.",
-            "Крупный план в ясном небе: размеры Солнца и Луны физические. Корона — иллюстрация. Синхронизация часов следует переключателю вверху.")));
+        page.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Eclipses.AClearSkyCloseUpUses")));
         UpdateEclipseControls();
     }
 
@@ -75,8 +71,7 @@ public partial class SolarSystemScene
         var camera = session[_active].ObserverCamera;
         if (_eclipseSite.Selected == 2 && !camera.IsEarth) return null;
         var site = _eclipseSite.Selected switch { 0 => SolarEclipseExperience.Dallas, 1 => SolarEclipseExperience.NewYork, _ => camera.Site };
-        string name = _eclipseSite.Selected switch { 0 => WorkspaceText.Choose("Dallas", "Даллас"), 1 => WorkspaceText.Choose("New York", "Нью-Йорк"), _ => camera.CivilClock?.Name ?? WorkspaceText.Choose("Observer",
-            "Наблюдатель") };
+        string name = _eclipseSite.Selected switch { 0 => WorkspaceText.T("Eclipses.Dallas"), 1 => WorkspaceText.T("Eclipses.NewYork"), _ => camera.CivilClock?.Name ?? WorkspaceText.T("Eclipses.Observer") };
         return new(session.World, session.ViewIdentity(_active), site, date, name, session.DeltaT, _loadGeneration);
     }
 
@@ -93,7 +88,7 @@ public partial class SolarSystemScene
             _refreshPending = true;
         }
         foreach (Node child in _eclipseContacts.GetChildren()) { _eclipseContacts.RemoveChild(child); child.QueueFree(); }
-        _eclipseSummary.Text = WorkspaceText.Choose("Calculate for the selected date and site.", "Выполните расчёт для выбранной даты и площадки.");
+        _eclipseSummary.Text = WorkspaceText.T("Eclipses.CalculateForTheSelectedDateAnd");
         UpdateEclipseControls();
     }
 
@@ -103,12 +98,12 @@ public partial class SolarSystemScene
         InvalidateEclipse();
         if (CurrentEclipseContext() is not { } context)
         {
-            _eclipseSummary.Text = WorkspaceText.Choose("Enter YYYY-MM-DD and choose an Earth site.", "Введите дату ГГГГ-ММ-ДД и выберите земную площадку.");
+            _eclipseSummary.Text = WorkspaceText.T("Eclipses.EnterYyyyMmDdAndChoose");
             return;
         }
         using var cancellation = _eclipseSearch.Begin();
         using var resourceUse = _addonResources.Borrow(context.World.DistantStars);
-        _eclipseSummary.Text = WorkspaceText.Choose("Calculating eclipse contacts…", "Рассчитываются контакты затмения…");
+        _eclipseSummary.Text = WorkspaceText.T("Eclipses.CalculatingEclipseContacts");
         try
         {
             var story = await Task.Run(() => SolarEclipseExperience.Find(context.World.Ephemeris, context.Date,
@@ -116,23 +111,23 @@ public partial class SolarSystemScene
             if (cancellation.IsCancellationRequested || !CanStartSceneWork) return;
             if (context != CurrentEclipseContext())
             {
-                _eclipseSummary.Text = WorkspaceText.Choose("View or observing conditions changed. Recalculate.", "Вид или условия наблюдения изменились. Повторите расчёт.");
+                _eclipseSummary.Text = WorkspaceText.T("Eclipses.ViewOrObservingConditionsChangedRecalculate");
                 return;
             }
             if (story is null)
             {
-                _eclipseSummary.Text = WorkspaceText.Choose("No visible solar eclipse here on this UTC date.", "В эту дату UTC с данной площадки солнечное затмение не видно.");
+                _eclipseSummary.Text = WorkspaceText.T("Eclipses.NoVisibleSolarEclipseHereOn");
                 return;
             }
             _eclipseResult = (context, story);
             _eclipseSeconds = 0;
             string kind = story.Eclipse.Class switch
             {
-                EclipseClass.Total => WorkspaceText.Choose("Total solar eclipse", "Полное солнечное затмение"),
-                EclipseClass.Annular => WorkspaceText.Choose("Annular solar eclipse", "Кольцеобразное солнечное затмение"),
-                _ => WorkspaceText.Choose("Partial solar eclipse", "Частное солнечное затмение")
+                EclipseClass.Total => WorkspaceText.T("Eclipses.TotalSolarEclipse"),
+                EclipseClass.Annular => WorkspaceText.T("Eclipses.AnnularSolarEclipse"),
+                _ => WorkspaceText.T("Eclipses.PartialSolarEclipse")
             };
-            _calculatedSummary = kind + " · " + (_eclipseSite.Selected < 2 ? _eclipseSite.GetItemText(_eclipseSite.Selected) : context.Name) + "\n" + WorkspaceText.Choose("Maximum covered: ", "Максимальное покрытие: ") +
+            _calculatedSummary = kind + " · " + (_eclipseSite.Selected < 2 ? _eclipseSite.GetItemText(_eclipseSite.Selected) : context.Name) + "\n" + WorkspaceText.T("Eclipses.MaximumCovered") +
                 FormattableString.Invariant($"{story.Eclipse.Obscuration * 100:F1}%");
             foreach (var moment in story.Moments)
             {
@@ -146,21 +141,21 @@ public partial class SolarSystemScene
         catch (Exception error) when (IsLoadError(error))
         {
             if (CanStartSceneWork && context == CurrentEclipseContext())
-                _eclipseSummary.Text = WorkspaceText.Choose("Could not calculate eclipse: ", "Не удалось рассчитать затмение: ") + WorkspaceText.JourneyError(error.Message);
+                _eclipseSummary.Text = WorkspaceText.T("Eclipses.CouldNotCalculateEclipse") + WorkspaceText.JourneyError(error.Message);
         }
     }
 
     private static string EclipseMomentTitle(EclipseMomentKind kind, EclipseClass eclipse) => kind switch
     {
-        EclipseMomentKind.FirstContact => WorkspaceText.Choose("First contact", "Начало затмения"),
+        EclipseMomentKind.FirstContact => WorkspaceText.T("Eclipses.FirstContact"),
         EclipseMomentKind.CentralBegin => eclipse == EclipseClass.Total
-            ? WorkspaceText.Choose("Totality begins", "Начало полной фазы")
-            : WorkspaceText.Choose("Annularity begins", "Начало кольцеобразной фазы"),
-        EclipseMomentKind.Maximum => WorkspaceText.Choose("Maximum", "Максимум"),
+            ? WorkspaceText.T("Eclipses.TotalityBegins")
+            : WorkspaceText.T("Eclipses.AnnularityBegins"),
+        EclipseMomentKind.Maximum => WorkspaceText.T("Eclipses.Maximum"),
         EclipseMomentKind.CentralEnd => eclipse == EclipseClass.Total
-            ? WorkspaceText.Choose("Totality ends", "Конец полной фазы")
-            : WorkspaceText.Choose("Annularity ends", "Конец кольцеобразной фазы"),
-        _ => WorkspaceText.Choose("Last contact", "Конец затмения")
+            ? WorkspaceText.T("Eclipses.TotalityEnds")
+            : WorkspaceText.T("Eclipses.AnnularityEnds"),
+        _ => WorkspaceText.T("Eclipses.LastContact")
     };
 
     private void OpenEclipseAt(double seconds)
@@ -237,25 +232,25 @@ public partial class SolarSystemScene
             if (!valid) _eclipsePhase.Text = "";
             if (_eclipseResult is not null)
                 _eclipseSummary.Text = valid ? _calculatedSummary :
-                    WorkspaceText.Choose("View or observing conditions changed. Recalculate.", "Вид или условия наблюдения изменились. Повторите расчёт.");
+                    WorkspaceText.T("Eclipses.ViewOrObservingConditionsChangedRecalculate");
         }
         if (!valid || _shownEclipseEpoch == Session![_active].Epoch) return;
         _shownEclipseEpoch = Session![_active].Epoch;
         var story = _eclipseResult!.Value.Story;
         if (Session![_active].Epoch.CompareTo(story.Start) < 0 || Session[_active].Epoch.CompareTo(story.End) > 0)
         {
-            _eclipsePhase.Text = WorkspaceText.Choose("Choose a contact or watch from the beginning.", "Выберите фазу или запустите просмотр с начала.");
+            _eclipsePhase.Text = WorkspaceText.T("Eclipses.ChooseAContactOrWatchFrom");
             return;
         }
         string phase = story.StageAt(Session![_active].Epoch) switch
         {
-            EclipseStage.Before => WorkspaceText.Choose("Before first contact", "До начала затмения"),
-            EclipseStage.PartialIngress => WorkspaceText.Choose("The Moon covers the Sun", "Луна закрывает Солнце"),
+            EclipseStage.Before => WorkspaceText.T("Eclipses.BeforeFirstContact"),
+            EclipseStage.PartialIngress => WorkspaceText.T("Eclipses.TheMoonCoversTheSun"),
             EclipseStage.Central => story.Eclipse.Class == EclipseClass.Total
-                ? WorkspaceText.Choose("Totality · the solar corona", "Полная фаза · солнечная корона")
-                : WorkspaceText.Choose("Central phase · a ring of sunlight", "Центральная фаза · солнечное кольцо"),
-            EclipseStage.PartialEgress => WorkspaceText.Choose("The Sun emerges", "Солнце вновь открывается"),
-            _ => WorkspaceText.Choose("The eclipse has ended", "Затмение завершилось")
+                ? WorkspaceText.T("Eclipses.TotalityTheSolarCorona")
+                : WorkspaceText.T("Eclipses.CentralPhaseARingOfSunlight"),
+            EclipseStage.PartialEgress => WorkspaceText.T("Eclipses.TheSunEmerges"),
+            _ => WorkspaceText.T("Eclipses.TheEclipseHasEnded")
         };
         _eclipsePhase.Text = phase + "\n" + CivilTimeLabel(Session[_active].Epoch, Session.DeltaT);
     }

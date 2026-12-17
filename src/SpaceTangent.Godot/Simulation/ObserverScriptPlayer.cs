@@ -38,7 +38,7 @@ internal sealed class ObserverScriptPlayer
                 _stopEnabled(false);
                 if (script.Error is not null)
                     ClearMedia();
-                _status(script.Error ?? WorkspaceText.Choose("Lua script finished.", "Сценарий Lua завершён."));
+                _status(script.Error ?? WorkspaceText.T("ScriptPlayer.LuaScriptFinished"));
             }
         }
         if (_media.Count > 0)
@@ -66,7 +66,7 @@ internal sealed class ObserverScriptPlayer
         }
         _script = next;
         _stopEnabled(true);
-        _status(WorkspaceText.Choose("Lua script running.", "Выполняется сценарий Lua."));
+        _status(WorkspaceText.T("ScriptPlayer.LuaScriptRunning"));
         return next;
     }
 
@@ -91,7 +91,7 @@ internal sealed class ObserverScriptPlayer
         _script = null;
         _stopEnabled(false);
         ClearMedia();
-        _status(WorkspaceText.Choose("Lua script stopped.", "Сценарий Lua остановлен."));
+        _status(WorkspaceText.T("ScriptPlayer.LuaScriptStopped"));
     }
 
     internal void RemoveView(SimulationViewport renderer)

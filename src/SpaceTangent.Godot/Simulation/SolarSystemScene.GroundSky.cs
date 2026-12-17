@@ -12,8 +12,7 @@ public partial class SolarSystemScene
         var observer = Session![_active];
         if (observer.Mode != CameraMode.Surface || observer.Navigation is not null || observer.EarthObserver?.IsEarth == false)
         {
-            _status.Text = WorkspaceText.Choose("Ground sky conditions apply in the Earth surface view.",
-                "Условия наблюдения настраиваются в виде с поверхности Земли.");
+            _status.Text = WorkspaceText.T("GroundSky.GroundSkyConditionsApplyInThe");
             return;
         }
         var camera = observer.ObserverCamera;
@@ -22,8 +21,6 @@ public partial class SolarSystemScene
             : new GroundSkyConditions(4);
         Session.SetEarthObserver(_active, camera with { Conditions = conditions });
         Refresh();
-        _status.Text = conditions is { } chosen ? WorkspaceText.Choose($"Ground sky · Bortle {chosen.Bortle}",
-            $"Небо с Земли · класс {chosen.Bortle} по шкале Бортля") : WorkspaceText.Choose("Ground sky · geometric view",
-            "Небо с Земли · геометрический вид");
+        _status.Text = conditions is { } chosen ? WorkspaceText.T("GroundSky.GroundSkyBortleBortle", ("bortle", $"{chosen.Bortle}")) : WorkspaceText.T("GroundSky.GroundSkyGeometricView");
     }
 }

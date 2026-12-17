@@ -55,8 +55,7 @@ public partial class SolarSystemScene
     {
         if (!_captureConnected)
         {
-            _status.Text = WorkspaceText.Choose("A rendered viewport is needed for a screenshot.",
-                "Для снимка необходим вид с визуализацией.");
+            _status.Text = WorkspaceText.T("Recording.ARenderedViewportIsNeededFor");
             return false;
         }
         try
@@ -67,7 +66,7 @@ public partial class SolarSystemScene
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = WorkspaceText.Choose("Could not prepare screenshot. ", "Не удалось подготовить снимок. ") + error.Message;
+            _status.Text = WorkspaceText.T("Recording.CouldNotPrepareScreenshot") + error.Message;
             return false;
         }
     }
@@ -76,14 +75,12 @@ public partial class SolarSystemScene
     {
         if (!_captureConnected)
         {
-            _status.Text = WorkspaceText.Choose("A rendered viewport is needed for a screenshot.",
-                "Для снимка необходим вид с визуализацией.");
+            _status.Text = WorkspaceText.T("Recording.ARenderedViewportIsNeededFor");
             return;
         }
         CaptureNames.RequireScriptName(name);
         if (_scriptScreenshots.Count >= 32)
-            throw new OperationUnavailableException(WorkspaceText.Choose("Too many script screenshots are queued.",
-                "Слишком много снимков в очереди сценария."));
+            throw new OperationUnavailableException(WorkspaceText.T("Recording.TooManyScriptScreenshotsAreQueued"));
         string output = name.Length == 0 ? CaptureStem() + ".png" :
             Path.Combine(CaptureDirectory(), CaptureNames.WithPngExtension(name));
         // A script never replaces an existing capture: the name gets the first free numeric suffix instead.
@@ -104,8 +101,7 @@ public partial class SolarSystemScene
     {
         if (!_captureConnected || _encoding is not null || _movie is not null || Replaying)
         {
-            _status.Text = WorkspaceText.Choose("Start recording from a rendered live scene.",
-                "Начните запись в активной сцене с визуализацией.");
+            _status.Text = WorkspaceText.T("Recording.StartRecordingFromARenderedLive");
             return false;
         }
         try
@@ -113,19 +109,18 @@ public partial class SolarSystemScene
             Vector2 size = GetViewport().GetVisibleRect().Size;
             int width = (int)size.X & ~1, height = (int)size.Y & ~1;
             if (width is < 2 or > 8192 || height is < 2 or > 8192)
-                throw new OperationUnavailableException(WorkspaceText.Choose("The viewport size is outside the movie range.",
-                    "Размер вида выходит за пределы допустимого размера видео."));
+                throw new OperationUnavailableException(WorkspaceText.T("Recording.TheViewportSizeIsOutsideThe"));
             _movie = new(CaptureStem(), width, height);
             _moviePreviousFps = Engine.MaxFps;
             Engine.MaxFps = WindowRecording.FramesPerSecond;
             _movieFrameLimit = frameLimit;
             Refresh();
-            _status.Text = WorkspaceText.Choose("Recording · Shift+F10 to stop.", "Идёт запись · Shift+F10 для остановки.");
+            _status.Text = WorkspaceText.T("Recording.RecordingShiftF10ToStop");
             return true;
         }
         catch (Exception error) when (IsLoadError(error))
         {
-            _status.Text = WorkspaceText.Choose("Could not start recording. ", "Не удалось начать запись. ") + error.Message;
+            _status.Text = WorkspaceText.T("Recording.CouldNotStartRecording") + error.Message;
             return false;
         }
     }
@@ -142,15 +137,16 @@ public partial class SolarSystemScene
         {
             var result = await _encoding;
             if (CanStartSceneWork)
-                _status.Text = WorkspaceText.Choose($"Saved {result.Frames} frames · {result.Video}",
-                    $"Сохранено кадров: {result.Frames} · {result.Video}");
+                _status.Text = WorkspaceText.T("Recording.SavedFramesFramesVideo",
+                    ("frames", $"{result.Frames}"),
+                    ("video", $"{result.Video}"));
             return result;
         }
         catch (Exception error) when (IsLoadError(error))
         {
             _captureFailed = true;
             if (CanStartSceneWork)
-                _status.Text = WorkspaceText.Choose("Could not finish recording. ", "Не удалось завершить запись. ") + error.Message;
+                _status.Text = WorkspaceText.T("Recording.CouldNotFinishRecording") + error.Message;
             return null;
         }
         finally { _encoding = null; }
@@ -167,12 +163,12 @@ public partial class SolarSystemScene
                 using var image = GetViewport().GetTexture().GetImage();
                 if (image.SavePng(output) != Error.Ok)
                     throw new IOException("PNG encoding failed.");
-                _status.Text = WorkspaceText.Choose($"Screenshot saved · {output}", $"Снимок сохранён · {output}");
+                _status.Text = WorkspaceText.T("Recording.ScreenshotSavedOutput", ("output", $"{output}"));
             }
             catch (Exception error) when (IsLoadError(error))
             {
                 _captureFailed = true;
-                _status.Text = WorkspaceText.Choose("Could not save screenshot. ", "Не удалось сохранить снимок. ") + error.Message;
+                _status.Text = WorkspaceText.T("Recording.CouldNotSaveScreenshot") + error.Message;
             }
         }
         if (_scriptScreenshots.Count > 0)
@@ -187,12 +183,11 @@ public partial class SolarSystemScene
                         throw new IOException("PNG encoding failed.");
                     using var file = File.Open(scriptOutput, FileMode.CreateNew, System.IO.FileAccess.Write, FileShare.None);
                     file.Write(png);
-                    _status.Text = WorkspaceText.Choose($"Screenshot saved · {scriptOutput}", $"Снимок сохранён · {scriptOutput}");
+                    _status.Text = WorkspaceText.T("Recording.ScreenshotSavedScriptoutput", ("scriptOutput", $"{scriptOutput}"));
                 }
                 catch (Exception error) when (IsLoadError(error))
                 {
-                    _status.Text = WorkspaceText.Choose("Could not save script screenshot. ",
-                        "Не удалось сохранить снимок сценария. ") + error.Message;
+                    _status.Text = WorkspaceText.T("Recording.CouldNotSaveScriptScreenshot") + error.Message;
                     GD.Print(_status.Text);
                 }
             }
@@ -217,8 +212,7 @@ public partial class SolarSystemScene
     {
         if (MovieActive)
         {
-            _status.Text = WorkspaceText.Choose("Stop recording before opening a replay.",
-                "Перед воспроизведением остановите запись.");
+            _status.Text = WorkspaceText.T("Recording.StopRecordingBeforeOpeningAReplay");
             return false;
         }
         CloseReplay();
@@ -226,14 +220,14 @@ public partial class SolarSystemScene
         {
             _replay = ObserverReplayPlayback.Open(path, Session!.World, Session.DeltaT, out var first);
             ApplyScenario(first);
-            _status.Text = WorkspaceText.Choose($"Replaying {_replay.FrameCount} observer frames.",
-                $"Воспроизведение записи наблюдателя · кадров: {_replay.FrameCount}.");
+            _status.Text = WorkspaceText.T("Recording.ReplayingFramecountObserverFrames",
+                ("frameCount", $"{_replay.FrameCount}"));
             return true;
         }
         catch (Exception error) when (IsLoadError(error))
         {
             CloseReplay();
-            _status.Text = WorkspaceText.Choose("Could not open observer replay. ", "Не удалось открыть запись наблюдателя. ") + error.Message;
+            _status.Text = WorkspaceText.T("Recording.CouldNotOpenObserverReplay") + error.Message;
             return false;
         }
     }
@@ -269,7 +263,7 @@ public partial class SolarSystemScene
         {
             _captureFailed = true;
             CloseReplay();
-            _status.Text = WorkspaceText.Choose("Could not advance observer replay. ", "Не удалось продолжить воспроизведение. ") + error.Message;
+            _status.Text = WorkspaceText.T("Recording.CouldNotAdvanceObserverReplay") + error.Message;
             GD.Print(_status.Text);
         }
         return true;
@@ -281,7 +275,7 @@ public partial class SolarSystemScene
         for (int index = 0; index < Session!.ViewCount; index++)
             Session.SetPlaying(index, false);
         Refresh();
-        _status.Text = WorkspaceText.Choose($"Replay complete · {frames} frames", $"Воспроизведение завершено · кадров: {frames}");
+        _status.Text = WorkspaceText.T("Recording.ReplayCompleteFramesFrames", ("frames", $"{frames}"));
         GD.Print(_status.Text);
     }
 

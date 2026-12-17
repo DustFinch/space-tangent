@@ -42,6 +42,9 @@ public partial class SolarSystemScene : Control
     private bool _refreshPending;
     private BrightSkyData? _brightSky;
     private SimulatorWorkspace _workspace = null!;
+    private DesktopDisplay? _display;
+    private bool _rememberDisplay;
+    private double _displayCheck;
     private ObjectSearchPanel _objectSearch = null!;
     private Label _dataSummary = null!;
     private EarthObserverPanel _earthObserver = null!;
@@ -92,6 +95,15 @@ public partial class SolarSystemScene : Control
         _galacticSky.Published += () => Refresh();
         if (InspectStartupArchive())
             return;
+        if (DisplayServer.GetName() != "headless")
+        {
+            _display = new(GetWindow(), SettingsPath() + ".window.json");
+            _rememberDisplay = GetTree().CurrentScene == this && DesktopDisplay.InteractiveLaunch();
+            if (_rememberDisplay) _display.Restore(startFullscreen: OS.HasFeature("template"));
+            _workspace.ShowDisplayMode(_display.Fullscreen);
+            _workspace.Fullscreen.Pressed += ToggleFullscreen;
+        }
+        else _workspace.Fullscreen.Hide();
         ConnectCapture();
         var activeFrame = SimulatorTheme.Box(SimulatorTheme.Ground, SimulatorTheme.Highlight, 5, 5);
         activeFrame.BorderWidthTop = 3;
@@ -573,8 +585,24 @@ public partial class SolarSystemScene : Control
             GD.Print($"SpaceTangent SSC body catalogue ready: {world.SscBodies.Count} bodies.");
     }
 
+    private void ToggleFullscreen()
+    {
+        if (_display is null) return;
+        _display.Toggle();
+        _workspace.ShowDisplayMode(_display.Fullscreen);
+        ResetPerspectiveScale();
+    }
+
     public override void _Input(InputEvent input)
     {
+        if (input is InputEventMouse) _display?.WakeCursor();
+        if (input is InputEventKey { Pressed: true, CtrlPressed: false, MetaPressed: false, ShiftPressed: false } key &&
+            (key is { Keycode: Key.F11, AltPressed: false } or { Keycode: Key.Enter or Key.KpEnter, AltPressed: true }))
+        {
+            if (!key.Echo) ToggleFullscreen();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (HandlePlayerKey(input)) return;
         if (_gallery?.Visible == true)
         {
@@ -756,6 +784,8 @@ public partial class SolarSystemScene : Control
 
     public override void _ExitTree()
     {
+        _display?.WakeCursor();
+        if (_rememberDisplay) _display?.Save();
         _sceneClosed = true;
         FlushObserverPlaces();
         _galacticSky.Dispose();
@@ -780,6 +810,7 @@ public partial class SolarSystemScene : Control
     {
         if (what == NotificationApplicationFocusOut)
         {
+            _display?.WakeCursor();
             _shipKeys.Clear();
             Navigation.FocusLost();
         }
@@ -787,6 +818,15 @@ public partial class SolarSystemScene : Control
 
     public override void _Process(double delta)
     {
+        if (_display is not null)
+        {
+            _display.AdvanceCursor(delta, _viewHost.CleanFrame);
+            if (_rememberDisplay && (_displayCheck -= delta) <= 0)
+            {
+                _display.Observe();
+                _displayCheck = .25;
+            }
+        }
         AdvanceObserverPlaces(delta);
         if (AdvanceReplay(delta))
             return;
@@ -1043,6 +1083,7 @@ public partial class SolarSystemScene : Control
         _expanded = false;
         ResetPerspectiveScale();
         _viewHost.Relayout();
+        if (_viewHost.CleanFrame) ApplyFrameVisibility(!Watching, true);
         _split.Text = Session!.ViewCount switch
         {
             1 => WorkspaceText.Choose("Split view", "Разделить вид"),

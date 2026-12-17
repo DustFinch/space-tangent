@@ -15,6 +15,15 @@ internal partial class WorkspaceGlyph : Control
         Color ink = SimulatorTheme.Ink;
         switch (Page)
         {
+            case "Fullscreen":
+                bool inward = GetParent<Button>().ButtonPressed;
+                foreach (int x in new[] { -1, 1 })
+                foreach (int y in new[] { -1, 1 })
+                {
+                    int c = inward ? 3 : 8, end = inward ? 8 : 3;
+                    Path((12 + x * end, 12 + y * c), (12 + x * c, 12 + y * c), (12 + x * c, 12 + y * end));
+                }
+                break;
             case "Search":
                 Ring(10, 10, 5); Path((14, 14), (19, 19));
                 break;

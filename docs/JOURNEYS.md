@@ -1,5 +1,11 @@
 # Guided journeys
 
+The Windows app starts in borderless full screen on first interactive launch. Press **F11**, **Alt+Enter** or the four-corner button at the top right to switch between full screen and a window. On exit, the app remembers the monitor, window position, size and mode alongside the active settings file. A missing monitor falls back to the primary display.
+
+Press **F9** for a clean view during free flight, split-screen observation or a journey. The pointer disappears after three idle seconds and returns when moved. **Esc** or **F9** brings back the controls without leaving full screen. The next launch always shows the controls.
+
+The Windows input regression uses `WorkspaceInputSmoke.tscn` with `SPACETANGENT_DISPLAY_SMOKE_ONLY=1` on an isolated desktop. It exercises the toolbar, both shortcuts, clean views, cursor wake-up, camera preservation and window preferences. Set `SPACETANGENT_JOURNEY_CAPTURE` to keep the screenshots.
+
 Open **Journeys** on the main toolbar or use the play icon on the left rail. The list opens on the left without moving the current view. Select a preview to start or press Enter for the Dallas eclipse. Tab moves between cards. Escape closes the list. The gallery checks the loaded catalogue and renderer each time it opens. Missing inputs lead to **Packs and add-ons**. Full trajectory validation runs when the route starts.
 
 In the gallery player, press Space to pause or continue. Use the chapter list or drag the timeline to seek. **Gentle** halves the speed and dims highlights. Toggle captions independently or press F9 to hide and restore the interface.

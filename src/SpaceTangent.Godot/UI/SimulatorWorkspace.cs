@@ -34,6 +34,21 @@ internal sealed class SimulatorWorkspace
     internal BoxContainer Views { get; }
     internal Label Status { get; }
     internal Label Observation { get; }
+    internal Button Fullscreen { get; } = new()
+    {
+        Name = "ToggleFullscreen", CustomMinimumSize = new(34, 30), FocusMode = Control.FocusModeEnum.None,
+        ToggleMode = true, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+    };
+
+    internal void ShowDisplayMode(bool fullscreen)
+    {
+        Fullscreen.SetPressedNoSignal(fullscreen);
+        Fullscreen.TooltipText = (fullscreen
+            ? WorkspaceText.Choose("Return to window", "Вернуться в окно")
+            : WorkspaceText.Choose("Full screen", "На весь экран")) + " · F11 / Alt+Enter\n" +
+            WorkspaceText.Choose("Hide or show controls · F9", "Скрыть или вернуть интерфейс · F9");
+        Fullscreen.GetChild<WorkspaceGlyph>(0).QueueRedraw();
+    }
 
     internal SimulatorWorkspace(Control root, Action goTo, Action track)
     {
@@ -114,6 +129,10 @@ internal sealed class SimulatorWorkspace
             UpdateObjectCard();
         };
         header.AddChild(_detailsToggle);
+        header.AddChild(Fullscreen);
+        var displayIcon = new WorkspaceGlyph { Page = "Fullscreen", MouseFilter = Control.MouseFilterEnum.Ignore };
+        Fullscreen.AddChild(displayIcon);
+        displayIcon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         Views = new BoxContainer { Name = "Views", SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         stageContent.AddChild(Views);
         Status = SimulatorTheme.Detail("");

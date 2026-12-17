@@ -8,7 +8,7 @@ public partial class SolarSystemScene
 {
     private void UpdatePointerReadout(ViewControls controls, SkyLayerSettings sky)
     {
-        if (!sky.PointerCoordinates || controls.PointerPosition is not { } at || Input.MouseMode == Input.MouseModeEnum.Captured ||
+        if (_viewHost.CleanFrame || !sky.PointerCoordinates || controls.PointerPosition is not { } at || Input.MouseMode == Input.MouseModeEnum.Captured ||
             !new Rect2(Vector2.Zero, controls.Canvas.Size).HasPoint(at) ||
             controls.Renderer.PointerDirection(at) is not { } pointer)
         {

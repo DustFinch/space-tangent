@@ -46,6 +46,12 @@ public partial class SolarSystemScene
     private void SetPlayerMode(bool explore, bool clean)
     {
         _player!.SetMode(explore, clean);
+        ApplyFrameVisibility(explore, clean);
+    }
+
+    private void ApplyFrameVisibility(bool explore, bool clean)
+    {
+        _display?.WakeCursor();
         _workspace.SetPresentation(!explore || clean);
         _viewHost.CleanFrame = clean;
         foreach (var controls in _views)
@@ -170,8 +176,10 @@ public partial class SolarSystemScene
 
     private void ToggleCleanFrame()
     {
-        if (_visit is null) return;
-        SetPlayerMode(_player!.Exploring, !_player.Clean);
+        if (_gallery?.Visible == true) CloseGallery();
+        bool clean = !_viewHost.CleanFrame;
+        if (_visit is null) ApplyFrameVisibility(true, clean);
+        else SetPlayerMode(_player!.Exploring, clean);
         Refresh();
     }
 
@@ -229,10 +237,10 @@ public partial class SolarSystemScene
             GetViewport().SetInputAsHandled();
             return true;
         }
-        if (_visit is null || _gallery?.Visible == true) return false;
-        if (key.Keycode == Key.F9) ToggleCleanFrame();
-        else if (key.Keycode == Key.Escape && _player!.Clean) ToggleCleanFrame();
-        else if (key.Keycode == Key.Escape && Watching) Explore();
+        if (key is { Keycode: Key.F9, AltPressed: false, CtrlPressed: false, MetaPressed: false, ShiftPressed: false }
+            && InitializationFinished && Session is not null && _preparing is null) ToggleCleanFrame();
+        else if (key.Keycode == Key.Escape && _viewHost.CleanFrame) ToggleCleanFrame();
+        else if (key.Keycode == Key.Escape && Watching && _gallery?.Visible != true) Explore();
         else return false;
         GetViewport().SetInputAsHandled();
         return true;

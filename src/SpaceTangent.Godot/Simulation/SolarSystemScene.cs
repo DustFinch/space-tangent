@@ -78,10 +78,17 @@ public partial class SolarSystemScene : Control
         catch (Exception error)
         {
             GD.PushError($"SpaceTangent startup failed: {error}");
-            if (_status is not null)
-                _status.Text = WorkspaceText.Choose("Startup failed: ", "Ошибка запуска. ") + error.Message;
-            InitializationFinished = true;
+            FailStartup(WorkspaceText.Choose("Startup failed: ", "Ошибка запуска. ") + error.Message);
         }
+    }
+
+    private void FailStartup(string message)
+    {
+        if (_status is not null) _status.Text = message;
+        InitializationFinished = true;
+        if (!_startupArguments.Any(arg => arg is "--startup-exit" or "--smoke-startup")) return;
+        GD.PrintErr("SpaceTangent startup refused: " + message);
+        GetTree().Quit(1);
     }
 
     private async Task ReadyAsync()
@@ -130,18 +137,16 @@ public partial class SolarSystemScene : Control
         {
             if (!CanPublish(generation, token))
                 return;
-            _status.Text = WorkspaceText.Choose(
+            FailStartup(WorkspaceText.Choose(
                 "DE440 not found. Put the JPL file linux_p1550p2650.440 at data/de440.440 next to the program, or set SPACETANGENT_DE440 to its path.",
-                "Файл DE440 не найден. Положите файл JPL linux_p1550p2650.440 в data/de440.440 рядом с программой или укажите путь к нему в SPACETANGENT_DE440.");
-            InitializationFinished = true;
+                "Файл DE440 не найден. Положите файл JPL linux_p1550p2650.440 в data/de440.440 рядом с программой или укажите путь к нему в SPACETANGENT_DE440."));
             return;
         }
         catch (Exception error) when (IsLoadError(error))
         {
             if (!CanPublish(generation, token))
                 return;
-            _status.Text = WorkspaceText.Choose("Could not load the ephemeris. ", "Не удалось загрузить эфемериды. ") + error.Message;
-            InitializationFinished = true;
+            FailStartup(WorkspaceText.Choose("Could not load the ephemeris. ", "Не удалось загрузить эфемериды. ") + error.Message);
             return;
         }
 

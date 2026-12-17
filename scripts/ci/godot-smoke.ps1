@@ -42,6 +42,20 @@ $output = Get-Content -LiteralPath $log -Raw
 if ($output -notmatch 'SpaceTangent world ready: DE440' -or $output -notmatch 'SpaceTangent bootstrap smoke passed' -or
     $output -match '(?m)^ERROR:|SCRIPT ERROR|SHADER ERROR') { throw 'The smoke did not prove a clean simulation startup.' }
 Write-Output 'Public-data Godot startup passed.'
+try {
+    foreach ($case in @('missing', 'corrupt')) {
+        $env:SPACETANGENT_DE440 = Join-Path $scratch "$case.440"
+        if ($case -eq 'corrupt') { Set-Content -LiteralPath $env:SPACETANGENT_DE440 -Value 'invalid' }
+        foreach ($mode in @('--startup-exit', '--smoke-startup')) {
+            # A timeout returns zero and cannot be mistaken for an intentional refusal.
+            $failure = & $engine --headless --path $project --quit-after 600 -- $mode 2>&1
+            if ($LASTEXITCODE -ne 1 -or ($failure -join " ") -notmatch 'SpaceTangent startup refused:') {
+                throw "Expected an explicit launch failure for $mode with $case DE440."
+            }
+        }
+    }
+}
+finally { $env:SPACETANGENT_DE440 = $de440 }
 foreach ($duration in @('NaN', 'Infinity', '0.05', '601')) {
     $movieLog = Join-Path $scratch ('invalid-movie-' + $duration + '.log')
     & $engine --headless --path $project res://tests/StartupCommandProbe.tscn --log-file $movieLog -- --startup-movie $duration --startup-exit

@@ -22,7 +22,8 @@ public sealed record InterfaceLanguage(string Code, string NativeName)
         new("es", "Español (España)"),
         new("es-419", "Español (Latinoamérica)"),
         new("pt-BR", "Português (Brasil)"),
-        new("pt-PT", "Português (Portugal)")
+        new("pt-PT", "Português (Portugal)"),
+        new("pl", "Polski")
     ]);
 
     public static InterfaceLanguage Resolve(string? request)

@@ -72,6 +72,47 @@ float cloud_noise(vec3 position) {
     return mix(first, second, weight.z);
 }
 
+float soil_value(vec2 cell) {
+    vec3 hash = fract(cell.xyx * vec3(0.1031, 0.11369, 0.13787));
+    hash += dot(hash, hash.yzx + 31.7);
+    return fract((hash.x + hash.y) * hash.z);
+}
+
+float soil_noise(vec2 position) {
+    vec2 cell = floor(position);
+    vec2 w = smoothstep(vec2(0.0), vec2(1.0), fract(position));
+    return mix(mix(soil_value(cell), soil_value(cell + vec2(1.0, 0.0)), w.x),
+        mix(soil_value(cell + vec2(0.0, 1.0)), soil_value(cell + vec2(1.0)), w.x), w.y);
+}
+
+// Neutral terrain when no local panorama covers the ground. Keep the pattern
+// fixed in the observer's north/east frame as the camera turns.
+vec3 local_ground(vec3 ray, vec3 up, vec3 sun, vec3 moon, float pixel_size) {
+    float depression = max(-dot(ray, up), 0.0);
+    vec2 horizontal = vec2(dot(ray, site_east), dot(ray, site_north));
+    vec2 field_uv = horizontal / max(depression, 0.015);
+    float field = soil_noise(field_uv * 0.32 + vec2(15.3, 21.6));
+    // Fade fine detail before perspective compression makes it shimmer.
+    float footprint = 2.0 * tan_half_field * pixel_size / max(0.0001, depression * depression);
+    vec2 rotated = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * field_uv;
+    float grass = mix(soil_noise(rotated * 4.0), 0.5, smoothstep(0.2, 0.8, 4.0 * footprint));
+    float tuft = mix(soil_noise(field_uv * 15.0), 0.5, smoothstep(0.3, 1.1, 15.0 * footprint));
+    float grain = mix(soil_noise(rotated * 58.0), 0.5, smoothstep(0.3, 1.2, 58.0 * footprint));
+    vec3 soil = mix(vec3(0.21, 0.29, 0.17), vec3(0.45, 0.40, 0.26), field);
+    soil *= 0.57 + 0.24 * grass + 0.28 * tuft + 0.34 * grain;
+    float incidence = dot(sun, up);
+    float twilight = smoothstep(-0.15, 0.10, incidence);
+    float sunlight = sqrt(max(incidence, 0.0) * earth_solar_visibility(atmosphere_observer));
+    float moonlight = sqrt(max(0.0, lunar_strength * dot(moon, up)));
+    vec3 lit = soil * (0.035 + 0.18 * twilight + 0.85 * sunlight + vec3(0.18, 0.23, 0.32) * moonlight);
+    if (show_atmosphere) {
+        float haze = exp(-10.0 * depression);
+        vec3 mist = mix(vec3(0.48, 0.36, 0.28), vec3(0.56, 0.68, 0.75), smoothstep(0.0, 0.35, incidence));
+        lit = mix(lit, mist * (0.025 + 0.20 * twilight + 0.64 * sunlight + 0.12 * moonlight), haze);
+    }
+    return lit;
+}
+
 float cloud_cover(vec3 cloud, float regional_cover) {
     // The map provides regional coverage. A ground observer resolves local cloud detail.
     vec3 local = world_to_earth * cloud;
@@ -247,7 +288,7 @@ void fragment() {
     float ground_offset = max(0.0, eye_radius - earth_radius) * (eye_radius + earth_radius);
     float ground_discriminant = eye_projection * eye_projection - ground_offset;
     bool ground = eye_projection < 0.0 && ground_discriminant >= 0.0;
-    vec3 background = ground ? vec3(0.010, 0.009, 0.008) : vec3(0.012, 0.018, 0.035);
+    vec3 background = vec3(0.012, 0.018, 0.035);
 
     if (!ground && show_galactic_sky) {
         float dark = show_atmosphere ? 1.0 - smoothstep(-0.208, -0.087, dot(sun_dir, site_up)) : 1.0;
@@ -322,6 +363,7 @@ void fragment() {
     float sky_distance = air_exit(atmosphere_observer, ray, earth_radius + AIR_TOP_KM);
     if (ground) {
         sky_distance = ground_offset / (-eye_projection + sqrt(ground_discriminant));
+        background = local_ground(ray, site_up, sun_dir, normalize(moon_delta), SCREEN_PIXEL_SIZE.y);
     }
     float start = coverage > 0.0 ? cloud_distance : 0.0;
     vec3 sky = background;

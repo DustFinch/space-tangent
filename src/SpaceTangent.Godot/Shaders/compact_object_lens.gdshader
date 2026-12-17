@@ -491,19 +491,7 @@ vec3 face_color(vec3 d) {
     return textureLod(face5, uv, 0.0).rgb;
 }
 
-void fragment() {
-    vec3 d = normalize(v_ray);
-    float r = length(lens_position);
-    vec3 h = lens_position / r;
-    float u = lens_radius / r;
-    // This pixel on the screen, for looking bodies up along bent rays (derivatives before any branch).
-    vec4 here_clip = PROJECTION_MATRIX * vec4(d, 0.0);
-    vec2 here_ndc = here_clip.xy / here_clip.w;
-    float flip = dFdy(here_ndc.y) * dFdy(SCREEN_UV.y) < 0.0 ? -1.0 : 1.0;
-    float hole_depth = -lens_position.z;
-    // A body nearer than the hole hides the lens.
-    float here_depth = textureLod(depth_texture, SCREEN_UV, 0.0).r;
-    if (here_depth > 0.0 && view_depth(here_depth) < hole_depth) discard;
+vec3 trace_lens(vec3 d, vec3 h, float u, mat4 projection, vec2 screen_uv, vec2 here_ndc, float flip, float hole_depth) {
     float kerr_weight = 0.0;
     vec3 kerr_color = vec3(0.0);
     if (hole_spin > 0.0005 && u < 1.0 && dot(disk_normal, disk_normal) > 0.5) {
@@ -517,15 +505,14 @@ void fragment() {
             vec4 traced = kerr_trace(hole_spin, to_hole * (-lens_position / lens_radius * 2.0), to_hole * d, 2.0 * disk_outer, visual_time >= 0.0 ? visual_time : TIME, sky, origin);
             vec3 sky_dir = ex * sky.x + ey * sky.y + ez * sky.z;
             vec3 line = lens_position + (ex * origin.x + ey * origin.y + ez * origin.z) * (0.5 * lens_radius);
-            vec3 seen = dot(sky, sky) > 0.5 ? behind_hole(line, sky_dir, face_color(camera_to_sky * sky_dir), PROJECTION_MATRIX, SCREEN_UV,
+            vec3 seen = dot(sky, sky) > 0.5 ? behind_hole(line, sky_dir, face_color(camera_to_sky * sky_dir), projection, screen_uv,
                 here_ndc, flip, hole_depth) : vec3(0.0);
             if (dot(sky, sky) > 0.5) seen += lensed_glare(line, sky_dir);
             kerr_color = traced.rgb + traced.a * seen;
             kerr_weight = 1.0 - smoothstep(0.8 * limit, limit, b_rs);
-            if (kerr_weight >= 1.0) { ALBEDO = kerr_color; ALPHA = 1.0; }
+            if (kerr_weight >= 1.0) return kerr_color;
         }
     }
-    if (kerr_weight < 1.0) {
     // Below 1e-5 r_s / r the whole disk spans less than a pixel.
     vec4 disk = vec4(0.0, 0.0, 0.0, 1.0);
     if (u < 1.0 && u > 1.0e-5 && dot(disk_normal, disk_normal) > 0.5)
@@ -537,7 +524,7 @@ void fragment() {
         float psi = atan(length(side), c);
         float swept = swept_angle(u, psi, c > 0.0);
         if (swept >= 0.0) {
-            if (disk.a >= 0.999 && abs(swept - (PI - psi)) < 0.25 * pixel_angle) discard;
+            if (disk.a >= 0.999 && abs(swept - (PI - psi)) < 0.25 * pixel_angle) return vec3(-1.0);
             // The sky lies at the swept angle from the hole-to-observer direction, turned toward the view ray.
             vec3 er = -h, t = d - dot(d, er) * er;
             float tl = length(t);
@@ -546,11 +533,54 @@ void fragment() {
             // The light's straight path far from the hole passes it at the impact parameter (SchwarzschildLens.SourceLine).
             float b = sin(psi) / (u * sqrt(1.0 - u));
             vec3 line = lens_position + (sin(swept) * er - cos(swept) * t) * (b * lens_radius);
-            behind = behind_hole(line, from, face_color(camera_to_sky * from), PROJECTION_MATRIX, SCREEN_UV, here_ndc, flip, hole_depth) +
+            behind = behind_hole(line, from, face_color(camera_to_sky * from), projection, screen_uv, here_ndc, flip, hole_depth) +
                 lensed_glare(line, from);
         }
     }
-    ALBEDO = mix(disk.rgb + disk.a * behind, kerr_color, kerr_weight);
-    ALPHA = 1.0;
+    return mix(disk.rgb + disk.a * behind, kerr_color, kerr_weight);
+}
+
+void fragment() {
+    vec3 d = normalize(v_ray);
+    float r = length(lens_position);
+    vec3 h = lens_position / r;
+    float u = lens_radius / r;
+    // This pixel on the screen, for looking bodies up along bent rays (derivatives before any branch).
+    vec4 here_clip = PROJECTION_MATRIX * vec4(d, 0.0);
+    vec2 here_ndc = here_clip.xy / here_clip.w;
+    float flip = dFdy(here_ndc.y) * dFdy(SCREEN_UV.y) < 0.0 ? -1.0 : 1.0;
+    vec3 dx = dFdx(v_ray);
+    vec3 dy = dFdy(v_ray);
+    float hole_depth = -lens_position.z;
+    // A body nearer than the hole hides the lens.
+    float here_depth = textureLod(depth_texture, SCREEN_UV, 0.0).r;
+    if (here_depth > 0.0 && view_depth(here_depth) < hole_depth) discard;
+    // Mesh MSAA cannot see the photon ring inside this fullscreen quad. Trace
+    // a rotated subpixel pattern only on contrasting pixels near the shadow.
+    vec3 total = vec3(0.0);
+    int samples = 1;
+    for (int i = 0; i < 5; i++) {
+        vec2 shift = vec2(0.0);
+        if (i == 1) shift = vec2(-0.375, -0.125);
+        if (i == 2) shift = vec2(0.125, -0.375);
+        if (i == 3) shift = vec2(0.375, 0.125);
+        if (i == 4) shift = vec2(-0.125, 0.375);
+        vec3 ray = normalize(v_ray + shift.x * dx + shift.y * dy);
+        vec3 light = trace_lens(ray, h, u, PROJECTION_MATRIX, SCREEN_UV, here_ndc, flip, hole_depth);
+        if (i == 0) {
+            vec3 change = fwidth(clamp(light, vec3(0.0), vec3(1.0)));
+            if (light.x < 0.0) discard;
+            if (u < pixel_angle || u >= 1.0 || length(cross(d, h)) > 7.0 * u ||
+                    max(change.r, max(change.g, change.b)) < 0.055) {
+                total = light;
+                break;
+            }
+        }
+        // Bound exceptional brightness per sample so a grazing ray cannot
+        // saturate the entire pixel in the compatibility framebuffer.
+        total += clamp(light, vec3(0.0), vec3(1.0));
+        samples = 5;
     }
+    ALBEDO = total / float(samples);
+    ALPHA = 1.0;
 }

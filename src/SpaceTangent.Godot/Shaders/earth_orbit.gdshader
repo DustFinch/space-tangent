@@ -25,9 +25,18 @@ void vertex() {
 
 vec2 globe_uv(vec3 normal) {
     vec3 terrestrial = world_to_earth * normal;
-    float longitude = atan(terrestrial.y, terrestrial.x);
+    float longitude = dot(terrestrial.xy, terrestrial.xy) < 1e-14 ? 0.0 : atan(terrestrial.y, terrestrial.x);
     float latitude = asin(clamp(terrestrial.z, -1.0, 1.0));
-    return vec2(fract(0.5 + longitude / TAU), clamp(0.5 - latitude / PI, 0.0001, 0.9999));
+    return vec2(0.5 + longitude / TAU, clamp(0.5 - latitude / PI, 0.0001, 0.9999));
+}
+
+// Longitude repeats, latitude does not. A quad straddling the date line
+// otherwise selects the coarsest mip and draws a dashed meridian.
+vec2 globe_gradient(vec2 delta, float v) {
+    // Both sampler axes repeat. Near a pole cap the footprint to keep the
+    // mip filter from reading the opposite pole across the vertical edge.
+    float limit = max(0.00025, 0.45 * min(v, 1.0 - v));
+    return clamp(vec2(delta.x - round(delta.x), delta.y), vec2(-limit), vec2(limit));
 }
 
 void fragment() {
@@ -38,13 +47,15 @@ void fragment() {
     vec2 coordinates = globe_uv(normal);
     float direct = max(0.0, dot(normal, sun_direction)) * earth_solar_visibility(surface);
     float reflected = max(0.0, dot(normal, moon_direction)) * lunar_strength;
-    vec3 color = texture(day_map, coordinates).rgb;
+    vec2 dx = globe_gradient(dFdx(coordinates), coordinates.y);
+    vec2 dy = globe_gradient(dFdy(coordinates), coordinates.y);
+    vec3 color = textureGrad(day_map, coordinates, dx, dy).rgb;
     if (OUTPUT_IS_SRGB) {
         color = air_srgb_to_linear(color);
     }
     color *= 0.012 + 0.98 * direct + 0.075 * reflected;
     if (has_night_map) {
-        float city = texture(night_map, coordinates).r;
+        float city = textureGrad(night_map, coordinates, dx, dy).r;
         city = OUTPUT_IS_SRGB ? air_srgb_to_linear(vec3(city)).r : city;
         color += vec3(1.0, 0.69, 0.35) * (1.1 * city * (1.0 - smoothstep(0.0, 0.16, direct)));
     }
@@ -57,9 +68,12 @@ void fragment() {
     if (has_cloud_map) {
         vec2 cloud_path = earth_intersections(eye, ray, earth_radius_km + 8.0);
         float cloud_distance = cloud_path.x;
+        vec3 cloud = normalize(eye + ray * cloud_distance);
+        vec2 uv = globe_uv(cloud);
+        vec2 cloud_dx = globe_gradient(dFdx(uv), uv.y);
+        vec2 cloud_dy = globe_gradient(dFdy(uv), uv.y);
         if (cloud_distance >= 0.0 && cloud_distance < end) {
-            vec3 cloud = normalize(eye + ray * cloud_distance);
-            float coverage = texture(cloud_map, globe_uv(cloud)).r;
+            float coverage = textureGrad(cloud_map, uv, cloud_dx, cloud_dy).r;
             float daylight = max(0.0, dot(cloud, sun_direction)) * earth_solar_visibility(cloud * (earth_radius_km + 8.0));
             float moonlight = max(0.0, dot(cloud, moon_direction)) * lunar_strength;
             float brightness = 0.016 + 0.82 * daylight + 0.37 * moonlight;

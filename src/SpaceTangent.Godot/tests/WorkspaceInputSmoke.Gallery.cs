@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
 using SpaceTangent.Application;
+using SpaceTangent.Contracts;
 using SpaceTangent.Core.Ephemerides;
+using SpaceTangent.Core.Observing;
+using SpaceTangent.Core.Time;
 
 namespace SpaceTangent.Godot.Tests;
 
@@ -180,6 +183,54 @@ public partial class WorkspaceInputSmoke
         RequireScenario(atReload, Session.CaptureScenario(0), "Reloading while exploring from the gallery");
         Require(!player.Visible && !Find<Button>("PlayerResume").IsVisibleInTree(),
             "The player must never resume a camera from a retired world.");
+        await CheckEarthViews(directory, output);
+    }
+
+    private async Task CheckEarthViews(string directory, string output)
+    {
+        var path = Path.Combine(directory, "earth-views.stscene");
+        var epoch = JulianInstant.FromJulianDate(2455755, TimeScale.Tdb);
+        var sample = Session.World.Ephemeris.Sample(epoch);
+        var axes = EarthSurfaceLighting.Sample(sample, new(0, 0, 0), Session.DeltaT).EarthToWorld;
+        const double range = 49000;
+        var camera = new NavigationCamera(sample.Earth.PositionKilometers, range, 0, 0, SolarSystemSample.EarthId, true)
+        {
+            Placement = new(axes.Z * range, axes.Z * -1, axes.X * Math.Cos(.31) + axes.Y * Math.Sin(.31))
+        };
+        var earth = new ObserverView(epoch, CameraMode.Solar, SolarSystemSample.EarthId, false)
+            { Navigation = camera, FieldOfViewDegrees = 17 };
+        await Render(earth, "earth-pole");
+        await Render(earth with { Navigation = null, Mode = CameraMode.Surface, FieldOfViewDegrees = 120,
+            EarthObserver = new(new EarthSite(0, 51.48, 0), 180, -10) }, "earth-ground");
+
+        async Task Render(ObserverView view, string name)
+        {
+            ScenarioFile.Save(path, new([view], false, 0, 0, Session.DeltaT));
+            Require(_scene.LoadScenario(path), "Loading " + name);
+            for (int i = 0; i < 6; i++) await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            using var frame = _scene.Renderer(0).GetViewport().GetTexture().GetImage();
+            Require(frame.SavePng(Path.Combine(output, name + ".png")) == Error.Ok, "Saving " + name);
+            int width = frame.GetWidth(), height = frame.GetHeight();
+            if (view.Mode == CameraMode.Surface)
+            {
+                double mean = Enumerable.Range(1, 19).Average(i => frame.GetPixel(width * i / 20, height * 4 / 5).Luminance);
+                Require(mean > .08, $"The ground under the day sky must be lit, got {mean:F4}.");
+                return;
+            }
+            // Look for isolated dark quads on the June polar meridian, clear of the terminator.
+            int dots = 0;
+            for (int y = 8; y < height / 8; y++)
+            {
+                int x = (int)Math.Round(width * .5 - y * Math.Tan(.31));
+                int row = height / 2 + y;
+                var middle = Enumerable.Range(x - 2, 5).Min(i => frame.GetPixel(i, row).Luminance);
+                var sides = Math.Min(frame.GetPixel(x - 4, row).Luminance, frame.GetPixel(x + 4, row).Luminance);
+                if (middle < sides - .085f) dots++;
+            }
+            GD.Print($"Polar meridian outliers: {dots}.");
+            Require(dots <= 3, "The date line must not leave a dotted stripe across the pole.");
+        }
     }
 
     private async Task CaptureGallery(string output, string name)

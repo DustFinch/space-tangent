@@ -40,9 +40,19 @@ public partial class EarthOrbitProbe
         if (renderer.RingedAtmosphere(id) is not { Visible: true, MaterialOverride: ShaderMaterial material })
             throw new InvalidOperationException("The Saturn limb must receive the original ring opacity map.");
 
-        using var shadowed = await Frame();
+        // A thin atmosphere is measured in pixels. Keep the sample grid independent of
+        // the space taken by localized controls, including fonts with tall ascenders.
+        var viewport = (SubViewport)renderer.GetViewport();
+        var container = viewport.GetParent<SubViewportContainer>();
+        bool stretch = container.Stretch;
+        var size = viewport.Size;
         try
         {
+            container.Stretch = false;
+            viewport.Size = new Vector2I(1600, 900);
+            using var shadowed = await Frame();
+            if (shadowed.GetSize() != viewport.Size)
+                throw new InvalidOperationException("The Saturn shadow capture has not resized yet.");
             material.SetShaderParameter("cast_ring_shadows", false);
             using var unshadowed = await Frame();
             int darker = 0;
@@ -66,6 +76,8 @@ public partial class EarthOrbitProbe
         finally
         {
             material.SetShaderParameter("cast_ring_shadows", true);
+            viewport.Size = size;
+            container.Stretch = stretch;
         }
 
         async Task<Image> Frame()

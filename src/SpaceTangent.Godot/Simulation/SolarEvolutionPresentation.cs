@@ -151,7 +151,7 @@ internal sealed class SolarEvolutionPresentation
         string stage = frame.FutureGigayears >= 7 ? WorkspaceText.T("SolarEvolutionPresentation.WhiteDwarf") :
             frame.SunRadiusAu > .1 ? WorkspaceText.T("SolarEvolutionPresentation.RedGiant") : WorkspaceText.T("SolarEvolutionPresentation.ChangingSun");
         _legend.Text = WorkspaceText.T("SolarEvolutionPresentation.IllustrativeFuturegigayearsBillionYearsStageScientific",
-            ("futureGigayears", WorkspaceText.Format($"{frame.FutureGigayears:F2}")),
+            ("futureGigayears", WorkspaceText.Age(frame.FutureGigayears)),
             ("stage", $"{stage}")) +
             (lunar ? frame.EarthSurvives ? WorkspaceText.T("SolarEvolutionPresentation.EarthMoonMoondistancekilometersKmBodyRadii",
                 ("moonDistanceKilometers", WorkspaceText.Format($"{frame.MoonDistanceKilometers:N0}"))) :

@@ -209,7 +209,7 @@
   "Journeys.FastVolumes": "高速の立体表示",
   "Journeys.FromTheNebulaCentre": "星雲の中心から： ",
   "Journeys.FromTheSun": "太陽から： ",
-  "Journeys.Gyr": "十億年",
+  "Journeys.Gyr": "億年",
   "Journeys.Halley": "ハレー彗星 · ",
   "Journeys.HalleyFromEarth2Min": "地球から見たハレー彗星 · 2 分",
   "Journeys.HalleyTails": "ハレー彗星の尾",
@@ -268,7 +268,7 @@
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nドラッグ · 周回     ホイール · ズーム     ダブルクリック · リセット",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "この例では地球と月はすでに消えています。\n比較するには前の年代を選んでください。",
   "SolarEvolutionPresentation.EarthMoonMoondistancekilometersKmBodyRadii": "地球と月：{moonDistanceKilometers} km\n半径は 12 倍、距離は実際の比率",
-  "SolarEvolutionPresentation.IllustrativeFuturegigayearsBillionYearsStageScientific": "模式図 · +{futureGigayears} 十億年\n{stage} · 科学用の日時は固定\n",
+  "SolarEvolutionPresentation.IllustrativeFuturegigayearsBillionYearsStageScientific": "模式図 · +{futureGigayears} 億年\n{stage} · 科学用の日時は固定\n",
   "SolarEvolutionPresentation.RedGiant": "赤色巨星",
   "SolarEvolutionPresentation.SunSunradiusauAuMassSunmassratioSolar": "太陽：{sunRadiusAu} 天文単位 · 質量 {sunMassRatio} 太陽質量\n惑星半径は 220 倍、最小表示サイズあり\n軌道距離は実際の比率、位相は模式表示",
   "SolarEvolutionPresentation.WhiteDwarf": "白色矮星"

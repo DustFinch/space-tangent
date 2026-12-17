@@ -189,14 +189,14 @@ public partial class SolarSystemScene
     {
         if (Session is not { } session) return null;
         if (_journeyChoice.Selected > 0)
-            return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, _journeyChoice.Selected, new(2006, 1, 20), default, WorkspaceText.T("Journeys.SpaceJourney"),
+            return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, _journeyChoice.Selected, new(2006, 1, 20), default, "",
                 _journeyChoice.Selected==6 ? BlackHoleExperience.Featured[_compactObject.Selected] : null);
         if (!DateOnly.TryParseExact(WorkspaceText.Digits(_journeyDate.Text), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var date)) return null;
         var observer = session[_active].ObserverCamera;
         if (_journeySite.Selected == 2 && !observer.IsEarth) return null;
         var site = _journeySite.Selected switch { 0 => HalleyExperience.SidingSpring, 1 => HalleyExperience.LaSilla, _ => observer.Site };
-        string name = _journeySite.Selected switch { 0 => "Siding Spring", 1 => "La Silla", _ => observer.CivilClock?.Name ?? WorkspaceText.T("Eclipses.Observer") };
+        string name = _journeySite.Selected switch { 0 => "Siding Spring", 1 => "La Silla", _ => observer.CivilClock?.Name ?? Application.Localization.LanguagePack.Load("en").Text("Eclipses.Observer") };
         return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, 0, date, site, name);
     }
 
@@ -214,7 +214,7 @@ public partial class SolarSystemScene
         }
         _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer = null;
         _journeySearch.Cancel(); _journeyPlayback?.Pause();
-        _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _galacticJourney = null; _evolutionJourney = null; _nebulaJourney = null; _compactJourney = null; _journeyContext = null; _journeyDistance = "";
+        _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _galacticJourney = null; _evolutionJourney = null; _nebulaJourney = null; _compactJourney = null; _journeyContext = null; _journeyDistance = ""; _measurement = default;
         foreach (Node child in _journeyChapters.GetChildren()) { _journeyChapters.RemoveChild(child); child.QueueFree(); }
         _journeySummary.Text = WorkspaceText.T("Journeys.StartTheSelectedJourney");
         UpdateJourneyControls();
@@ -256,13 +256,7 @@ public partial class SolarSystemScene
             _journeyContext = context; _halleyJourney = halley; _missionJourney = mission; _galacticJourney = galactic; _journeyPlayback = new(timeline);
             _journeyRenderer = _views[_active].Renderer;
             _journeyProgress.MaxValue = timeline.DurationSeconds;
-            _journeySummary.Text = halley is not null ? WorkspaceText.T("Journeys.Halley") + context.SiteName + "\n" +
-                FormattableString.Invariant($"{context.Date:yyyy-MM-dd} · UTC · {halley.PeakAltitudeDegrees:F1}°") : mission is not null ?
-                WorkspaceText.T("Journeys.NewHorizons20062015ImportedTrajectory") :
-                galactic is not null ? WorkspaceText.T("Journeys.MilkyWayAndromedaIllustrativeFlightPhysical") :
-                _evolutionJourney is not null ? WorkspaceText.T("Journeys.SolarEvolutionIllustrativeScientificDateAnd") :
-                _nebulaJourney is not null ? (context.Kind == 4 ? WorkspaceText.T("Journeys.RingNebula") : WorkspaceText.T("Journeys.DumbbellNebula")) + WorkspaceText.T("Journeys.IllustrativeVolumePhysicalDateHeld") :
-                _compactObject.GetItemText(_compactObject.Selected) + WorkspaceText.T("Journeys.SupportedCameraTourPhysicalDateHeld");
+            DescribeActiveJourney(context);
             foreach (var chapter in timeline.Chapters)
             {
                 var button = AddButton(_journeyChapters, JourneyTitle(chapter), () =>
@@ -279,6 +273,47 @@ public partial class SolarSystemScene
         }
     }
 
+    private void DescribeActiveJourney(JourneyContext context)
+    {
+        _journeySummary.Text = _halleyJourney is not null ? WorkspaceText.T("Journeys.Halley") + context.SiteName + "\n" +
+            FormattableString.Invariant($"{context.Date:yyyy-MM-dd} · UTC · ") + WorkspaceText.Quantity($"{_halleyJourney.PeakAltitudeDegrees:F1}°") : _missionJourney is not null ?
+            WorkspaceText.T("Journeys.NewHorizons20062015ImportedTrajectory") :
+            _galacticJourney is not null ? WorkspaceText.T("Journeys.MilkyWayAndromedaIllustrativeFlightPhysical") :
+            _evolutionJourney is not null ? WorkspaceText.T("Journeys.SolarEvolutionIllustrativeScientificDateAnd") :
+            _nebulaJourney is not null ? (context.Kind == 4 ? WorkspaceText.T("Journeys.RingNebula") : WorkspaceText.T("Journeys.DumbbellNebula")) + WorkspaceText.T("Journeys.IllustrativeVolumePhysicalDateHeld") :
+            _compactObject.GetItemText(_compactObject.Selected) + WorkspaceText.T("Journeys.SupportedCameraTourPhysicalDateHeld");
+    }
+
+    private enum Measure { None, Age, BlackHole, Nebula, Galaxies, Flyby }
+
+    // Retain the numbers, not the translated text, when changing language during a pause.
+    private readonly record struct JourneyMeasurement(Measure Kind, double Value, double Second = 0,
+        double Third = 0, ObjectId? Body = null, bool Turning = false)
+    {
+        public string Describe()
+        {
+            string ly = WorkspaceText.T("Journeys.Ly");
+            string km = WorkspaceText.T("Journeys.Km");
+            return Kind switch
+            {
+                Measure.Age => WorkspaceText.T("Journeys.IllustrativeFutureAge") +
+                    WorkspaceText.Quantity($"{WorkspaceText.Age(Value)} {WorkspaceText.T("Journeys.Gyr")}"),
+                Measure.BlackHole => WorkspaceText.Quantity($"{Value:F1} r_s · r_s = {Second:N0} {km}") +
+                    "\n" + WorkspaceText.T("Journeys.CatalogueMass") + WorkspaceText.Quantity($"{Third:G4} M☉"),
+                Measure.Nebula => WorkspaceText.T("Journeys.FromTheNebulaCentre") + WorkspaceText.Quantity($"{Value:F2} {ly}"),
+                Measure.Galaxies => WorkspaceText.T("Journeys.FromTheSun") + WorkspaceText.Quantity($"{Value:N1} {ly}") +
+                    "\n" + WorkspaceText.T("Journeys.ToAndromeda") + WorkspaceText.Quantity($"{Second:N0} {ly}"),
+                Measure.Flyby => (Turning ? WorkspaceText.T("Journeys.TurningTowards") : "") +
+                    (Body == NewHorizonsExperience.Jupiter ? WorkspaceText.T("Journeys.Jupiter") :
+                        Body == SolarSystemSample.EarthId ? WorkspaceText.T("Journeys.Earth") : WorkspaceText.T("Journeys.Pluto")) +
+                    " · " + WorkspaceText.Quantity($"{Value:N0} {km}"),
+                _ => ""
+            };
+        }
+    }
+
+    private JourneyMeasurement _measurement;
+
     private bool ApplyJourneyPosition()
     {
         try
@@ -291,8 +326,7 @@ public partial class SolarSystemScene
                 session.SetPlaying(_active, false);
                 var frame = _evolutionJourney.At(_journeyPlayback.Seconds);
                 _views[_active].Renderer.SetEvolution(frame, (EvolutionView)_evolutionView.Selected, _journeyPlayback.Seconds);
-                _journeyDistance = WorkspaceText.T("Journeys.IllustrativeFutureAge") +
-                    FormattableString.Invariant($"{frame.FutureGigayears:F2} {WorkspaceText.T("Journeys.Gyr")}");
+                _measurement = new(Measure.Age, frame.FutureGigayears);
                 _journeyExpectedMode = session[_active].Mode;
             }
             else if(_compactJourney is not null)
@@ -300,16 +334,15 @@ public partial class SolarSystemScene
                 var camera=_compactJourney.CameraAt(_journeyPlayback.Seconds);
                 session.OpenJourneyCamera(_active,epoch,camera,55);
                 _views[_active].Renderer.SetCompactJourneyTime(_journeyPlayback.Seconds);
-                _journeyDistance=FormattableString.Invariant($"{camera.RangeKilometers/_compactJourney.Hole.SchwarzschildRadiusKilometers:F1} r_s · r_s = {_compactJourney.Hole.SchwarzschildRadiusKilometers:N0} {WorkspaceText.T("Journeys.Km")}\n")+
-                    WorkspaceText.T("Journeys.CatalogueMass")+FormattableString.Invariant($"{_compactJourney.Hole.MassSolar:G4} M☉");
+                _measurement = new(Measure.BlackHole, camera.RangeKilometers / _compactJourney.Hole.SchwarzschildRadiusKilometers,
+                    _compactJourney.Hole.SchwarzschildRadiusKilometers, _compactJourney.Hole.MassSolar);
                 _journeyExpectedMode=CameraMode.Solar;
             }
             else if (_nebulaJourney is not null)
             {
                 var camera = _nebulaJourney.CameraAt(_journeyPlayback.Seconds);
                 session.OpenJourneyCamera(_active, epoch, camera, 65);
-                _journeyDistance = WorkspaceText.T("Journeys.FromTheNebulaCentre") +
-                    FormattableString.Invariant($"{camera.Placement!.Value.OffsetKilometers.Length / StellarEntry.KilometersPerLightYear:F2} {WorkspaceText.T("Journeys.Ly")}");
+                _measurement = new(Measure.Nebula, camera.Placement!.Value.OffsetKilometers.Length / StellarEntry.KilometersPerLightYear);
                 _journeyExpectedMode = CameraMode.Solar;
             }
             else if (_galacticJourney is not null)
@@ -317,18 +350,14 @@ public partial class SolarSystemScene
                 var view = _galacticJourney.ViewAt(_journeyPlayback.Seconds);
                 session.OpenJourneyCamera(_active, epoch, view.Camera, view.FieldOfViewDegrees);
                 session.SelectObject(_active, _journeyPlayback.Seconds >= 185 ? new ObjectId("dso/m31") : SolarSystemSample.SunId);
-                _journeyDistance = WorkspaceText.T("Journeys.FromTheSun") + FormattableString.Invariant($"{view.SolarDistanceLightYears:N1} {WorkspaceText.T("Journeys.Ly")}\n") +
-                    WorkspaceText.T("Journeys.ToAndromeda") + FormattableString.Invariant($"{view.AndromedaDistanceLightYears:N0} {WorkspaceText.T("Journeys.Ly")}");
+                _measurement = new(Measure.Galaxies, view.SolarDistanceLightYears, view.AndromedaDistanceLightYears);
                 _journeyExpectedMode = CameraMode.Solar;
             }
             else if (_missionJourney is not null)
             {
                 var view = _missionJourney.ViewAt(session.World, _journeyPlayback.Seconds);
                 session.OpenJourneyCamera(_active, epoch, view.Camera, view.FieldOfViewDegrees);
-                _journeyDistance = (view.LookingAt == NewHorizonsExperience.Jupiter ? WorkspaceText.T("Journeys.Jupiter") :
-                    view.LookingAt == SolarSystemSample.EarthId ? WorkspaceText.T("Journeys.Earth") : WorkspaceText.T("Journeys.Pluto")) +
-                    FormattableString.Invariant($" · {view.DistanceKilometers:N0} {WorkspaceText.T("Journeys.Km")}");
-                if (view.Turning) _journeyDistance = WorkspaceText.T("Journeys.TurningTowards") + _journeyDistance;
+                _measurement = new(Measure.Flyby, view.DistanceKilometers, Body: view.LookingAt, Turning: view.Turning);
                 _journeyExpectedMode = CameraMode.Solar;
             }
             else
@@ -340,6 +369,7 @@ public partial class SolarSystemScene
                 session.SelectObject(_active, _halleyJourney.Comet);
                 _journeyExpectedMode = CameraMode.Surface;
             }
+            _journeyDistance = _measurement.Describe();
             if (_evolutionJourney is not null) session.ClearGuidedSky();
             else session.ShowGuidedSky(_active, _compactJourney is not null ? GuidedSky.Compact :
                 _galacticJourney is not null || _nebulaJourney is not null ? GuidedSky.Volume :

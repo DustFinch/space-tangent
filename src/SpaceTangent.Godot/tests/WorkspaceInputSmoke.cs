@@ -776,6 +776,7 @@ public partial class WorkspaceInputSmoke : Node
         string? section = control.Name.ToString() switch
         {
             "LayersTab" => "SearchTab",
+            "HelpTab" => "SettingsTab",
             "TimeTab" or "EphemeridesTab" or "CalendarsTab" or "EventsTab" or "ChartsTab" or "EclipsesTab" => "LocationTab",
             "ScriptsTab" or "JourneysTab" => "BookmarksTab",
             "GoToObject" or "TrackObject" => "ObjectDetailsToggle",

@@ -131,7 +131,7 @@ internal sealed class ObserverViewHost
         int index = Views.Count;
         var frame = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         int CurrentIndex() => Views.FindIndex(view => ReferenceEquals(view.Panel, frame));
-        frame.LayoutDirection = Control.LayoutDirectionEnum.Locale;
+        frame.LayoutDirection = _panels.IsLayoutRtl() ? Control.LayoutDirectionEnum.Rtl : Control.LayoutDirectionEnum.Ltr;
         _panels.AddChild(frame);
         var panel = new VBoxContainer();
         frame.AddChild(panel);

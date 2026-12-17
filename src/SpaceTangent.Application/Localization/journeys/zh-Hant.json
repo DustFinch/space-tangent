@@ -209,7 +209,7 @@
   "Journeys.FastVolumes": "快速體積效果",
   "Journeys.FromTheNebulaCentre": "距星雲中心： ",
   "Journeys.FromTheSun": "距太陽： ",
-  "Journeys.Gyr": "十億年",
+  "Journeys.Gyr": "億年",
   "Journeys.Halley": "哈雷彗星 · ",
   "Journeys.HalleyFromEarth2Min": "從地球看哈雷彗星 · 2 分鐘",
   "Journeys.HalleyTails": "哈雷彗星的彗尾",
@@ -268,7 +268,7 @@
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\n拖曳 · 環繞     滾輪 · 縮放     按兩下 · 重設",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "在此示例中，地球和月球已不復存在。\n請選擇更早的年代進行比較。",
   "SolarEvolutionPresentation.EarthMoonMoondistancekilometersKmBodyRadii": "地球與月球：{moonDistanceKilometers} 公里\n天體半徑 ×12，距離按比例顯示",
-  "SolarEvolutionPresentation.IllustrativeFuturegigayearsBillionYearsStageScientific": "示意 · +{futureGigayears} 十億年\n{stage} · 科學日期固定\n",
+  "SolarEvolutionPresentation.IllustrativeFuturegigayearsBillionYearsStageScientific": "示意 · +{futureGigayears} 億年\n{stage} · 科學日期固定\n",
   "SolarEvolutionPresentation.RedGiant": "紅巨星",
   "SolarEvolutionPresentation.SunSunradiusauAuMassSunmassratioSolar": "太陽：{sunRadiusAu} 天文單位 · 質量 {sunMassRatio} 個太陽質量\n行星半徑 ×220，設有最小可見尺寸\n軌道距離按比例顯示，軌道相位為示意",
   "SolarEvolutionPresentation.WhiteDwarf": "白矮星"

@@ -32,6 +32,7 @@ internal sealed class SimulatorWorkspace
 
     internal HFlowContainer Toolbar { get; }
     internal BoxContainer Views { get; }
+    internal Control PlayerOverlay { get; } = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     internal Label Status { get; }
     internal Label Observation { get; }
     internal Button Fullscreen { get; } = new()
@@ -102,6 +103,8 @@ internal sealed class SimulatorWorkspace
         layout.AddChild(stage);
         var stageContent = new VBoxContainer();
         stage.AddChild(stageContent);
+        // Keep playback controls over the stage, clear of the language picker and rail.
+        stage.AddChild(PlayerOverlay);
         var header = new HBoxContainer();
         _header = header;
         stageContent.AddChild(header);

@@ -38,14 +38,14 @@ internal sealed class JourneyPlayer
         _title = new Label { Name = "PlayerTitle", ThemeTypeVariation = "WorkspaceTitle", ClipText = true,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         heading.AddChild(_title);
-        _time = new Label { Name = "PlayerTime" };
+        _time = new Label { Name = "PlayerTime", TextDirection = Control.TextDirection.Ltr };
         heading.AddChild(_time);
         _caption = SimulatorTheme.Detail("");
         _caption.Name = "PlayerCaption";
         _caption.AddThemeColorOverride("font_color", SimulatorTheme.Ink);
         _caption.AddThemeFontSizeOverride("font_size", 16);
         lines.AddChild(_caption);
-        _slider = new HSlider { Name = "PlayerProgress", Step = .01 };
+        _slider = new HSlider { Name = "PlayerProgress", Step = .01, LayoutDirection = Control.LayoutDirectionEnum.Ltr };
         _slider.ValueChanged += value => actions.Seek(value);
         lines.AddChild(_slider);
         _commands = new HFlowContainer();

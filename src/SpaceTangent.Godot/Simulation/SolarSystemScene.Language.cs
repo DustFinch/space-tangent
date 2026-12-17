@@ -49,6 +49,7 @@ public partial class SolarSystemScene
         SetLanguage(choice);
         SimulatorTheme.RefreshFonts(Theme);
         _translations.Apply();
+        foreach (var view in _views) view.Panel.LayoutDirection = LayoutDirection;
         _viewHost.Translations.Apply();
         _workspace.LanguageChanged();
         _objectSearch.Refresh();
@@ -56,6 +57,14 @@ public partial class SolarSystemScene
         _lastJourneyReadout = null;
         _lastJourneyControls = null;
         DescribeJourney();
+        _lastEclipseControls = null;
+        if (_eclipseResult is { } result)
+            DescribeEclipse(result.Context, result.Story);
+        if (_journeyContext is { } context)
+        {
+            DescribeActiveJourney(context);
+            _journeyDistance = _measurement.Describe();
+        }
         if (_journeyPlayback is { } route)
         {
             int chapter = 0;

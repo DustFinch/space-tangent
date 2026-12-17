@@ -23,7 +23,7 @@ public partial class SolarSystemScene
         bool eclipse = visit.Offer.Id == JourneyId.Eclipse;
         if (eclipse ? !ValidEclipse() : !ValidJourney()) return;
         if (_player is null)
-            _translations.Build(this, () => _player = new JourneyPlayer(this, new(TogglePlayer, SeekPlayer, ChangePlayerAngle,
+            _translations.Build(this, () => _player = new JourneyPlayer(_workspace.PlayerOverlay, new(TogglePlayer, SeekPlayer, ChangePlayerAngle,
                 Explore, ResumeRoute, () => EndVisit(false), () => EndVisit(true), ToggleCleanFrame)));
         DescribePlayer(visit);
         _player!.Start();
@@ -96,7 +96,8 @@ public partial class SolarSystemScene
         }
         var playback = _journeyPlayback!;
         var chapter = WorkspaceText.Chapter(playback.Position.Chapter);
-        int period = chapter.Caption.IndexOf(". ", StringComparison.Ordinal);
+        int period = chapter.Caption.IndexOfAny(['。', '۔', '।']);
+        if (period < 0) period = chapter.Caption.IndexOf(". ", StringComparison.Ordinal);
         string subtitle = period < 0 ? chapter.Caption : chapter.Caption[..(period + 1)];
         if (visit.Offer.Id == JourneyId.Evolution) clock = _journeyDistance;
         _player!.ShowFrame(playback.Playing, playback.Seconds, clock, subtitle);

@@ -209,7 +209,7 @@
   "Journeys.FastVolumes": "快速体积效果",
   "Journeys.FromTheNebulaCentre": "距星云中心： ",
   "Journeys.FromTheSun": "距太阳： ",
-  "Journeys.Gyr": "十亿年",
+  "Journeys.Gyr": "亿年",
   "Journeys.Halley": "哈雷彗星 · ",
   "Journeys.HalleyFromEarth2Min": "从地球看哈雷彗星 · 2 分钟",
   "Journeys.HalleyTails": "哈雷彗星的彗尾",
@@ -268,7 +268,7 @@
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\n拖动 · 环绕     滚轮 · 缩放     双击 · 重置",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "在此示例中，地球和月球已不复存在。\n请选择更早的年代进行比较。",
   "SolarEvolutionPresentation.EarthMoonMoondistancekilometersKmBodyRadii": "地球与月球：{moonDistanceKilometers} 千米\n天体半径 ×12，距离按比例显示",
-  "SolarEvolutionPresentation.IllustrativeFuturegigayearsBillionYearsStageScientific": "示意 · +{futureGigayears} 十亿年\n{stage} · 科学日期固定\n",
+  "SolarEvolutionPresentation.IllustrativeFuturegigayearsBillionYearsStageScientific": "示意 · +{futureGigayears} 亿年\n{stage} · 科学日期固定\n",
   "SolarEvolutionPresentation.RedGiant": "红巨星",
   "SolarEvolutionPresentation.SunSunradiusauAuMassSunmassratioSolar": "太阳：{sunRadiusAu} 天文单位 · 质量 {sunMassRatio} 个太阳质量\n行星半径 ×220，设有最小可见尺寸\n轨道距离按比例显示，轨道相位为示意",
   "SolarEvolutionPresentation.WhiteDwarf": "白矮星"

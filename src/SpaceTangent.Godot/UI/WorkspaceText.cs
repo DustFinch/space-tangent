@@ -26,6 +26,14 @@ internal static class WorkspaceText
     internal static string Digits(string text) => LanguagePack.NumericInput(text);
     internal static string Format(FormattableString value) => value.ToString(Pack.Culture);
 
+    // Keep signs, decimal marks and unit symbols in physical order inside a right-to-left line.
+    internal static string Quantity(FormattableString value) =>
+        Pack.Language.RightToLeft ? "\u2066" + Format(value) + "\u2069" : Format(value);
+
+    // Chinese and Japanese readers use units of a hundred million years.
+    internal static string Age(double gigayears) => Pack.Language.Code is "zh-Hans" or "zh-Hant" or "ja"
+        ? Format($"{gigayears * 10:F1}") : Format($"{gigayears:F2}");
+
     internal static string Pilot(ShipPilot pilot) => pilot switch
     {
         ShipPilot.Manual => T("Names.Manual"),

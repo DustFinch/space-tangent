@@ -71,7 +71,13 @@ public partial class SolarSystemScene
         var camera = session[_active].ObserverCamera;
         if (_eclipseSite.Selected == 2 && !camera.IsEarth) return null;
         var site = _eclipseSite.Selected switch { 0 => SolarEclipseExperience.Dallas, 1 => SolarEclipseExperience.NewYork, _ => camera.Site };
-        string name = _eclipseSite.Selected switch { 0 => WorkspaceText.T("Eclipses.Dallas"), 1 => WorkspaceText.T("Eclipses.NewYork"), _ => camera.CivilClock?.Name ?? WorkspaceText.T("Eclipses.Observer") };
+        // This name enters the observer clock and may be saved in a scenario.
+        var canonical = Application.Localization.LanguagePack.Load("en");
+        string name = _eclipseSite.Selected switch
+        {
+            0 => canonical.Text("Eclipses.Dallas"), 1 => canonical.Text("Eclipses.NewYork"),
+            _ => camera.CivilClock?.Name ?? canonical.Text("Eclipses.Observer")
+        };
         return new(session.World, session.ViewIdentity(_active), site, date, name, session.DeltaT, _loadGeneration);
     }
 
@@ -121,20 +127,13 @@ public partial class SolarSystemScene
             }
             _eclipseResult = (context, story);
             _eclipseSeconds = 0;
-            string kind = story.Eclipse.Class switch
-            {
-                EclipseClass.Total => WorkspaceText.T("Eclipses.TotalSolarEclipse"),
-                EclipseClass.Annular => WorkspaceText.T("Eclipses.AnnularSolarEclipse"),
-                _ => WorkspaceText.T("Eclipses.PartialSolarEclipse")
-            };
-            _calculatedSummary = kind + " · " + (_eclipseSite.Selected < 2 ? _eclipseSite.GetItemText(_eclipseSite.Selected) : context.Name) + "\n" + WorkspaceText.T("Eclipses.MaximumCovered") +
-                FormattableString.Invariant($"{story.Eclipse.Obscuration * 100:F1}%");
             foreach (var moment in story.Moments)
             {
-                var button = AddButton(_eclipseContacts, EclipseMomentTitle(moment.Kind, story.Eclipse.Class) + "\n" + CivilTimeLabel(moment.Epoch, context.DeltaT), () =>
+                var button = AddButton(_eclipseContacts, "", () =>
                 { if (ValidEclipse()) OpenEclipseAt(story.SecondsAt(moment.Epoch)); });
                 button.Name = "Eclipse" + moment.Kind;
             }
+            DescribeEclipse(context, story);
             UpdateEclipseControls();
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
@@ -212,6 +211,20 @@ public partial class SolarSystemScene
     private readonly record struct EclipseControls(SolarEclipseExperience? Story, bool Valid, bool Watching, bool Surface);
     private EclipseControls? _lastEclipseControls;
     private JulianInstant? _shownEclipseEpoch;
+    private void DescribeEclipse(EclipseContext context, SolarEclipseExperience story)
+    {
+        string kind = story.Eclipse.Class switch
+        {
+            EclipseClass.Total => WorkspaceText.T("Eclipses.TotalSolarEclipse"),
+            EclipseClass.Annular => WorkspaceText.T("Eclipses.AnnularSolarEclipse"),
+            _ => WorkspaceText.T("Eclipses.PartialSolarEclipse")
+        };
+        _calculatedSummary = kind + " · " + (_eclipseSite.Selected < 2 ? _eclipseSite.GetItemText(_eclipseSite.Selected) : context.Name) + "\n" + WorkspaceText.T("Eclipses.MaximumCovered") +
+            WorkspaceText.Quantity($"{story.Eclipse.Obscuration * 100:F1}%");
+        foreach (var (button, moment) in _eclipseContacts.GetChildren().OfType<Button>().Zip(story.Moments))
+            button.Text = EclipseMomentTitle(moment.Kind, story.Eclipse.Class) + "\n" + CivilTimeLabel(moment.Epoch, context.DeltaT);
+    }
+
     private string _calculatedSummary = "";
 
     private void UpdateEclipseControls()

@@ -42,7 +42,7 @@ internal sealed record PlanetTextures(IReadOnlyDictionary<ObjectId, Texture2D> S
         bool published = false;
         try
         {
-            await Task.Run(() =>
+            var decoding = Task.Run(() =>
             {
                 for (int index = 0; index < requests.Count; index++)
                 {
@@ -59,6 +59,8 @@ internal sealed record PlanetTextures(IReadOnlyDictionary<ObjectId, Texture2D> S
                     groundImages[index] = PrepareGroundMap(image);
                 }
             }, cancellation);
+            using (FinishNativeWorkOnCancel(decoding, cancellation))
+                await decoding;
             // This continuation runs on Godot's main thread. A closed/replaced scene must never publish GPU resources.
             cancellation.ThrowIfCancellationRequested();
             if (canPublish is not null && !canPublish())
@@ -168,10 +170,18 @@ internal sealed record PlanetTextures(IReadOnlyDictionary<ObjectId, Texture2D> S
 
     internal static async Task<Texture2D?> ReadAsync(string root, string file, CancellationToken cancellation, Func<bool> canPublish)
     {
-        using Image? image = await Task.Run(() => Decode(root, file), cancellation);
+        var decoding = Task.Run(() => Decode(root, file), cancellation);
+        using var lifetime = FinishNativeWorkOnCancel(decoding, cancellation);
+        using Image? image = await decoding;
         CheckOwner(cancellation, canPublish);
         return image is null ? null : RuntimeProfile.Run("textures.publish-one", () => ImageTexture.CreateFromImage(image));
     }
+
+    // Godot frees native Images after scene teardown. Cancellation stops between maps, but cannot
+    // interrupt a decode or resize. Wait only for that worker, never for a main-thread continuation.
+    // WaitAny leaves cancellation and exception handling to the original await.
+    private static CancellationTokenRegistration FinishNativeWorkOnCancel(Task worker, CancellationToken token) =>
+        token.Register(() => Task.WaitAny(worker));
 
     private static void CheckOwner(CancellationToken cancellation, Func<bool>? canPublish)
     {

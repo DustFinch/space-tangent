@@ -3,7 +3,7 @@
 This Windows x64 candidate opens on Earth and includes seven offline journeys, public maps and DE440. The gallery stays in the left panel. Rotate the evolving Sun by dragging, zoom with the wheel and double-click to reset the camera.
 
 - F11 and Alt+Enter toggle full screen. F9 hides the controls. Settings includes an exit action for borderless displays.
-- Russian and English cover workspace tools and observer messages. Numeric fields accept a decimal comma. Separate lunar terrain coordinates with semicolons when using decimal commas.
+- The offline language menu covers 25 locales across the workspace, guide and seven journeys. You can search by a localized name, the original designation or a catalogue ID. Numeric fields accept a decimal comma. Separate lunar terrain coordinates with semicolons when using decimal commas.
 - The runtime uses .NET 10. Recording waits for pending encoding during shutdown. Satellite updates preserve usable cached orbits on failed or delayed responses.
 - Existing user data and optional observation packs stay outside the ZIP. Keep copies of your own settings and scenarios when testing a candidate.
 

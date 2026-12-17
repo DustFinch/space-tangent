@@ -11,6 +11,7 @@ namespace SpaceTangent.Godot.UI;
 internal static class WorkspaceText
 {
     private static LanguagePack _pack = LanguagePack.Load(TranslationServer.GetLocale());
+    internal static LanguagePack Pack => _pack;
     internal static bool Russian => _pack.Language.Code == "ru";
     internal static string T(string key, params ReadOnlySpan<(string Name, string Value)> fields) =>
         _pack.Text(key, fields);
@@ -32,35 +33,44 @@ internal static class WorkspaceText
 
     internal static string Event(ObservationCaption? caption, string fallback)
     {
-        if (!Russian || caption is not { } item) return fallback;
-        string eclipse = item.Eclipse switch
+        if (caption is not { } item) return fallback;
+        string angle(int digits) => item.Degrees.ToString($"F{digits}", _pack.Culture);
+        string name = PlanetName(item.Name ?? "");
+        string other = PlanetName(item.Other ?? T("Event.Target"));
+        if (item.Kind is ObservationKind.SolarEclipse or ObservationKind.LunarEclipse)
         {
-            EclipseClass.Total => "Полное",
-            EclipseClass.Annular => "Кольцеобразное",
-            EclipseClass.Penumbral => "Полутеневое",
-            _ => "Частное"
-        };
+            bool lunar = item.Kind == ObservationKind.LunarEclipse;
+            string description = (lunar, item.Eclipse) switch
+            {
+                (true, EclipseClass.Total) => T("Event.LunarTotal"),
+                (true, EclipseClass.Penumbral) => T("Event.LunarPenumbral"),
+                (true, _) => T("Event.LunarPartial"),
+                (false, EclipseClass.Total) => T("Event.SolarTotal"),
+                (false, EclipseClass.Annular) => T("Event.SolarAnnular"),
+                _ => T("Event.SolarPartial")
+            };
+            return !item.Local ? description : T(lunar ? "Event.LocalMoon" : "Event.Local", ("event", description));
+        }
         return item.Kind switch
         {
-            ObservationKind.NewMoon => "Новолуние",
-            ObservationKind.FirstQuarter => "Первая четверть",
-            ObservationKind.FullMoon => "Полнолуние",
-            ObservationKind.LastQuarter => "Последняя четверть",
-            ObservationKind.Opposition => $"Противостояние · {item.Name}",
-            ObservationKind.Elongation => $"Наибольшая элонгация · {item.Name} · {item.Degrees:F2}°",
+            ObservationKind.NewMoon => T("Event.NewMoon"),
+            ObservationKind.FirstQuarter => T("Event.FirstQuarter"),
+            ObservationKind.FullMoon => T("Event.FullMoon"),
+            ObservationKind.LastQuarter => T("Event.LastQuarter"),
+            ObservationKind.Opposition => T("Event.Opposition", ("name", name)),
+            ObservationKind.Elongation => T("Event.Elongation", ("name", name), ("angle", angle(2))),
             ObservationKind.Season => item.Degrees switch
             {
-                0 => "Мартовское равноденствие", 90 => "Июньское солнцестояние",
-                180 => "Сентябрьское равноденствие", _ => "Декабрьское солнцестояние"
+                0 => T("Event.March"), 90 => T("Event.June"),
+                180 => T("Event.September"), _ => T("Event.December")
             },
-            ObservationKind.Approach => $"Сближение · {item.Name} / {item.Other ?? "цель"} · {item.Degrees:F3}°",
-            ObservationKind.SolarEclipse => $"{eclipse} солнечное затмение" + (item.Local ? " · в месте наблюдения" : ""),
-            ObservationKind.LunarEclipse => $"{eclipse} лунное затмение" + (item.Local ? " · Луна над горизонтом" : ""),
-            ObservationKind.Shadow => $"Тень спутника {item.Name} на Юпитере · сферическая модель",
-            ObservationKind.MeteorPeak => $"Максимум потока {item.Name} · только дата",
-            ObservationKind.Flare => $"{item.Name} вспышка · блеск {item.Magnitude:F1} · высота {item.Degrees:F1}°",
-            ObservationKind.Pass => $"Пролёт {item.Name} · максимальная высота {item.Degrees:F1}°",
-            ObservationKind.Conjunction => $"Соединение {item.Name} и {item.Other} · расстояние {item.Degrees:F3}°",
+            ObservationKind.Approach => T("Event.Approach", ("name", name), ("other", other), ("angle", angle(3))),
+            ObservationKind.Shadow => T("Event.Shadow", ("name", name)),
+            ObservationKind.MeteorPeak => T("Event.MeteorPeak", ("name", name)),
+            ObservationKind.Flare => T("Event.Flare", ("name", name),
+                ("magnitude", item.Magnitude.ToString("F1", _pack.Culture)), ("angle", angle(1))),
+            ObservationKind.Pass => T("Event.Pass", ("name", name), ("angle", angle(1))),
+            ObservationKind.Conjunction => T("Event.Conjunction", ("name", name), ("other", other), ("angle", angle(3))),
             _ => fallback
         };
     }

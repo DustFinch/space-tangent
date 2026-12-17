@@ -375,6 +375,11 @@ public partial class SolarSystemScene : Control
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.RightDragOrbitAroundTheCamera")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.WheelZoomTheNavigationCamera")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.EscStopAFlightOrClose")));
+        foreach (string topic in new[] { "Guide.Start", "Guide.Search", "Guide.Views", "Guide.Site", "Guide.Layers", "Guide.Addons", "Guide.Capture", "Guide.Fix", "Guide.Terms" })
+        {
+            help.AddChild(SimulatorTheme.Section(WorkspaceText.T(topic)));
+            help.AddChild(SimulatorTheme.Detail(WorkspaceText.T($"{topic}.body")));
+        }
         UpdateLoadedInputs();
         _workspace.Open("Search");
     }

@@ -104,7 +104,7 @@ internal sealed class ObserverTimePanel
             if (_otherCalendarDay != civilDay?.DayNumber || _otherCalendars.Text.Length == 0)
             {
                 _otherCalendarDay = civilDay?.DayNumber;
-                _otherCalendars.Text = civilDay is { } date ? CivilCalendarDisplay.Format(date, WorkspaceText.Russian) : WorkspaceText.T("Time.CivilCalendarsUnavailableAtThisEpoch");
+                _otherCalendars.Text = civilDay is { } date ? CivilCalendarDisplay.Format(date, WorkspaceText.Pack) : WorkspaceText.T("Time.CivilCalendarsUnavailableAtThisEpoch");
             }
         }
         _playFromPanel.Text = ViewControls.PlaybackButton(active.Playing);

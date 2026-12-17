@@ -50,6 +50,11 @@ public partial class WorkspaceInputSmoke
             await OpenPlace(saved.EnglishName, saved);
             await Click(Find<Button>("LocationTab"));
             var map = Find<EarthSiteMap>("EarthSiteMap");
+            // A previous page visit may have scrolled the map out of view.
+            for (Node? node = map.GetParent(); node is not null; node = node.GetParent())
+                if (node is ScrollContainer scroll) scroll.EnsureControlVisible(map);
+            await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
+            await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
             if (DisplayServer.GetName() != "headless" &&
                 System.Environment.GetEnvironmentVariable("SPACETANGENT_MAP_CAPTURE") is { Length: > 0 } capture)
             {
@@ -71,7 +76,8 @@ public partial class WorkspaceInputSmoke
                 Tree.Root.PushInput(up, inLocalCoords: true);
             await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
             Require(Session[0].EarthObserver?.Site == observatory.ObserverSite && Session[1] == right,
-                "Clicking Paranal on the map must apply the original coordinates to only the active view.");
+                $"Paranal click at {screen} must update only this site. Map {map.GetGlobalRect()}, " +
+                $"site {Session[0].EarthObserver?.Site}, expected {observatory.ObserverSite}, right unchanged {Session[1] == right}.");
             await FillField("SavedSiteName", "Параналь · карта");
             await Click(Find<Button>("SaveEarthSite"));
             await Until(() => Session.World.EarthPlaces.Places.Any(place => place.Name == "Параналь · карта"),

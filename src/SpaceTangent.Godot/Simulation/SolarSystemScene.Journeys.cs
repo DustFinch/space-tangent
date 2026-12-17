@@ -191,7 +191,7 @@ public partial class SolarSystemScene
         if (_journeyChoice.Selected > 0)
             return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, _journeyChoice.Selected, new(2006, 1, 20), default, WorkspaceText.T("Journeys.SpaceJourney"),
                 _journeyChoice.Selected==6 ? BlackHoleExperience.Featured[_compactObject.Selected] : null);
-        if (!DateOnly.TryParseExact(_journeyDate.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (!DateOnly.TryParseExact(WorkspaceText.Digits(_journeyDate.Text), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var date)) return null;
         var observer = session[_active].ObserverCamera;
         if (_journeySite.Selected == 2 && !observer.IsEarth) return null;

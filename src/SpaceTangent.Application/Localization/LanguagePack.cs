@@ -13,7 +13,8 @@ public sealed record InterfaceLanguage(string Code, string NativeName)
 
     public static IReadOnlyList<InterfaceLanguage> Supported { get; } = Array.AsReadOnly<InterfaceLanguage>(
     [
-        new("en", "English"), new("ru", "Русский")
+        new("en", "English"),
+        new("ru", "Русский")
     ]);
 
     public static InterfaceLanguage Resolve(string? request)
@@ -80,11 +81,11 @@ public sealed partial class LanguagePack
     public string Text(string key, params ReadOnlySpan<(string Name, string Value)> fields)
     {
         string text = Find(key) ?? throw new KeyNotFoundException(key);
-        return fields.IsEmpty ? text : Substitute(text, fields);
+        return fields.IsEmpty ? text : Substitute(text, fields, Language.RightToLeft);
     }
 
     // One pass: braces in a user-entered name must not expand into subsequent parameters.
-    internal static string Substitute(string text, ReadOnlySpan<(string Name, string Value)> fields)
+    internal static string Substitute(string text, ReadOnlySpan<(string Name, string Value)> fields, bool isolate = false)
     {
         var result = new StringBuilder(text.Length);
         int start = 0;
@@ -97,11 +98,35 @@ public sealed partial class LanguagePack
             int i = 0;
             while (i < fields.Length && !name.SequenceEqual(fields[i].Name)) i++;
             if (i == fields.Length) throw new FormatException($"Unknown placeholder: {name}");
-            result.Append(text, start, open - start).Append(fields[i].Value);
+            result.Append(text, start, open - start);
+            string value = fields[i].Value;
+            if (isolate && value.Length != 0) result.Append('\u2068').Append(value).Append('\u2069');
+            else result.Append(value);
             start = end + 1;
         }
         return result.Append(text, start, text.Length - start).ToString();
     }
+
+    public string ObjectCount(int count) =>
+        Text("ObjectSearch.Count." + Cardinal(Language.Code, count), ("count", count.ToString("N0", Culture)));
+
+    // Normalize only numeric user input, never a file, identifier or command-line argument.
+    public static string NumericInput(string text)
+    {
+        if (text.All(char.IsAscii)) return text.Replace(',', '.');
+        var result = new StringBuilder(text.Length);
+        foreach (char c in text)
+        {
+            if (char.IsAsciiDigit(c)) result.Append(c);
+            else if (char.IsDigit(c)) result.Append((char)('0' + CharUnicodeInfo.GetDecimalDigitValue(c)));
+            else result.Append(c switch { ',' or '٫' or '．' => '.', '−' or '－' => '-', '：' => ':', _ => c });
+        }
+        return result.ToString();
+    }
+
+    public static bool TryNumber(string text, out double value) =>
+        double.TryParse(NumericInput(text), NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+            && double.IsFinite(value);
 
     // Cardinal categories for non-negative integral UI counts. Scientific quantities use explicit symbols.
     public static string Cardinal(string language, int value)

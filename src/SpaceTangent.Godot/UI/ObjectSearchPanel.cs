@@ -179,8 +179,8 @@ internal sealed class ObjectSearchPanel
         var matches = page.Items;
         _first = matches.FirstOrDefault();
         _resultCount.Text = page.Total > 100
-            ? $"{WorkspaceText.T("ObjectSearch.First100Of")} {page.Total}"
-            : $"{WorkspaceText.T("ObjectSearch.Objects")} · {page.Total}";
+            ? WorkspaceText.T("ObjectSearch.First100Of", ("count", page.Total.ToString("N0", WorkspaceText.Pack.Culture)))
+            : WorkspaceText.Pack.ObjectCount(page.Total);
         var figures = _filter == 0 ? WorkspaceText.Pack.FindConstellations(_query.Text).Take(8).ToList() : [];
         if (_first is null && figures.Count == 0)
             _results.AddChild(SimulatorTheme.Detail(WorkspaceText.T("ObjectSearch.NoMatchingObjects")));

@@ -84,4 +84,24 @@ public sealed class LocalizationTests
         }
         finally { File.Delete(path); Directory.Delete(directory); }
     }
+
+    [Fact]
+    public void LocalNumbersAndBidirectionalValuesStayOnThePresentationBoundary()
+    {
+        Assert.True(LanguagePack.TryNumber("−۱۲٫۵", out var height));
+        Assert.Equal(-12.5, height);
+        Assert.True(LanguagePack.TryNumber("১০০,০", out var altitude));
+        Assert.Equal(100, altitude);
+        Assert.Equal("-0044-03-15", LanguagePack.NumericInput("−００４４-०३-१५"));
+        Assert.Equal("23:45", LanguagePack.NumericInput("٢٣：٤٥"));
+        foreach (string invalid in new[] { "1,23.4", "٤٫٠٫٠", "Infinity", "", "1e999" })
+            Assert.False(LanguagePack.TryNumber(invalid, out _));
+        var ru = LanguagePack.Load("ru");
+        Assert.Equal("21 объект", ru.ObjectCount(21));
+        Assert.Equal("2 объекта", ru.ObjectCount(2));
+        Assert.Equal("11 объектов", ru.ObjectCount(11));
+        Assert.Equal("1 object", LanguagePack.Load("en").ObjectCount(1));
+        Assert.Equal("\u2068Jason-1\u2069 · \u2068M31\u2069", LanguagePack.Substitute("{craft} · {target}",
+            [("craft", "Jason-1"), ("target", "M31")], isolate: true));
+    }
 }

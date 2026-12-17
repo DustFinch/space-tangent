@@ -16,7 +16,7 @@ KNOWN = {
     "SolarSystemScene.PointerCoordinates.cs": {"Ser"},
     "SolarSystemScene.Tours.cs": {"SpaceTangent Lua"},
     "SolarSystemScene.cs": {"JPL DE440"},
-    "ObserverViewHost.cs": {"JD TDB ↵", "° FOV"},
+    "ObserverViewHost.cs": {"JD TDB · Enter", "° FOV"},
     "JourneyGallery.cs": {"New Horizons"},
     "JourneyPlayer.cs": {"Toggle", "Angle", "Explore", "Resume", "Stay", "Return", "Clean"},
     "ObserverLayersPanel.cs": {"Starlink"},

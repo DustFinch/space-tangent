@@ -169,7 +169,7 @@ internal sealed class ObserverViewHost
         var selection = new OptionButton();
         selection.ItemSelected += item => _actions.SelectSatellite(CurrentIndex(), (int)item);
         tools.AddChild(selection);
-        var timelineEpoch = new LineEdit { Name = "TimelineEpoch", PlaceholderText = "JD TDB ↵", Visible = false,
+        var timelineEpoch = new LineEdit { Name = "TimelineEpoch", PlaceholderText = "JD TDB · Enter", Visible = false,
             TooltipText = WorkspaceText.T("ViewHost.EnterATdbJulianDateSuch") };
         timelineEpoch.TextSubmitted += text => _actions.SeekTimeline(CurrentIndex(), text);
         panel.AddChild(timelineEpoch);

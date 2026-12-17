@@ -66,7 +66,7 @@ public partial class SolarSystemScene
 
     private EclipseContext? CurrentEclipseContext()
     {
-        if (Session is not { } session || !DateOnly.TryParseExact(_eclipseDate.Text, "yyyy-MM-dd",
+        if (Session is not { } session || !DateOnly.TryParseExact(WorkspaceText.Digits(_eclipseDate.Text), "yyyy-MM-dd",
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) return null;
         var camera = session[_active].ObserverCamera;
         if (_eclipseSite.Selected == 2 && !camera.IsEarth) return null;

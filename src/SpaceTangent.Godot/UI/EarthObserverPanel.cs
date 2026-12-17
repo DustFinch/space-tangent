@@ -172,8 +172,8 @@ internal sealed class EarthObserverPanel
                         ? frame.Horizontal(state.PositionKilometers) : null;
                 if (sky is { } position)
                     _coordinates.Text = WorkspaceText.T("Earth.AltitudeAltitudedegreesAzimuthAzimuthdegrees",
-                        ("altitudeDegrees", FormattableString.Invariant($"{position.AltitudeDegrees:F2}")),
-                        ("azimuthDegrees", FormattableString.Invariant($"{position.AzimuthDegrees:F2}")));
+                        ("altitudeDegrees", WorkspaceText.Format($"{position.AltitudeDegrees:F2}")),
+                        ("azimuthDegrees", WorkspaceText.Format($"{position.AzimuthDegrees:F2}")));
             }
             _twilight.Text = (world.Catalogue.Find(camera.SurfaceBody)?.Name ?? camera.SurfaceBody.Value) +
                 WorkspaceText.T("Earth.ReferenceEllipsoidGeometricCoordinatesNoEarth");
@@ -205,13 +205,13 @@ internal sealed class EarthObserverPanel
                     if (coordinates is { } horizontal)
                     {
                         string azimuth = horizontal.AzimuthDegrees is { } az
-                            ? FormattableString.Invariant($"{az:F2}°") : "undefined";
+                            ? WorkspaceText.Format($"{az:F2}°") : "—";
                         _coordinates.Text = WorkspaceText.T("Earth.AltitudeAltitudedegreesAzimuthAzimuth",
-                            ("altitudeDegrees", FormattableString.Invariant($"{horizontal.AltitudeDegrees:F2}")),
+                            ("altitudeDegrees", WorkspaceText.Format($"{horizontal.AltitudeDegrees:F2}")),
                             ("azimuth", $"{azimuth}"));
                         if (camera.Conditions is { Refraction: true } air)
                             _coordinates.Text += WorkspaceText.T("Earth.ApparentAltitudeAltitude",
-                                ("altitude", FormattableString.Invariant($"{air.ApparentAltitude(horizontal.AltitudeDegrees, camera.Site):F2}")));
+                                ("altitude", WorkspaceText.Format($"{air.ApparentAltitude(horizontal.AltitudeDegrees, camera.Site):F2}")));
                     }
                 }
                 catch (ArgumentOutOfRangeException)
@@ -226,17 +226,17 @@ internal sealed class EarthObserverPanel
         if (camera.Conditions is { } conditions)
             _coordinates.Text += WorkspaceText.T("Earth.BortleBortlePressureHpa",
                 ("bortle", $"{conditions.Bortle}"),
-                ("pressure", FormattableString.Invariant($"{conditions.PressureAt(camera.Site):F0}")));
+                ("pressure", WorkspaceText.Format($"{conditions.PressureAt(camera.Site):F0}")));
         if (night is not null)
         {
             _coordinates.Text += WorkspaceText.T("Earth.NightOf") + HistoricalLabel(night.EveningDate);
             if (night.UpperCulmination is { Target: { } peak } culmination)
                 _coordinates.Text += WorkspaceText.T("Earth.CulminationAltitudedegreesTime",
-                    ("altitudeDegrees", FormattableString.Invariant($"{peak.AltitudeDegrees:F1}")),
+                    ("altitudeDegrees", WorkspaceText.Format($"{peak.AltitudeDegrees:F1}")),
                     ("time", $"{Time(culmination.Epoch, model)}"));
             if (night.BestDarkSample is { Target: { } dark } best)
                 _coordinates.Text += WorkspaceText.T("Earth.BestDarkSampleAltitudedegreesTime",
-                    ("altitudeDegrees", FormattableString.Invariant($"{dark.AltitudeDegrees:F1}")),
+                    ("altitudeDegrees", WorkspaceText.Format($"{dark.AltitudeDegrees:F1}")),
                     ("time", $"{Time(best.Epoch, model)}"));
         }
         try

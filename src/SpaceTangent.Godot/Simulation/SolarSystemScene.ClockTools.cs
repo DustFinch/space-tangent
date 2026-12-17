@@ -24,7 +24,7 @@ public partial class SolarSystemScene
                 bool enable = !session[_active].LightTimeDelayed;
                 _status.Text = session.TrySetLightTimeDelay(_active, enable, out double seconds)
                     ? WorkspaceText.T("ClockTools.LightTimeSecondsSClockMoved",
-                        ("seconds", FormattableString.Invariant($"{seconds:G6}")),
+                        ("seconds", WorkspaceText.Format($"{seconds:G6}")),
                         ("direction", WorkspaceText.T(enable ? "Direction.Back" : "Direction.Forward")))
                     : WorkspaceText.T("ClockTools.SelectABodyWithALight");
                 Refresh();
@@ -34,12 +34,12 @@ public partial class SolarSystemScene
                     return false;
                 _status.Text = session.LightTimeSeconds(_active) is { } delay
                     ? WorkspaceText.T("ClockTools.LightTravelTimeDelayS",
-                        ("delay", FormattableString.Invariant($"{delay:G6}")))
+                        ("delay", WorkspaceText.Format($"{delay:G6}")))
                     : WorkspaceText.T("ClockTools.SelectABodyToMeasureIts");
                 return true;
         }
         _status.Text = WorkspaceText.T("ClockTools.PlaybackSpeed",
-            ("speed", FormattableString.Invariant($"{session.CurrentPlaybackRate(_active):G6}")));
+            ("speed", WorkspaceText.Format($"{session.CurrentPlaybackRate(_active):G6}")));
         Refresh();
         return true;
     }

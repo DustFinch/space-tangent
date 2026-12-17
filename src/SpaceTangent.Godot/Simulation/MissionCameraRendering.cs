@@ -180,10 +180,10 @@ internal sealed class MissionCameraRendering
         double distance = (state - center).PositionKilometers.Length;
         ProbeStatus = centerId == probe.Track.Carrier
             ? WorkspaceText.T("MissionCameraRendering.AttachedToCassiniDistanceM",
-                ("distance", FormattableString.Invariant($"{distance * 1000:F2}")))
+                ("distance", WorkspaceText.Format($"{distance * 1000:F2}")))
             : snapshot.Epoch.CompareTo(probe.Track.Landing) < 0
                 ? WorkspaceText.T("MissionCameraRendering.FreeFlightDistanceKmFromTitan",
-                    ("distance", FormattableString.Invariant($"{distance:F1}")))
+                    ("distance", WorkspaceText.Format($"{distance:F1}")))
                 : WorkspaceText.T("MissionCameraRendering.LandedOnTitan");
         return true;
     }

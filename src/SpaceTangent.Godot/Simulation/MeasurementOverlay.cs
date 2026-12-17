@@ -105,8 +105,8 @@ internal partial class MeasurementOverlay : Control
             string names = $"{world.Catalogue.Find(from)?.Name} – {world.Catalogue.Find(to)?.Name}";
             _distanceText = WorkspaceText.T("MeasurementOverlay.NamesDistanceKmLightLightS",
                 ("names", $"{names}"),
-                ("distance", FormattableString.Invariant($"{distance:N1}")),
-                ("light", FormattableString.Invariant($"{light:G4}")));
+                ("distance", WorkspaceText.Format($"{distance:N1}")),
+                ("light", WorkspaceText.Format($"{light:G4}")));
             if (renderPose is { } pose &&
                 renderer.ProjectNavigationPoint(pose, first.PositionKilometers) is { } a &&
                 renderer.ProjectNavigationPoint(pose, second.PositionKilometers) is { } b)

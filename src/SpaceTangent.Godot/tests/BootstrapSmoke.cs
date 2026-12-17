@@ -675,7 +675,7 @@ public partial class BootstrapSmoke : Node
         Require(Math.Abs(left.SunDirection.Length() - 1) < 1e-6f && Math.Abs(right.SunDirection.Length() - 1) < 1e-6f,
             "The terrain shader requires unit light directions.");
         var coordinates = scene.FindChildren("*", "LineEdit", recursive: true, owned: false).OfType<LineEdit>()
-            .First(field => field.PlaceholderText == UI.WorkspaceText.Choose("Lon°, lat°, width km ↵", "Долгота°; широта°; ширина, км ↵"));
+            .First(field => field.PlaceholderText == UI.WorkspaceText.T("ViewHost.LonLatWidthKm"));
         ObserverView untouched = session[1];
         coordinates.EmitSignal(LineEdit.SignalName.TextSubmitted, "-20, 10, 600");
         Require(session[0].Terrain == new LunarTerrainCamera(-20, 10, 600) && session[1] == untouched,

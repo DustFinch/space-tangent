@@ -86,7 +86,7 @@ public partial class SolarSystemScene
                 ("yearCountNext", $"{result.Year.Count(row => row.VisibleAtNight is true)}")) +
                 (result.BestNight is { } best ? WorkspaceText.T("Charts.BestMidnightBestBestnightaltitude",
                     ("best", $"{best}"),
-                    ("bestNightAltitude", FormattableString.Invariant($"{result.BestNightAltitude:F1}"))) : WorkspaceText.T("Charts.NoQualifyingMidnightSample")) +
+                    ("bestNightAltitude", WorkspaceText.Format($"{result.BestNightAltitude:F1}"))) : WorkspaceText.T("Charts.NoQualifyingMidnightSample")) +
                 WorkspaceText.T("Charts.BottomStripGreenVisibleGreyNot");
             _moonChart.SetData(0, 180, [result.MoonAngles.Select(row => row.MoonSeparationDegrees).ToArray()]);
             foreach (var row in result.Days)
@@ -94,9 +94,9 @@ public partial class SolarSystemScene
                 var maximum = row.Day.Maximum;
                 string text = row.Date + " · " + Clock(row.Day.Rise) + " / " + Clock(maximum?.Epoch) + " / " + Clock(row.Day.Set) + "\n" +
                     WorkspaceText.T("Charts.AltitudeAltitudedegreesEstMagMagnitudeElongation",
-                        ("altitudeDegrees", FormattableString.Invariant($"{maximum?.AltitudeDegrees:F1}")),
-                        ("magnitude", FormattableString.Invariant($"{maximum?.Magnitude:F1}")),
-                        ("elongationDegrees", FormattableString.Invariant($"{maximum?.ElongationDegrees:F1}"))) +
+                        ("altitudeDegrees", WorkspaceText.Format($"{maximum?.AltitudeDegrees:F1}")),
+                        ("magnitude", WorkspaceText.Format($"{maximum?.Magnitude:F1}")),
+                        ("elongationDegrees", WorkspaceText.Format($"{maximum?.ElongationDegrees:F1}"))) +
                     (row.Day.CompleteCoverage ? "" : WorkspaceText.T("Charts.PartialNoData"));
                 var button = AddButton(_chartTable, text, () => { if (maximum is { } at) SeekChart(at.Epoch); });
                 button.Disabled = maximum is null;

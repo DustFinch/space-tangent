@@ -85,8 +85,8 @@ public partial class SolarSystemScene
         _status.Text = WorkspaceText.T("Optics.ProfiletubeProfileeyepieceMagnificationFieldTruefielddegreesState",
             ("profileTube", $"{profile.Tube.Name}"),
             ("profileEyepiece", $"{profile.Eyepiece.Name}"),
-            ("magnification", FormattableString.Invariant($"{profile.Magnification():F0}")),
-            ("trueFieldDegrees", FormattableString.Invariant($"{profile.TrueFieldDegrees():F3}")),
+            ("magnification", WorkspaceText.Format($"{profile.Magnification():F0}")),
+            ("trueFieldDegrees", WorkspaceText.Format($"{profile.TrueFieldDegrees():F3}")),
             ("state", WorkspaceText.T(optics.Active ? "Optics.ActiveState" : "Optics.StoredState")));
     }
 }

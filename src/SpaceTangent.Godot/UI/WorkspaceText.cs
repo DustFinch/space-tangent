@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
 using SpaceTangent.Application.Localization;
-using System.Globalization;
 using SpaceTangent.Application;
 using SpaceTangent.Core.World;
 using SpaceTangent.Core.Observing;
@@ -22,8 +21,10 @@ internal static class WorkspaceText
 
     // Text fields allow either decimal mark. File formats and command-line options remain invariant.
     internal static bool TryNumber(string text, out double value) =>
-        double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value)
-        && double.IsFinite(value);
+        LanguagePack.TryNumber(text, out value);
+
+    internal static string Digits(string text) => LanguagePack.NumericInput(text);
+    internal static string Format(FormattableString value) => value.ToString(Pack.Culture);
 
     internal static string Pilot(ShipPilot pilot) => pilot switch
     {

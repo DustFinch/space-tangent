@@ -66,10 +66,10 @@ public partial class SolarSystemScene
         _status.Text = pulsar is not null
             ? WorkspaceText.T("SkyMarkers.MarkernamePulsarPeriodDetailS",
                 ("markerName", $"{marker.Name}"),
-                ("detail", FormattableString.Invariant($"{marker.Detail:G5}")))
+                ("detail", WorkspaceText.Format($"{marker.Detail:G5}")))
             : WorkspaceText.T("SkyMarkers.MarkernameQuasarZDetail",
                 ("markerName", $"{marker.Name}"),
-                ("detail", FormattableString.Invariant($"{marker.Detail:G5}")));
+                ("detail", WorkspaceText.Format($"{marker.Detail:G5}")));
         return true;
 
         static string Key(string value) => string.Concat(value.Where(character => !char.IsWhiteSpace(character))).ToUpperInvariant();

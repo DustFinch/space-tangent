@@ -62,15 +62,15 @@ public partial class SolarSystemScene
                     ("date", $"{result.Date}"),
                     ("targetsCount", $"{result.Targets.Count}")) +
                     WorkspaceText.T("Tonight.SunBelowSunlimitdegrees",
-                        ("sunLimitDegrees", FormattableString.Invariant($"{result.SunLimitDegrees:F2}"))) +
+                        ("sunLimitDegrees", WorkspaceText.Format($"{result.SunLimitDegrees:F2}"))) +
                     CivilTimeLabel(result.From!.Value, context.Model) + " → " + CivilTimeLabel(result.To!.Value, context.Model)
             };
             foreach (var target in result.Targets)
             {
                 string text = target.Name + " · " + target.Kind + "\n" + CivilTimeLabel(target.Best, context.Model) +
                     WorkspaceText.T("Tonight.AltitudeAltitudedegreesEstMagMagnitude",
-                        ("altitudeDegrees", FormattableString.Invariant($"{target.BestDirection.AltitudeDegrees:F1}")),
-                        ("magnitude", FormattableString.Invariant($"{target.Magnitude:F1}")));
+                        ("altitudeDegrees", WorkspaceText.Format($"{target.BestDirection.AltitudeDegrees:F1}")),
+                        ("magnitude", WorkspaceText.Format($"{target.Magnitude:F1}")));
                 var button = AddButton(_tonightRows, text, () =>
                 {
                     if (context != CurrentTonightContext()) { _status.Text = WorkspaceText.T("Tonight.RecalculateTonightSVisibilityForThis"); return; }

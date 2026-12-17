@@ -1562,8 +1562,8 @@ public partial class SolarSystemScene : Control
 
     private void SeekUtc(string dateText, string clockText)
     {
-        string[] clock = clockText.Split(':');
-        if (!HistoricalDate.TryParse(dateText, out HistoricalDate date, out long dateTime) || dateTime != 0 ||
+        string[] clock = WorkspaceText.Digits(clockText).Split(':');
+        if (!HistoricalDate.TryParse(WorkspaceText.Digits(dateText), out HistoricalDate date, out long dateTime) || dateTime != 0 ||
             clock.Length != 3 || !Parse(clock[0], out int hour) || !Parse(clock[1], out int minute) ||
             !Parse(clock[2], out int second) || hour > 23 || minute > 59 || second > 60)
         {
@@ -1704,8 +1704,8 @@ public partial class SolarSystemScene : Control
             string darkness = place.Bortle is { } bortle ? WorkspaceText.T("Workspace.BortleBortle", ("bortle", $"{bortle}")) : "";
             string zone = place.TimeZone.Length == 0 ? "" : "\n" + place.TimeZone;
             return details + region + WorkspaceText.T("Workspace.LatitudeLatitudedegreesLongitudeLongitudedegreesAltitudeAltitudemeters",
-                ("latitudeDegrees", FormattableString.Invariant($"{place.LatitudeDegrees:F4}")),
-                ("longitudeDegrees", FormattableString.Invariant($"{place.LongitudeDegrees:F4}")),
+                ("latitudeDegrees", WorkspaceText.Format($"{place.LatitudeDegrees:F4}")),
+                ("longitudeDegrees", WorkspaceText.Format($"{place.LongitudeDegrees:F4}")),
                 ("altitudeMeters", FormattableString.Invariant($"{place.AltitudeMeters:G}"))) + darkness + zone;
         }
         if (world.FindSurfaceSite(target.Id) is { } site)
@@ -1713,31 +1713,31 @@ public partial class SolarSystemScene : Control
             var parent = world.Catalogue.Find(site.Body)?.Name ?? site.Body.Value;
             return details + WorkspaceText.T("Workspace.OnParentLatitudedegreesLatitudeLongitudedegreesLongitude",
                 ("parent", $"{parent}"),
-                ("latitudeDegrees", FormattableString.Invariant($"{site.Definition.LatitudeDegrees:F2}")),
-                ("longitudeDegrees", FormattableString.Invariant($"{site.Definition.LongitudeDegrees:F2}")));
+                ("latitudeDegrees", WorkspaceText.Format($"{site.Definition.LatitudeDegrees:F2}")),
+                ("longitudeDegrees", WorkspaceText.Format($"{site.Definition.LongitudeDegrees:F2}")));
         }
         if (world.FindStellarTarget(target.Id) is { } spatial)
         {
             details += WorkspaceText.T("Workspace.DistanceKilometersperlightyearLy",
-                ("kilometersPerLightYear", FormattableString.Invariant($"{spatial.DistanceParsecs * StellarEntry.KilometersPerParsec / StellarEntry.KilometersPerLightYear:N2}")));
+                ("kilometersPerLightYear", WorkspaceText.Format($"{spatial.DistanceParsecs * StellarEntry.KilometersPerParsec / StellarEntry.KilometersPerLightYear:N2}")));
             return spatial.IsBarycenter ? details + WorkspaceText.T("Workspace.SystemBarycenter") :
                 details + WorkspaceText.T("Workspace.VisualMagnitudeVisualmagnitude",
-                    ("visualMagnitude", FormattableString.Invariant($"{spatial.VisualMagnitude:F2}")));
+                    ("visualMagnitude", WorkspaceText.Format($"{spatial.VisualMagnitude:F2}")));
         }
         if (world.BrightStars.Find(target.Id) is { } bright)
             return details + WorkspaceText.T("Workspace.VisualMagnitudeVisualmagnitude",
-                ("visualMagnitude", FormattableString.Invariant($"{bright.VisualMagnitude:F2}")));
+                ("visualMagnitude", WorkspaceText.Format($"{bright.VisualMagnitude:F2}")));
         if (world.DeepSky.Find(target.Id) is { } deep)
             return details + WorkspaceText.T("Workspace.DistanceDistancelightyearsLyEstimatedRadiusRadiuslightyears",
-                ("distanceLightYears", FormattableString.Invariant($"{deep.DistanceLightYears:N0}")),
-                ("radiusLightYears", FormattableString.Invariant($"{deep.RadiusLightYears:N0}")));
+                ("distanceLightYears", WorkspaceText.Format($"{deep.DistanceLightYears:N0}")),
+                ("radiusLightYears", WorkspaceText.Format($"{deep.RadiusLightYears:N0}")));
         if (world.Exoplanets.Find(target.Id) is { } planet)
             return details + WorkspaceText.T("Workspace.RadiusRadiuskilometersKmHostHost",
-                ("radiusKilometers", FormattableString.Invariant($"{planet.RadiusKilometers:N0}")),
+                ("radiusKilometers", WorkspaceText.Format($"{planet.RadiusKilometers:N0}")),
                 ("host", $"{world.Catalogue.Find(planet.Host)?.Name ?? planet.Host.Value}"));
         if (snapshot?.SolarSystem is { } solar && snapshot.TryState(target.Id, out var state))
             return details + WorkspaceText.T("Workspace.FromEarthDistanceKm",
-                ("distance", FormattableString.Invariant($"{(state - solar.Earth).PositionKilometers.Length:N1}")));
+                ("distance", WorkspaceText.Format($"{(state - solar.Earth).PositionKilometers.Length:N1}")));
         return details + WorkspaceText.T("Workspace.StateUnavailableAtThisEpoch");
     }
 
@@ -1815,7 +1815,7 @@ public partial class SolarSystemScene : Control
                 string targetName = ship.Target is { } aim ? WorkspaceText.Pack.Label(aim, session.World.Catalogue.Find(aim)?.Name ?? aim.Value) : "—";
                 controls.Epoch.Text += WorkspaceText.T("Workspace.ShipPilotSpeedkilometerspersecondKmSTargetname",
                     ("pilot", WorkspaceText.Pilot(ship.Pilot)),
-                    ("speedKilometersPerSecond", FormattableString.Invariant($"{ship.SpeedKilometersPerSecond:G4}")),
+                    ("speedKilometersPerSecond", WorkspaceText.Format($"{ship.SpeedKilometersPerSecond:G4}")),
                     ("targetName", $"{targetName}"));
             }
             else if (session.IsFlying(index))

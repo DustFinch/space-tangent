@@ -151,14 +151,14 @@ internal sealed class SolarEvolutionPresentation
         string stage = frame.FutureGigayears >= 7 ? WorkspaceText.T("SolarEvolutionPresentation.WhiteDwarf") :
             frame.SunRadiusAu > .1 ? WorkspaceText.T("SolarEvolutionPresentation.RedGiant") : WorkspaceText.T("SolarEvolutionPresentation.ChangingSun");
         _legend.Text = WorkspaceText.T("SolarEvolutionPresentation.IllustrativeFuturegigayearsBillionYearsStageScientific",
-            ("futureGigayears", FormattableString.Invariant($"{frame.FutureGigayears:F2}")),
+            ("futureGigayears", WorkspaceText.Format($"{frame.FutureGigayears:F2}")),
             ("stage", $"{stage}")) +
             (lunar ? frame.EarthSurvives ? WorkspaceText.T("SolarEvolutionPresentation.EarthMoonMoondistancekilometersKmBodyRadii",
-                ("moonDistanceKilometers", FormattableString.Invariant($"{frame.MoonDistanceKilometers:N0}"))) :
+                ("moonDistanceKilometers", WorkspaceText.Format($"{frame.MoonDistanceKilometers:N0}"))) :
                 WorkspaceText.T("SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive") :
                 WorkspaceText.T("SolarEvolutionPresentation.SunSunradiusauAuMassSunmassratioSolar",
-                    ("sunRadiusAu", FormattableString.Invariant($"{frame.SunRadiusAu:F4}")),
-                    ("sunMassRatio", FormattableString.Invariant($"{frame.SunMassRatio:F2}"))));
+                    ("sunRadiusAu", WorkspaceText.Format($"{frame.SunRadiusAu:F4}")),
+                    ("sunMassRatio", WorkspaceText.Format($"{frame.SunMassRatio:F2}"))));
         _legend.Text += WorkspaceText.T("SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick");
     }
 

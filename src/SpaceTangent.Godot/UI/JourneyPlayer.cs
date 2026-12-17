@@ -65,18 +65,18 @@ internal sealed class JourneyPlayer
         _chapters.ItemSelected += index => { _chapters.ReleaseFocus(); actions.Seek(_starts[index]); };
         _commands.AddChild(_chapters);
         _angle = Command("Angle", "", actions.Angle);
-        _subtitles = new CheckButton { Name = "PlayerSubtitles", ButtonPressed = true, Text = Choose("Captions", "Субтитры") };
+        _subtitles = new CheckButton { Name = "PlayerSubtitles", ButtonPressed = true, Text = T("JourneyPlayer.Captions") };
         _subtitles.Toggled += _ => Layout();
         _commands.AddChild(_subtitles);
-        _gentle = new CheckButton { Name = "PlayerGentle", Text = Choose("Gentle", "Мягкий режим"),
-            TooltipText = Choose("Half speed and dimmer highlights", "Вдвое медленнее, яркие участки приглушены") };
+        _gentle = new CheckButton { Name = "PlayerGentle", Text = T("JourneyPlayer.Gentle"),
+            TooltipText = T("JourneyPlayer.HalfSpeedAndDimmerHighlights") };
         _gentle.Toggled += _ => Layout();
         _commands.AddChild(_gentle);
-        _explore = Command("Explore", Choose("Explore from here", "Исследовать отсюда"), actions.Explore);
-        _resume = Command("Resume", Choose("Resume route", "Продолжить маршрут"), actions.Resume);
-        Command("Stay", Choose("Stay here", "Остаться здесь"), actions.Stay);
-        Command("Return", Choose("Return to original view", "Вернуться к исходному виду"), actions.Return);
-        Command("Clean", Choose("Hide UI · F9", "Скрыть UI · F9"), actions.Clean);
+        _explore = Command("Explore", T("JourneyPlayer.ExploreFromHere"), actions.Explore);
+        _resume = Command("Resume", T("JourneyPlayer.ResumeRoute"), actions.Resume);
+        Command("Stay", T("JourneyPlayer.StayHere"), actions.Stay);
+        Command("Return", T("JourneyPlayer.ReturnToOriginalView"), actions.Return);
+        Command("Clean", T("JourneyPlayer.HideUiF9"), actions.Clean);
     }
 
     internal void Start(string title, double duration, IReadOnlyList<(double Seconds, string Title)> chapters, string angle)
@@ -116,15 +116,15 @@ internal sealed class JourneyPlayer
     {
         _title.Text = angle switch
         {
-            1 => Choose("Dallas   /   New York", "Даллас   /   Нью-Йорк"),
-            2 => Choose("Dallas   /   Earth from space", "Даллас   /   Земля из космоса"),
-            _ => Choose("Dallas · Solar eclipse", "Даллас · Солнечное затмение")
+            1 => T("JourneyPlayer.DallasNewYork"),
+            2 => T("JourneyPlayer.DallasEarthFromSpace"),
+            _ => T("JourneyPlayer.DallasSolarEclipse")
         };
         _angle.Text = angle switch
         {
-            1 => Choose("Earth from space", "Земля из космоса"),
-            2 => Choose("Dallas only", "Только Даллас"),
-            _ => Choose("+ New York", "+ Нью-Йорк")
+            1 => T("JourneyPlayer.EarthFromSpace"),
+            2 => T("JourneyPlayer.DallasOnly"),
+            _ => T("Player.NewYork")
         };
         _angle.Visible = !Exploring && (room || angle != 0);
     }
@@ -132,7 +132,7 @@ internal sealed class JourneyPlayer
     internal void ShowFrame(bool playing, double seconds, string clock, string caption)
     {
         if (Clean || Exploring) return;
-        _toggle.Text = playing ? Choose("Pause", "Пауза") : Choose("Play", "Смотреть");
+        _toggle.Text = playing ? T("Eclipses.Pause") : T("Journeys.Play");
         _slider.SetValueNoSignal(seconds);
         int index = Math.Max(0, Array.FindLastIndex(_starts, start => seconds >= start));
         if (_chapters.Selected != index) _chapters.Select(index);

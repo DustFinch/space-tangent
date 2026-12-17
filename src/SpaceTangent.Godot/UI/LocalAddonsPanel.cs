@@ -26,26 +26,25 @@ internal sealed class LocalAddonsPanel
         _reloadAction = reload;
         _setDefault = setDefault;
         _setSource = setSource;
-        _reload = new Button { Name = "ReloadAddOns", Text = WorkspaceText.Choose("Reload add-ons", "Перечитать дополнения") };
+        _reload = new Button { Name = "ReloadAddOns", Text = WorkspaceText.T("LocalAddons.ReloadAddOns") };
         _reload.Pressed += async () => await _reloadAction();
         page.AddChild(_reload);
         _offline = new CheckButton { Name = "HipsOffline",
-            ClipText = true, Text = WorkspaceText.Choose("HiPS: offline", "HiPS: без сети"),
-            TooltipText = WorkspaceText.Choose("Sky surveys use local files and cache without downloading tiles.",
-                "Обзоры неба используют локальные файлы и кэш без загрузки тайлов из сети.") };
+            ClipText = true, Text = WorkspaceText.T("LocalAddons.HipsOffline"),
+            TooltipText = WorkspaceText.T("LocalAddons.SkySurveysUseLocalFilesAnd") };
         _offline.Toggled += value => setOffline(value);
         page.AddChild(_offline);
 
         var import = new Button
         {
-            Name = "AddonImportOptions", Text = WorkspaceText.Choose("Import and update", "Импорт и обновление"),
+            Name = "AddonImportOptions", Text = WorkspaceText.T("LocalAddons.ImportAndUpdate"),
             ToggleMode = true
         };
         page.AddChild(import);
         var importTools = new VBoxContainer { Visible = false };
         page.AddChild(importTools);
         import.Toggled += expanded => importTools.Visible = expanded;
-        importTools.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Add a local source", "Добавить локальный источник")));
+        importTools.AddChild(SimulatorTheme.Section(WorkspaceText.T("LocalAddons.AddALocalSource")));
         _kind = new OptionButton { Name = "LocalAddonKind" };
         foreach (AddonSourceKind kind in Enum.GetValues<AddonSourceKind>())
             _kind.AddItem(Title(kind), (int)kind);
@@ -55,17 +54,17 @@ internal sealed class LocalAddonsPanel
             FileMode = FileDialog.FileModeEnum.OpenDir, DeletingEnabled = false };
         _mission = new FileDialog { Name = "OpenAddonMission", Access = FileDialog.AccessEnum.Filesystem,
             FileMode = FileDialog.FileModeEnum.OpenFile, DeletingEnabled = false };
-        _mission.AddFilter("*.ssc,*.json", WorkspaceText.Choose("Mission catalogues", "Каталоги миссий"));
+        _mission.AddFilter("*.ssc,*.json", WorkspaceText.T("LocalAddons.MissionCatalogues"));
         owner.AddChild(_directory);
         owner.AddChild(_mission);
         _directory.DirSelected += async path => await add(Kind, path);
         _mission.FileSelected += async path => await add(AddonSourceKind.Mission, path);
-        _browse = new Button { Name = "BrowseLocalAddon", Text = WorkspaceText.Choose("Choose folder…", "Выбрать папку…") };
-        _kind.ItemSelected += _ => _browse.Text = Kind == AddonSourceKind.Mission ? WorkspaceText.Choose("Choose file…", "Выбрать файл…")
-            : WorkspaceText.Choose("Choose folder…", "Выбрать папку…");
+        _browse = new Button { Name = "BrowseLocalAddon", Text = WorkspaceText.T("LocalAddons.ChooseFolder") };
+        _kind.ItemSelected += _ => _browse.Text = Kind == AddonSourceKind.Mission ? WorkspaceText.T("LocalAddons.ChooseFile")
+            : WorkspaceText.T("LocalAddons.ChooseFolder");
         _browse.Pressed += () => (Kind == AddonSourceKind.Mission ? _mission : _directory).PopupCentered(new(720, 470));
         importTools.AddChild(_browse);
-        _updateSatellites = new Button { Name = "UpdateSatelliteGroups", Text = WorkspaceText.Choose("Update satellite groups", "Обновить группы спутников") };
+        _updateSatellites = new Button { Name = "UpdateSatelliteGroups", Text = WorkspaceText.T("LocalAddons.UpdateSatelliteGroups") };
         _updateSatellites.Pressed += async () =>
         {
             _updatingSatellites = true;
@@ -79,7 +78,7 @@ internal sealed class LocalAddonsPanel
             }
         };
         importTools.AddChild(_updateSatellites);
-        page.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Local sources", "Локальные источники")));
+        page.AddChild(SimulatorTheme.Section(WorkspaceText.T("LocalAddons.LocalSources")));
         _rows = new VBoxContainer { Name = "LocalAddonSources" };
         _rows.AddThemeConstantOverride("separation", 9);
         page.AddChild(_rows);
@@ -121,8 +120,7 @@ internal sealed class LocalAddonsPanel
             if (kind == AddonSourceKind.Mission && path.Explicit is null && !File.Exists(location))
                 location = path.WithExtension(".ssc").Resolve();
             AddSource($"DefaultAddon{kind}", Title(kind), settings.UsesDefault(kind) && loaded?.FilteredPacks.ContainsKey(path) != true, location,
-                loaded?.HasSource(kind, path) == true, enabled => _setDefault(kind, enabled), WorkspaceText.Choose("Default",
-                    "По умолчанию"));
+                loaded?.HasSource(kind, path) == true, enabled => _setDefault(kind, enabled), WorkspaceText.T("LocalAddons.Default"));
         }
     }
 
@@ -137,7 +135,7 @@ internal sealed class LocalAddonsPanel
             ClipText = true, TooltipText = path };
         row.AddChild(toggle);
         _switches.Add(toggle);
-        string status = loaded ? WorkspaceText.Choose("Loaded", "Загружено") : enabled ? WorkspaceText.Choose("Unavailable", "Недоступно") : WorkspaceText.Choose("Disabled", "Отключено");
+        string status = loaded ? WorkspaceText.T("LocalAddons.Loaded") : enabled ? WorkspaceText.T("LocalAddons.Unavailable") : WorkspaceText.T("LocalAddons.Disabled");
         var detail = SimulatorTheme.Detail($"{category} · {status}");
         detail.TooltipText = path;
         row.AddChild(detail);
@@ -146,11 +144,11 @@ internal sealed class LocalAddonsPanel
 
     private static string Title(AddonSourceKind kind) => kind switch
     {
-        AddonSourceKind.Science => WorkspaceText.Choose("Science satellites", "Научные спутники"),
-        AddonSourceKind.Mission => WorkspaceText.Choose("SPICE mission", "Миссия SPICE"),
-        AddonSourceKind.Timeline => WorkspaceText.Choose("Sampled timeline", "Траектория по отсчётам"),
-        AddonSourceKind.Terrain => WorkspaceText.Choose("Lunar terrain", "Рельеф Луны"),
-        AddonSourceKind.BodyCatalog => WorkspaceText.Choose("SSC body catalogue", "Каталог тел SSC"),
+        AddonSourceKind.Science => WorkspaceText.T("LocalAddons.ScienceSatellites"),
+        AddonSourceKind.Mission => WorkspaceText.T("LocalAddons.SpiceMission"),
+        AddonSourceKind.Timeline => WorkspaceText.T("LocalAddons.SampledTimeline"),
+        AddonSourceKind.Terrain => WorkspaceText.T("ViewHost.LunarTerrain"),
+        AddonSourceKind.BodyCatalog => WorkspaceText.T("LocalAddons.SscBodyCatalogue"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 }

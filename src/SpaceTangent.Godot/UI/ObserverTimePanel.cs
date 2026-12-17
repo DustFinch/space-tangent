@@ -32,7 +32,7 @@ internal sealed class ObserverTimePanel
     {
         _workspace = workspace; _host = host; _actions = actions; _civilLabel = civilLabel;
         var toolbar = workspace.Toolbar;
-        var time = _workspace.AddPage("Time", WorkspaceText.Choose("Time", "Время"), "Location");
+        var time = _workspace.AddPage("Time", WorkspaceText.T("Time.Time"), "Location");
         _timeHeading = new Label { ThemeTypeVariation = "WorkspaceTitle" };
         time.AddChild(_timeHeading);
         _calendarTime = SimulatorTheme.Detail("");
@@ -40,10 +40,9 @@ internal sealed class ObserverTimePanel
         _playFromPanel = SimulatorButtons.Add(time, ViewControls.PlaybackButton(false), () => _actions.TogglePlaying(_host.Active));
         _sync = new CheckButton { Name = "SyncViewTime", ButtonPressed = true };
         _sync.Toggled += enabled => _actions.Synchronize(enabled, _host.Active);
-        _sync.TooltipText = WorkspaceText.Choose("Synchronize the clocks of all views",
-            "Синхронизировать часы всех видов");
+        _sync.TooltipText = WorkspaceText.T("Time.SynchronizeTheClocksOfAllViews");
         toolbar.AddChild(_sync);
-        time.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Go to date", "Перейти к дате")));
+        time.AddChild(SimulatorTheme.Section(WorkspaceText.T("Time.GoToDate")));
         var dateFields = new HBoxContainer();
         time.AddChild(dateFields);
         var utcDate = new LineEdit { Name = "UtcDate", PlaceholderText = "YYYY-MM-DD", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -54,37 +53,35 @@ internal sealed class ObserverTimePanel
         utcTime.TextSubmitted += _ => _actions.SeekUtc(utcDate.Text, utcTime.Text);
         var dateActions = new HBoxContainer();
         time.AddChild(dateActions);
-        SimulatorButtons.Add(dateActions, WorkspaceText.Choose("Now", "Сейчас"), () =>
+        SimulatorButtons.Add(dateActions, WorkspaceText.T("Time.Now"), () =>
         {
             DateTime utc = DateTime.UtcNow;
             _actions.SeekUtc(utc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), utc.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
         });
-        SimulatorButtons.Add(dateActions, WorkspaceText.Choose("Go to UTC", "Перейти к UTC"), () => _actions.SeekUtc(utcDate.Text, utcTime.Text));
-        var epochInput = new LineEdit { PlaceholderText = WorkspaceText.Choose("Julian date (TDB)", "Юлианская дата (TDB)"), Name = "TimePanelEpoch" };
+        SimulatorButtons.Add(dateActions, WorkspaceText.T("Time.GoToUtc"), () => _actions.SeekUtc(utcDate.Text, utcTime.Text));
+        var epochInput = new LineEdit { PlaceholderText = WorkspaceText.T("Time.JulianDateTdb"), Name = "TimePanelEpoch" };
         epochInput.TextSubmitted += text => _actions.SeekTimeline(_host.Active, text);
         time.AddChild(epochInput);
-        time.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Step", "Шаг времени")));
+        time.AddChild(SimulatorTheme.Section(WorkspaceText.T("Time.Step")));
         var steps = new HFlowContainer();
         time.AddChild(steps);
         foreach (var (label, seconds) in new[]
         {
-            (WorkspaceText.Choose("−1 y", "−1 г"), -31_557_600), (WorkspaceText.Choose("−1 d", "−1 д"), -86400),
-            (WorkspaceText.Choose("−1 h", "−1 ч"), -3600), (WorkspaceText.Choose("+1 h", "+1 ч"), 3600),
-            (WorkspaceText.Choose("+1 d", "+1 д"), 86400), (WorkspaceText.Choose("+1 y", "+1 г"), 31_557_600)
+            (WorkspaceText.T("Time.1Y"), -31_557_600), (WorkspaceText.T("Time.1D"), -86400),
+            (WorkspaceText.T("ViewHost.1H"), -3600), (WorkspaceText.T("ViewHost.1H2"), 3600),
+            (WorkspaceText.T("Time.1D2"), 86400), (WorkspaceText.T("Time.1Y2"), 31_557_600)
         })
             SimulatorButtons.Add(steps, label, () => _actions.Advance(_host.Active, seconds));
-        time.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("ΔT model", "Модель ΔT")));
+        time.AddChild(SimulatorTheme.Section(WorkspaceText.T("Time.TModel")));
         _deltaT = new OptionButton { Name = "DeltaTModel" };
-        _deltaT.AddItem(WorkspaceText.Choose("ΔT · Espenak–Meeus", "ΔT · Эспенак и Меёс"), (int)DeltaTModel.EspenakMeeus2006);
-        _deltaT.AddItem(WorkspaceText.Choose("ΔT · Morrison–Stephenson", "ΔT · Моррисон и Стивенсон"), (int)DeltaTModel.MorrisonStephenson2004);
-        _deltaT.AddItem(WorkspaceText.Choose("ΔT · Fixed offset", "ΔT · Постоянное смещение"), (int)DeltaTModel.FixedOffset);
+        _deltaT.AddItem(WorkspaceText.T("Time.TEspenakMeeus"), (int)DeltaTModel.EspenakMeeus2006);
+        _deltaT.AddItem(WorkspaceText.T("Time.TMorrisonStephenson"), (int)DeltaTModel.MorrisonStephenson2004);
+        _deltaT.AddItem(WorkspaceText.T("Time.TFixedOffset"), (int)DeltaTModel.FixedOffset);
         _deltaT.ItemSelected += index => _actions.SetDeltaT((DeltaTModel)_deltaT.GetItemId((int)index));
         time.AddChild(_deltaT);
 
-        var calendars = _workspace.AddPage("Calendars", WorkspaceText.Choose("Calendars", "Календари"), "Location");
-        calendars.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose(
-            "Civil day from UTC, or the selected modeled UT1 outside UTC coverage. These calendars do not change the simulation clock.",
-            "Гражданская дата UTC, а вне покрытия — выбранная модель UT1. Эти календари не меняют часы симуляции.")));
+        var calendars = _workspace.AddPage("Calendars", WorkspaceText.T("Time.Calendars"), "Location");
+        calendars.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Time.CivilDayFromUtcOrThe")));
         _otherCalendars = SimulatorTheme.Detail("");
         _otherCalendars.Name = "CalendarLabels";
         calendars.AddChild(_otherCalendars);
@@ -95,10 +92,10 @@ internal sealed class ObserverTimePanel
     {
         _sync.Visible = viewCount > 1;
         _sync.SetPressedNoSignal(synchronized);
-        _sync.Text = synchronized ? WorkspaceText.Choose("Clocks linked", "Часы связаны")
-            : WorkspaceText.Choose("Clocks independent", "Часы раздельны");
-        string playback = active.Playing ? WorkspaceText.Choose("Playing", "Идёт") : WorkspaceText.Choose("Paused", "Пауза");
-        _workspace.Observation.Text = $"{WorkspaceText.Choose("View", "Вид")} {activeView + 1} · {playback}";
+        _sync.Text = synchronized ? WorkspaceText.T("Time.ClocksLinked")
+            : WorkspaceText.T("Time.ClocksIndependent");
+        string playback = active.Playing ? WorkspaceText.T("Time.Playing") : WorkspaceText.T("Time.Paused");
+        _workspace.Observation.Text = $"{WorkspaceText.T("Workspace.View")} {activeView + 1} · {playback}";
         _timeHeading.Text = FormattableString.Invariant($"JD {active.Epoch.ToJulianDate():F6}");
         _calendarTime.Text = _civilLabel(active.Epoch, model);
         if (_otherCalendars.IsVisibleInTree())
@@ -107,8 +104,7 @@ internal sealed class ObserverTimePanel
             if (_otherCalendarDay != civilDay?.DayNumber || _otherCalendars.Text.Length == 0)
             {
                 _otherCalendarDay = civilDay?.DayNumber;
-                _otherCalendars.Text = civilDay is { } date ? CivilCalendarDisplay.Format(date, WorkspaceText.Russian) : WorkspaceText.Choose("Civil calendars unavailable at this epoch.",
-                    "Для этой эпохи гражданские календари недоступны.");
+                _otherCalendars.Text = civilDay is { } date ? CivilCalendarDisplay.Format(date, WorkspaceText.Russian) : WorkspaceText.T("Time.CivilCalendarsUnavailableAtThisEpoch");
             }
         }
         _playFromPanel.Text = ViewControls.PlaybackButton(active.Playing);

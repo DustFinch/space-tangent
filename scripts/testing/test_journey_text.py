@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check all shipped chapters, including routes requiring optional data."""
+import json
 import re
 import unittest
 from pathlib import Path
@@ -20,9 +21,17 @@ class JourneyTextTests(unittest.TestCase):
                 self.assertTrue(title.strip() and caption.strip(), key)
                 chapters[key] = (title, caption)
         self.assertGreaterEqual(len(chapters), 45)
-        text = (SRC / "SpaceTangent.Godot/UI/WorkspaceText.cs").read_text(encoding="utf-8")
-        localized = re.findall(r'"([\w-]+)" => \("([^"]*)",\s*"([^"]*)"\)', text)
-        self.assertCountEqual([key for key, _, _ in localized], list(chapters))
-        for key, title, caption in localized:
-            self.assertRegex(title, "[А-Яа-яЁё]", key)
-            self.assertRegex(caption, "[А-Яа-яЁё]", key)
+        catalogues = SRC / "SpaceTangent.Application/Localization/journeys"
+        for path in catalogues.glob("*.json"):
+            messages = json.loads(path.read_text(encoding="utf-8"))
+            expected = {f"Chapter.{key}.{part}" for key in chapters for part in ("title", "caption")}
+            self.assertEqual(expected, {k for k in messages if k.startswith("Chapter.")}, path)
+            for key, original in chapters.items():
+                for part, source in zip(("title", "caption"), original):
+                    value = messages[f"Chapter.{key}.{part}"]
+                    self.assertTrue(value.strip(), key)
+                    if path.stem == "en":
+                        self.assertEqual(source, value, key)
+                    elif path.stem == "ru":
+                        self.assertRegex(value, "[А-Яа-яЁё]", key)
+        self.assertTrue(all((catalogues / f"{code}.json").exists() for code in ("en", "ru")))

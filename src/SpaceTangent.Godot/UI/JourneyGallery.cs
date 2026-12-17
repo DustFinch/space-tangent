@@ -30,10 +30,10 @@ internal sealed class JourneyGallery
         _root.AddChild(page);
         var header = new HBoxContainer();
         page.AddChild(header);
-        header.AddChild(new Label { Text = Choose("Journeys", "Путешествия"), ThemeTypeVariation = "WorkspaceTitle",
+        header.AddChild(new Label { Text = T("Workspace.Journeys"), ThemeTypeVariation = "WorkspaceTitle",
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         _back = SimulatorButtons.Add(header, "×", close);
-        _back.TooltipText = Choose("Back · Esc", "Назад · Esc");
+        _back.TooltipText = T("JourneyGallery.BackEsc");
         _back.Name = "GalleryBack";
         _scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill, FollowFocus = true };
@@ -43,13 +43,12 @@ internal sealed class JourneyGallery
         _scroll.AddChild(_list);
         var actions = new HFlowContainer();
         page.AddChild(actions);
-        _open = SimulatorButtons.Add(actions, Choose("Open scene", "Открыть сцену"), open);
+        _open = SimulatorButtons.Add(actions, T("Workspace.OpenScene"), open);
         _open.Name = "GalleryOpen";
-        _options = SimulatorButtons.Add(actions, Choose("Route settings", "Настройки маршрута"), options);
+        _options = SimulatorButtons.Add(actions, T("JourneyGallery.RouteSettings"), options);
         _options.Name = "GalleryOptions";
-        _options.TooltipText = Choose("Choose M27 or another black hole", "Выбрать M27 или другую чёрную дыру");
-        page.AddChild(SimulatorTheme.Detail(Choose("Tab · Select   Enter · Watch   Esc · Back",
-            "Tab · Выбор   Enter · Смотреть   Esc · Назад")));
+        _options.TooltipText = T("JourneyGallery.ChooseM27OrAnotherBlackHole");
+        page.AddChild(SimulatorTheme.Detail(T("JourneyGallery.TabSelectEnterWatchEscBack")));
         workspace.Views.ItemRectChanged += () => { if (Visible) workspace.PlaceGallery(_root); };
     }
 
@@ -115,28 +114,28 @@ internal sealed class JourneyGallery
 
     internal static (string Title, string Model) Description(JourneyId id) => id switch
     {
-        JourneyId.Eclipse => (Choose("Solar eclipse", "Солнечное затмение"), Choose("Dallas · 8 Apr 2024 · calculated", "Даллас · 08.04.2024 · расчёт")),
-        JourneyId.Halley => (Choose("Halley from Earth", "Галлея с Земли"), Choose("1986 · modelled tail", "1986 · модель хвоста")),
-        JourneyId.NewHorizons => ("New Horizons", Choose("Earth to Pluto · SPICE", "От Земли к Плутону · SPICE")),
-        JourneyId.LocalGroup => (Choose("The Local Group", "Местная группа"), Choose("Andromeda · illustrative", "Андромеда · иллюстрация")),
-        JourneyId.Evolution => (Choose("Life of the Sun", "Жизнь Солнца"), Choose("Future ages · illustrative", "Будущее · иллюстрация")),
-        JourneyId.Nebula => (Choose("Inside a nebula", "Внутри туманности"), Choose("M57 / M27 · volume model", "M57 / M27 · объёмная модель")),
-        JourneyId.BlackHole => (Choose("Black holes", "Чёрные дыры"), Choose("Light bending · model", "Искривление света · модель")),
+        JourneyId.Eclipse => (T("JourneyGallery.SolarEclipse"), T("JourneyGallery.Dallas8Apr2024Calculated")),
+        JourneyId.Halley => (T("JourneyGallery.HalleyFromEarth"), T("JourneyGallery.1986ModelledTail")),
+        JourneyId.NewHorizons => ("New Horizons", T("JourneyGallery.EarthToPlutoSpice")),
+        JourneyId.LocalGroup => (T("JourneyGallery.TheLocalGroup"), T("JourneyGallery.AndromedaIllustrative")),
+        JourneyId.Evolution => (T("JourneyGallery.LifeOfTheSun"), T("JourneyGallery.FutureAgesIllustrative")),
+        JourneyId.Nebula => (T("JourneyGallery.InsideANebula"), T("JourneyGallery.M57M27VolumeModel")),
+        JourneyId.BlackHole => (T("JourneyGallery.BlackHoles"), T("JourneyGallery.LightBendingModel")),
         _ => throw new ArgumentOutOfRangeException(nameof(id))
     };
 
     private static string Availability(JourneyOffer offer) => offer.Input switch
     {
-        JourneyInput.Available => Choose("Watch  →", "Смотреть  →"),
-        JourneyInput.Surface => Choose("Install surface sky maps", "Нужны карты для наблюдения с Земли"),
-        JourneyInput.Ephemeris => Choose("Date outside ephemeris", "Дата за пределами эфемерид"),
-        JourneyInput.Comet => Choose("Install the Halley catalogue", "Нужен каталог кометы Галлея"),
-        JourneyInput.Mission => Choose("Install the mission SPICE data", "Нужны данные SPICE миссии"),
-        JourneyInput.PlanetCentre => Choose("Install ", "Нужен файл ") + offer.Kernel,
-        JourneyInput.Galaxy => Choose("M31 missing from catalogue", "В каталоге нет M31"),
-        JourneyInput.Nebula => Choose("M57 missing from catalogue", "В каталоге нет M57"),
-        JourneyInput.Lens => Choose("Lens tables unavailable", "Нет таблиц линзирования"),
-        JourneyInput.BlackHole => Choose("Missing Sagittarius A*", "В каталоге нет Стрельца A*"),
+        JourneyInput.Available => T("JourneyGallery.Watch"),
+        JourneyInput.Surface => T("JourneyGallery.InstallSurfaceSkyMaps"),
+        JourneyInput.Ephemeris => T("JourneyGallery.DateOutsideEphemeris"),
+        JourneyInput.Comet => T("JourneyGallery.InstallTheHalleyCatalogue"),
+        JourneyInput.Mission => T("JourneyGallery.InstallTheMissionSpiceData"),
+        JourneyInput.PlanetCentre => T("JourneyGallery.Install") + offer.Kernel,
+        JourneyInput.Galaxy => T("JourneyGallery.M31MissingFromCatalogue"),
+        JourneyInput.Nebula => T("JourneyGallery.M57MissingFromCatalogue"),
+        JourneyInput.Lens => T("JourneyGallery.LensTablesUnavailable"),
+        JourneyInput.BlackHole => T("JourneyGallery.MissingSagittariusA"),
         _ => throw new ArgumentOutOfRangeException(nameof(offer))
     };
 }

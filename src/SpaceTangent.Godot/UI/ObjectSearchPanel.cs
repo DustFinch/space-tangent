@@ -48,7 +48,7 @@ internal sealed class ObjectSearchPanel
         _query = new LineEdit
         {
             Name = "ObjectQuery", ClearButtonEnabled = true,
-            PlaceholderText = WorkspaceText.Choose("Name or catalogue ID", "Имя или ID каталога")
+            PlaceholderText = WorkspaceText.T("ObjectSearch.NameOrCatalogueId")
         };
         panel.AddChild(_debounce);
         _debounce.Timeout += () => Refresh();
@@ -78,21 +78,21 @@ internal sealed class ObjectSearchPanel
         var filters = new HFlowContainer();
         filters.AddThemeConstantOverride("h_separation", 2);
         panel.AddChild(filters);
-        AddFilter(filters, WorkspaceText.Choose("All", "Все"), 0);
-        AddFilter(filters, WorkspaceText.Choose("Bodies", "Тела"), 1);
-        AddFilter(filters, WorkspaceText.Choose("Spacecraft", "Аппараты"), 2);
-        AddFilter(filters, WorkspaceText.Choose("Stars", "Звёзды"), 3);
-        AddFilter(filters, WorkspaceText.Choose("Deep sky", "Дальний космос"), 4);
+        AddFilter(filters, WorkspaceText.T("ObjectSearch.All"), 0);
+        AddFilter(filters, WorkspaceText.T("ObjectSearch.Bodies"), 1);
+        AddFilter(filters, WorkspaceText.T("ObjectSearch.Spacecraft"), 2);
+        AddFilter(filters, WorkspaceText.T("ObjectSearch.Stars"), 3);
+        AddFilter(filters, WorkspaceText.T("ObjectSearch.DeepSky"), 4);
         _shortcuts = new() { Name = "SelectionActions", Visible = false };
         panel.AddChild(_shortcuts);
         _fly = SimulatorButtons.Add(_shortcuts, "", goTo);
         _fly.Name = "QuickFly";
         _track = SimulatorButtons.Add(_shortcuts, "", track);
         _track.Name = "QuickTrack";
-        _compare = SimulatorButtons.Add(_shortcuts, WorkspaceText.Choose("Compare", "Сравнить"), compare);
+        _compare = SimulatorButtons.Add(_shortcuts, WorkspaceText.T("ObjectSearch.Compare"), compare);
         _compare.Name = "QuickCompare";
-        _compare.TooltipText = WorkspaceText.Choose("Open the selection in a new view", "Открыть объект в новом виде");
-        _resultCount = SimulatorTheme.Section(WorkspaceText.Choose("Solar System and add-ons", "Солнечная система и дополнения"));
+        _compare.TooltipText = WorkspaceText.T("ObjectSearch.OpenTheSelectionInANew");
+        _resultCount = SimulatorTheme.Section(WorkspaceText.T("ObjectSearch.SolarSystemAndAddOns"));
         panel.AddChild(_resultCount);
         _results = new VBoxContainer { Name = "ObjectResults" };
         _results.AddThemeConstantOverride("separation", 1);
@@ -134,11 +134,11 @@ internal sealed class ObjectSearchPanel
         if (selection is { } target)
         {
             bool site = _catalogue.Find(target)?.Kind == CatalogueKind.SurfaceLocation;
-            _fly.Text = point || site ? WorkspaceText.Choose("Point", "Навести") : flying
-                ? WorkspaceText.Choose("Stop", "Стоп") : WorkspaceText.Choose("Fly to", "Лететь");
+            _fly.Text = point || site ? WorkspaceText.T("ObjectSearch.Point") : flying
+                ? WorkspaceText.T("Journeys.Stop") : WorkspaceText.T("ObjectSearch.FlyTo");
             _fly.Disabled = (point || site) && !_navigationAction(target).Enabled;
             _track.Visible = !point && !site;
-            _track.Text = tracking ? WorkspaceText.Choose("Untrack", "Отпустить") : WorkspaceText.Choose("Track", "Следить");
+            _track.Text = tracking ? WorkspaceText.T("ObjectSearch.Untrack") : WorkspaceText.T("ObjectSearch.Track");
             _compare.Disabled = !canSplit || _fly.Disabled;
         }
         if (_selection == selection)
@@ -179,10 +179,10 @@ internal sealed class ObjectSearchPanel
         var matches = page.Items;
         _first = matches.FirstOrDefault();
         _resultCount.Text = page.Total > 100
-            ? $"{WorkspaceText.Choose("FIRST 100 OF", "ПЕРВЫЕ 100 ИЗ")} {page.Total}"
-            : $"{WorkspaceText.Choose("OBJECTS", "ОБЪЕКТЫ")} · {page.Total}";
+            ? $"{WorkspaceText.T("ObjectSearch.First100Of")} {page.Total}"
+            : $"{WorkspaceText.T("ObjectSearch.Objects")} · {page.Total}";
         if (_first is null)
-            _results.AddChild(SimulatorTheme.Detail(WorkspaceText.Choose("No matching objects.", "Объекты не найдены.")));
+            _results.AddChild(SimulatorTheme.Detail(WorkspaceText.T("ObjectSearch.NoMatchingObjects")));
         bool showHierarchy = _filter == 0 && string.IsNullOrWhiteSpace(_query.Text);
         foreach (CatalogueObject body in matches)
         {

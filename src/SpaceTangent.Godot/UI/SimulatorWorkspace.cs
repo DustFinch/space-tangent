@@ -44,9 +44,9 @@ internal sealed class SimulatorWorkspace
     {
         Fullscreen.SetPressedNoSignal(fullscreen);
         Fullscreen.TooltipText = (fullscreen
-            ? WorkspaceText.Choose("Return to window", "Вернуться в окно")
-            : WorkspaceText.Choose("Full screen", "На весь экран")) + " · F11 / Alt+Enter\n" +
-            WorkspaceText.Choose("Hide or show controls · F9", "Скрыть или вернуть интерфейс · F9");
+            ? WorkspaceText.T("SimulatorWorkspace.ReturnToWindow")
+            : WorkspaceText.T("SimulatorWorkspace.FullScreen")) + " · F11 / Alt+Enter\n" +
+            WorkspaceText.T("SimulatorWorkspace.HideOrShowControlsF9");
         Fullscreen.GetChild<WorkspaceGlyph>(0).QueueRedraw();
     }
 
@@ -89,7 +89,7 @@ internal sealed class SimulatorWorkspace
         _shortcut.AutowrapMode = TextServer.AutowrapMode.Off;
         _shortcut.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         heading.AddChild(_shortcut);
-        var close = new Button { Text = "×", TooltipText = WorkspaceText.Choose("Close panel", "Закрыть панель"), FocusMode = Control.FocusModeEnum.None };
+        var close = new Button { Text = "×", TooltipText = WorkspaceText.T("SimulatorWorkspace.ClosePanel"), FocusMode = Control.FocusModeEnum.None };
         close.Pressed += () => Open(null);
         heading.AddChild(close);
         _sectionTabs = new HFlowContainer { Name = "SidebarSections" };
@@ -149,7 +149,7 @@ internal sealed class SimulatorWorkspace
         _objectKind = SimulatorTheme.Section("");
         _objectKind.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         cardHeader.AddChild(_objectKind);
-        var closeCard = new Button { Name = "CloseObjectCard", Text = "×", TooltipText = WorkspaceText.Choose("Collapse object details", "Свернуть сведения об объекте"),
+        var closeCard = new Button { Name = "CloseObjectCard", Text = "×", TooltipText = WorkspaceText.T("SimulatorWorkspace.CollapseObjectDetails"),
             FocusMode = Control.FocusModeEnum.None };
         closeCard.Pressed += () =>
         {
@@ -161,12 +161,10 @@ internal sealed class SimulatorWorkspace
         facts.AddChild(_objectName);
         var actions = new HBoxContainer();
         facts.AddChild(actions);
-        _goTo = CameraButton(actions, "GoToObject", WorkspaceText.Choose("Go to", "Перелететь"), WorkspaceText.Choose("Fly to the selected object · Esc cancels the flight",
-            "Перелететь к выбранному объекту · Esc отменяет перелёт"), goTo);
-        _track = CameraButton(actions, "TrackObject", WorkspaceText.Choose("Track", "Следить"), WorkspaceText.Choose("Keep the selected object centered as time advances",
-            "Удерживать выбранный объект в центре при изменении времени"), track);
+        _goTo = CameraButton(actions, "GoToObject", WorkspaceText.T("SimulatorWorkspace.GoTo"), WorkspaceText.T("SimulatorWorkspace.FlyToTheSelectedObjectEsc"), goTo);
+        _track = CameraButton(actions, "TrackObject", WorkspaceText.T("ObjectSearch.Track"), WorkspaceText.T("SimulatorWorkspace.KeepTheSelectedObjectCenteredAs"), track);
         facts.AddChild(new HSeparator());
-        facts.AddChild(SimulatorTheme.Section(WorkspaceText.Choose("Current state", "Текущее состояние")));
+        facts.AddChild(SimulatorTheme.Section(WorkspaceText.T("SimulatorWorkspace.CurrentState")));
         _objectDetails = SimulatorTheme.Detail("");
         facts.AddChild(_objectDetails);
     }
@@ -193,11 +191,11 @@ internal sealed class SimulatorWorkspace
         _goTo.Disabled = star ? !surfaceAvailable : target is null && !flying;
         _track.Visible = !star;
         _track.Disabled = target is null || star;
-        _goTo.Text = star ? WorkspaceText.Choose("Point at", "Навести камеру")
-            : flying ? WorkspaceText.Choose("Stop flight", "Остановить перелёт") : WorkspaceText.Choose("Go to", "Перелететь");
-        _goTo.TooltipText = star ? WorkspaceText.Choose("Point the surface observer at this star", "Навести камеру на звезду с поверхности")
-            : WorkspaceText.Choose("Fly to the selected object · Esc cancels the flight", "Перелететь к объекту · Esc отменяет полёт");
-        _track.Text = tracking ? WorkspaceText.Choose("Stop tracking", "Прекратить слежение") : WorkspaceText.Choose("Track", "Следить");
+        _goTo.Text = star ? WorkspaceText.T("Workspace.PointAt")
+            : flying ? WorkspaceText.T("SimulatorWorkspace.StopFlight") : WorkspaceText.T("SimulatorWorkspace.GoTo");
+        _goTo.TooltipText = star ? WorkspaceText.T("SimulatorWorkspace.PointTheSurfaceObserverAtThis")
+            : WorkspaceText.T("SimulatorWorkspace.FlyToTheSelectedObjectEsc2");
+        _track.Text = tracking ? WorkspaceText.T("SimulatorWorkspace.StopTracking") : WorkspaceText.T("ObjectSearch.Track");
         if (target is null)
             return;
         _objectDetails.Text = details;
@@ -208,8 +206,8 @@ internal sealed class SimulatorWorkspace
         _detailsToggle.Visible = _shownObject is not null;
         _detailsToggle.SetPressedNoSignal(_detailsExpanded);
         _detailsToggle.TooltipText = _detailsExpanded
-            ? WorkspaceText.Choose("Collapse object details", "Свернуть сведения об объекте")
-            : WorkspaceText.Choose("Show object details", "Показать сведения об объекте");
+            ? WorkspaceText.T("SimulatorWorkspace.CollapseObjectDetails")
+            : WorkspaceText.T("SimulatorWorkspace.ShowObjectDetails");
         _card.Visible = !_presentation && _shownObject is not null && _detailsExpanded;
     }
 
@@ -269,7 +267,7 @@ internal sealed class SimulatorWorkspace
     {
         var button = new Button
         {
-            Name = "JourneysRail", TooltipText = WorkspaceText.Choose("Journeys", "Путешествия"),
+            Name = "JourneysRail", TooltipText = WorkspaceText.T("Workspace.Journeys"),
             ThemeTypeVariation = "RailButton", CustomMinimumSize = new(30, 30),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, FocusMode = Control.FocusModeEnum.None
         };
@@ -316,7 +314,7 @@ internal sealed class SimulatorWorkspace
             if (selected)
                 _title.Text = _pages[page.Group].Title;
         }
-        _shortcut.Text = id switch { "Search" => "Enter", "Time" => WorkspaceText.Choose("Space", "Пробел"), _ => "" };
+        _shortcut.Text = id switch { "Search" => "Enter", "Time" => WorkspaceText.T("SimulatorWorkspace.Space"), _ => "" };
         _shortcut.Visible = _shortcut.Text.Length != 0;
         _sidebar.Visible = !_presentation && id is not null;
     }

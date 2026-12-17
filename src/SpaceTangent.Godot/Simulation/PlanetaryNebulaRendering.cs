@@ -35,7 +35,7 @@ internal sealed class PlanetaryNebulaRendering
             var material = new ShaderMaterial { Shader = _shader, RenderPriority = 20 };
             var mesh = new MeshInstance3D { Mesh = _shell, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             var star = new MeshInstance3D { Mesh = _star, MaterialOverride = _starMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-            var label = new Label3D { FixedSize = true, PixelSize = .0018f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FontSize = 32 };
+            var label = new Label3D { Font = ThemeDB.FallbackFont, FixedSize = true, PixelSize = .0018f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FontSize = 32 };
             _parent.AddChild(mesh); _parent.AddChild(star); _parent.AddChild(label); _pool.Add(new(mesh,star,label,material));
         }
         var item = _pool[_visible.Count]; var axes = model.Axes;

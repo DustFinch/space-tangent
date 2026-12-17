@@ -44,6 +44,7 @@ public partial class SolarSystemScene
     {
         if (choice == WorkspaceText.Pack.Language) return;
         SetLanguage(choice);
+        SimulatorTheme.RefreshFonts(Theme);
         _translations.Apply();
         _viewHost.Translations.Apply();
         _workspace.LanguageChanged();

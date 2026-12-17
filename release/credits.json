@@ -36,6 +36,16 @@
     "licenses/LINES-LICENSE.txt": "src/SpaceTangent.Godot/SkyData/LINES-LICENSE.txt",
     "licenses/SHUTTLE_CREDITS.md": "src/SpaceTangent.Godot/Models/SHUTTLE_CREDITS.md",
     "licenses/OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/OFL.txt",
-    "COPYING.txt": "COPYING"
+    "COPYING.txt": "COPYING",
+    "licenses/NotoNastaliqUrdu-OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/Noto/NotoNastaliqUrdu-OFL.txt",
+    "licenses/NotoSans-OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/Noto/NotoSans-OFL.txt",
+    "licenses/NotoSansArabic-OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/Noto/NotoSansArabic-OFL.txt",
+    "licenses/NotoSansBengali-OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/Noto/NotoSansBengali-OFL.txt",
+    "licenses/NotoSansDevanagari-OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/Noto/NotoSansDevanagari-OFL.txt",
+    "licenses/NotoSansJP-OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/Noto/NotoSansJP-OFL.txt",
+    "licenses/NotoSansKR-OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/Noto/NotoSansKR-OFL.txt",
+    "licenses/NotoSansSC-OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/Noto/NotoSansSC-OFL.txt",
+    "licenses/NotoSansTC-OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/Noto/NotoSansTC-OFL.txt",
+    "licenses/NotoSansThai-OFL.txt": "src/SpaceTangent.Godot/UI/Fonts/Noto/NotoSansThai-OFL.txt"
   }
 }

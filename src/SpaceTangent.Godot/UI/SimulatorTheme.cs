@@ -18,6 +18,7 @@ internal static class SimulatorTheme
     {
         var body = GD.Load<FontFile>("res://UI/Fonts/FiraSans-Regular.ttf");
         var heading = GD.Load<FontFile>("res://UI/Fonts/FiraSansCondensed-SemiBold.ttf");
+        ConfigureFonts(body, heading);
         var theme = new Theme { DefaultFont = body, DefaultFontSize = 14 };
 
         foreach (string type in new[] { "Button", "CheckButton", "LineEdit", "PopupMenu", "Label" })
@@ -61,6 +62,29 @@ internal static class SimulatorTheme
         theme.SetColor("font_color", "WorkspaceDetail", Muted);
         theme.SetFontSize("font_size", "WorkspaceDetail", 12);
         return theme;
+    }
+
+    internal static void RefreshFonts(Theme theme) => ConfigureFonts(theme.DefaultFont, theme.GetFont("font", "Button"));
+
+    private static void ConfigureFonts(Font body, Font heading)
+    {
+        // Put the regional glyphs ahead of other fonts that cover the same Unicode characters.
+        string preferred = WorkspaceText.Pack.Language.Code switch
+        {
+            "ja" => "NotoSansJP", "ko" => "NotoSansKR", "zh-Hant" => "NotoSansTC",
+            "ur" => "NotoNastaliqUrdu", _ => "NotoSansSC"
+        };
+        string[] families =
+        [
+            preferred, "NotoSans", "NotoSansArabic", "NotoNastaliqUrdu", "NotoSansBengali",
+            "NotoSansDevanagari", "NotoSansThai", "NotoSansSC", "NotoSansTC", "NotoSansJP", "NotoSansKR"
+        ];
+        var fonts = new global::Godot.Collections.Array<Font>();
+        foreach (var family in families.Distinct())
+            fonts.Add(GD.Load<FontFile>($"res://UI/Fonts/Noto/{family}.ttf"));
+        body.Fallbacks = fonts;
+        heading.Fallbacks = fonts;
+        ThemeDB.FallbackFont = body;
     }
 
     internal static StyleBoxFlat Box(Color fill, Color edge, float horizontal, float vertical) => new()

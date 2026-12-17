@@ -19,6 +19,7 @@ internal sealed class SolarEvolutionPresentation
     private readonly OmniLight3D _light;
     private readonly MeshInstance3D[] _planets;
     private readonly Label3D[] _names;
+    private string _labelLanguage = WorkspaceText.Pack.Language.Code;
     private readonly ImmediateMesh _paths;
     private readonly StandardMaterial3D _pathMaterial;
     private readonly List<Resource> _owned = [];
@@ -86,7 +87,7 @@ internal sealed class SolarEvolutionPresentation
             body.Id == SolarSystemSample.EarthId ? earth?.Day : textures?.Surfaces.GetValueOrDefault(body.Id))).ToArray();
         _names = PlanetCatalogue.Planets.Select(body =>
         {
-            var label = new Label3D { Text = WorkspaceText.PlanetName(body.Name), FontSize = 32, PixelSize = .015f,
+            var label = new Label3D { Font = ThemeDB.FallbackFont, Text = WorkspaceText.PlanetName(body.Name), FontSize = 32, PixelSize = .015f,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Modulate = new("ced8ef"), NoDepthTest = true };
             _viewport.AddChild(label); return label;
         }).ToArray();
@@ -105,6 +106,12 @@ internal sealed class SolarEvolutionPresentation
     {
         if (_closed) return;
         bool lunar = view == EvolutionView.EarthMoon;
+        if (_labelLanguage != WorkspaceText.Pack.Language.Code)
+        {
+            _labelLanguage = WorkspaceText.Pack.Language.Code;
+            for (int i = 0; i < _names.Length; i++)
+                _names[i].Text = WorkspaceText.PlanetName(PlanetCatalogue.Planets[i].Name);
+        }
         _layer.Show(); _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
         double units = lunar ? 1d / 10_000 : 20;
         _range = (lunar ? 170 : view == EvolutionView.WholeSystem ? 2900 : 125) * MathF.Sqrt(1.49f);

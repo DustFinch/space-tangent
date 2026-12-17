@@ -65,7 +65,19 @@ https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/bas
 https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
 
 The bundled interface fonts use the SIL Open Font License.
-See licenses/OFL.txt.
+The license for Fira Sans is in licenses/OFL.txt. These files contain the
+copyright notices and licenses for the Noto families bundled with this release.
+
+  licenses/NotoNastaliqUrdu-OFL.txt
+  licenses/NotoSans-OFL.txt
+  licenses/NotoSansArabic-OFL.txt
+  licenses/NotoSansBengali-OFL.txt
+  licenses/NotoSansDevanagari-OFL.txt
+  licenses/NotoSansJP-OFL.txt
+  licenses/NotoSansKR-OFL.txt
+  licenses/NotoSansSC-OFL.txt
+  licenses/NotoSansTC-OFL.txt
+  licenses/NotoSansThai-OFL.txt
 
 Public scientific inputs
 ------------------------

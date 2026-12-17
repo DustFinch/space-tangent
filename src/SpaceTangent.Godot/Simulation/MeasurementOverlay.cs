@@ -4,6 +4,7 @@ using SpaceTangent.Application;
 using SpaceTangent.Contracts;
 using SpaceTangent.Core.Time;
 using SpaceTangent.Core.World;
+using SpaceTangent.Godot.UI;
 
 namespace SpaceTangent.Godot.Simulation;
 
@@ -99,8 +100,11 @@ internal partial class MeasurementOverlay : Control
         {
             double distance = (second - first).PositionKilometers.Length;
             DistanceKilometers = distance;
-            _distanceText = FormattableString.Invariant(
-                $"{world.Catalogue.Find(from)?.Name} – {world.Catalogue.Find(to)?.Name}   {distance:N1} km · light {distance / SimulationSession.LightKilometersPerSecond:G4} s");
+            double light = distance / SimulationSession.LightKilometersPerSecond;
+            string names = $"{world.Catalogue.Find(from)?.Name} – {world.Catalogue.Find(to)?.Name}";
+            _distanceText = WorkspaceText.Choose(
+                FormattableString.Invariant($"{names}   {distance:N1} km · light {light:G4} s"),
+                FormattableString.Invariant($"{names}   {distance:N1} км · свет {light:G4} с"));
             if (renderPose is { } pose &&
                 renderer.ProjectNavigationPoint(pose, first.PositionKilometers) is { } a &&
                 renderer.ProjectNavigationPoint(pose, second.PositionKilometers) is { } b)

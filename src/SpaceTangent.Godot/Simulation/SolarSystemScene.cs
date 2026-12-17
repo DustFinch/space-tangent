@@ -878,7 +878,7 @@ public partial class SolarSystemScene : Control
         }
         overlay.SelectDistancePoint(selected);
         Refresh();
-        _status.Text = overlay.WaitingForSecondPoint ? "Select the second object and press Ctrl+M." :
+        _status.Text = overlay.WaitingForSecondPoint ? WorkspaceText.Choose("Select the second object and press Ctrl+M.", "Выберите второй объект и нажмите Ctrl+M.") :
             overlay.DistanceKilometers.HasValue ? overlay.DistanceText : WorkspaceText.Choose("The two positions are unavailable at this epoch.", "На эту дату положения объектов недоступны.");
     }
 

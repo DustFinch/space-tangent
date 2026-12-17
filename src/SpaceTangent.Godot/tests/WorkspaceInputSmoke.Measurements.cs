@@ -48,11 +48,13 @@ public partial class WorkspaceInputSmoke
         Require(!overlay.AngleEnabled && overlay.AngleDegrees is null, "Closing the angle tool must clear its rays.");
 
         await KeyPress(Key.M, ctrl: true);
+        Require(Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.Choose("Select the second object and press Ctrl+M.",
+            "Выберите второй объект и нажмите Ctrl+M."), "The second distance point prompt must follow the workspace language.");
         Session.SelectObject(0, SolarSystemSample.MoonId);
         await KeyPress(Key.M, ctrl: true);
         double distance = (solar.Moon - solar.Earth).PositionKilometers.Length;
         Require(overlay.DistanceKilometers is { } length && Math.Abs(length - distance) < 1e-7 &&
-            overlay.DistanceText.Contains("light", StringComparison.Ordinal), "The distance and light time must use the real geometric state.");
+            overlay.DistanceText.Contains(UI.WorkspaceText.Choose(" km · light ", " км · свет "), StringComparison.Ordinal), "The distance and light time must use the real geometric state.");
         var midpoint = (solar.Earth.PositionKilometers + solar.Moon.PositionKilometers) * .5;
         ScenarioFile.Save(file, new([Session[0] with { Navigation = new(midpoint, 1_000_000, .2, .2, null, false) }],
             true, 0, 0, Session.DeltaT));

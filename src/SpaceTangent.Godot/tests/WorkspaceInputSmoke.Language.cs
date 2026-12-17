@@ -17,6 +17,8 @@ public partial class WorkspaceInputSmoke
             picker.GetItemText(picker.Selected) == original.NativeName, "Invalid native language list.");
         CheckLabels();
         await ExerciseViews();
+        Require(Find<Control>("ViewCanvas0").GlobalPosition.X < Find<Control>("ViewCanvas1").GlobalPosition.X,
+            "Reading order must not reverse the position of physical views.");
         var expected = Session.CaptureScenario(1);
         await Click(Find<Button>("SettingsTab"));
         await ChooseLanguage(code == "en" ? "ru" : "en", settings);

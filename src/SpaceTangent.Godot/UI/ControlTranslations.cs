@@ -53,6 +53,9 @@ internal sealed class ControlTranslations
         switch (node)
         {
             case OptionButton menu:
+                // A tall translated menu can open over the cursor near the window edge.
+                // Don't let the opening click also select the item underneath it.
+                menu.ActionMode = BaseButton.ActionModeEnum.Release;
                 for (int i = 0; i < menu.ItemCount; i++)
                 {
                     int item = i;

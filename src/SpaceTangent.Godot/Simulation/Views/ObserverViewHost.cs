@@ -76,6 +76,8 @@ internal sealed class ObserverViewHost
         bool vertical = layout.Direction == ViewSplit.Stacked;
         var split = new SplitContainer
         {
+            // The split describes physical camera positions, not reading order.
+            LayoutDirection = Control.LayoutDirectionEnum.Ltr,
             Name = "ViewDivider" + path,
             Vertical = vertical,
             DraggerVisibility = SplitContainer.DraggerVisibilityEnum.Hidden,
@@ -129,6 +131,7 @@ internal sealed class ObserverViewHost
         int index = Views.Count;
         var frame = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         int CurrentIndex() => Views.FindIndex(view => ReferenceEquals(view.Panel, frame));
+        frame.LayoutDirection = Control.LayoutDirectionEnum.Locale;
         _panels.AddChild(frame);
         var panel = new VBoxContainer();
         frame.AddChild(panel);

@@ -325,10 +325,13 @@ internal sealed partial class SurfaceProjection
         _material.SetShaderParameter("lunar_cloud_light", lunarLight);
     }
 
+    private static string CloudFile(string root) =>
+        File.Exists(Path.Combine(root, "earth-clouds.png")) ? "earth-clouds.png" : "earth-clouds.jpg";
+
     internal static SurfaceTextures? LoadTextures()
     {
         string directory = LocalDataPaths.Find("SPACETANGENT_SURFACE_TEXTURES", "surface", directory: true);
-        string clouds = Path.Combine(directory, "earth-clouds.png");
+        string clouds = Path.Combine(directory, CloudFile(directory));
         string moon = Path.Combine(directory, "moon.jpg");
         if (!File.Exists(clouds) || !File.Exists(moon))
             return null;
@@ -338,11 +341,12 @@ internal sealed partial class SurfaceProjection
     internal static async Task<SurfaceTextures?> LoadTexturesAsync(CancellationToken cancellation, Func<bool> canPublish)
     {
         string root = LocalDataPaths.Find("SPACETANGENT_SURFACE_TEXTURES", "surface", directory: true);
-        if (!File.Exists(Path.Combine(root, "earth-clouds.png")) || !File.Exists(Path.Combine(root, "moon.jpg"))) return null;
+        string cloudFile = CloudFile(root);
+        if (!File.Exists(Path.Combine(root, cloudFile)) || !File.Exists(Path.Combine(root, "moon.jpg"))) return null;
         Texture2D? clouds = null, moon = null;
         try
         {
-            clouds = await PlanetTextures.ReadAsync(root, "earth-clouds.png", cancellation, canPublish);
+            clouds = await PlanetTextures.ReadAsync(root, cloudFile, cancellation, canPublish);
             moon = await PlanetTextures.ReadAsync(root, "moon.jpg", cancellation, canPublish);
             return new(clouds!, moon!);
         }

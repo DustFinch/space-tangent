@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# JPL Horizons, 1P/Halley (90000030, solution 75), Sun-centred J2000 ecliptic.
+# Osculating elements at 1986-03-01 00:00 TDB. Period in Julian years.
+# https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%2790000030%3B%27&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=ELEMENTS&CENTER=%27500%4010%27&TLIST=2446490.5&OUT_UNITS=AU-D&REF_PLANE=ECLIPTIC&REF_SYSTEM=ICRF
+"1P/Halley:Halley" "Sol"
+{
+    Class "comet"
+    Radius 5.5
+    EllipticalOrbit
+    {
+        Epoch 2446490.5
+        Period 75.993464263431
+        SemiMajorAxis 17.94094688259576
+        Eccentricity 0.9672757899254457
+        Inclination 162.2421962142494
+        AscendingNode 58.86005598934668
+        ArgOfPericenter 111.8655598677570
+        MeanAnomaly 0.2534454496239656
+    }
+}

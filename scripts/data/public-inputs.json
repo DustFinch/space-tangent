@@ -1,0 +1,111 @@
+{
+  "files": [
+    {
+      "file": "de440.440",
+      "url": "https://ssd.jpl.nasa.gov/ftp/eph/planets/Linux/de440/linux_p1550p2650.440",
+      "bytes": 102272352,
+      "sha256": "29915576d0a6555766b99485ac3056ee415e86df4fce282611c31afb329ad062"
+    },
+    {
+      "file": "planets/mercury.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/2k_mercury.jpg",
+      "bytes": 872555,
+      "sha256": "5a5c80607f643496bac9a631e71957def35ed788895f18b678ac849c2b38e48a"
+    },
+    {
+      "file": "planets/venus-clouds.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/2k_venus_atmosphere.jpg",
+      "bytes": 229696,
+      "sha256": "225012ad4911730605c4e189ca2a3bf674fce50cc48aab4102b936b47d6991ac"
+    },
+    {
+      "file": "planets/mars.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/2k_mars.jpg",
+      "bytes": 750547,
+      "sha256": "2d187f3e77a98eaa8cea5f4cc722f633c122ef170b9e94ace6b5fb6cbc3f8e01"
+    },
+    {
+      "file": "planets/jupiter.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/2k_jupiter.jpg",
+      "bytes": 498976,
+      "sha256": "b0f04d005350252636b0e3396fc592548cbd9e9126b269d32d5c6abd4b0e4f2b"
+    },
+    {
+      "file": "planets/saturn.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/2k_saturn.jpg",
+      "bytes": 199916,
+      "sha256": "54a900ca9bf7ab62e70f862852759abdf342e6d6436a95a2fe9ebdb6bcd3bbac"
+    },
+    {
+      "file": "planets/saturn-rings.png",
+      "url": "https://www.solarsystemscope.com/textures/download/2k_saturn_ring_alpha.png",
+      "bytes": 12119,
+      "sha256": "4b0644b2f3ef259fd0bfaedd9dc52f9e7d9738f65f50363e8c4dd19f650d7334"
+    },
+    {
+      "file": "planets/uranus.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/2k_uranus.jpg",
+      "bytes": 77751,
+      "sha256": "d15239d46f82d3ea13d2b260b5b29b2a382f42f2916dae0694d0387b1204a09d"
+    },
+    {
+      "file": "planets/neptune.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/2k_neptune.jpg",
+      "bytes": 241580,
+      "sha256": "cb42ea82709741d28b0af44d8b283cbc6dbd0c521a7f0e1e1e010ade00977df6"
+    },
+    {
+      "file": "planets/earth.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/8k_earth_daymap.jpg",
+      "bytes": 4565076,
+      "sha256": "88ab060b6e7d241cfc590c69f528fab2b3247b738d40124cb590999a6fe44abc"
+    },
+    {
+      "file": "planets/earth-night.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/8k_earth_nightmap.jpg",
+      "bytes": 3144468,
+      "sha256": "9894e83a585a22c1c425e7ca4f987a9ba625bf08ecee45d3c9dcacae3c2ad5f7"
+    },
+    {
+      "file": "surface/earth-clouds.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/8k_earth_clouds.jpg",
+      "bytes": 11619184,
+      "sha256": "c792eca228989d36ebb45d3ea6ff1198be5e21a25d70d2fbcb2124ffd14ba7f5"
+    },
+    {
+      "file": "surface/moon.jpg",
+      "url": "https://www.solarsystemscope.com/textures/download/2k_moon.jpg",
+      "bytes": 1053869,
+      "sha256": "2764ba6535ea0481a062846ee033cc7a909dae05b31a8fd13f3e98f3a7fd92bd"
+    },
+    {
+      "file": "planets/pck00011.tpc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc",
+      "bytes": 131226,
+      "sha256": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1"
+    }
+  ],
+  "jupiter": {
+    "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/satellites/jup365.bsp",
+    "bytes": 1136581632,
+    "sparseSha256": "be63888063e0a42f4be07f30ae8fb2b8c8df08474ad063842050ea24db701a46",
+    "sha256": "ed3adc44b4237b2abab76978e469a2a4f3bf52615eb3be31de96646df8d37d0d",
+    "ranges": [
+      {
+        "start": 0,
+        "end": 74751,
+        "sha256": "68fefba080a8429556c705a6c56efa1209df61bbd3f69298a0cd67a54bf2f659"
+      },
+      {
+        "start": 707971840,
+        "end": 733751071,
+        "sha256": "82940c43af4a829ad2e60710c75873a7ebb6ef2381a859d1f3d7a879ce23fd81"
+      },
+      {
+        "start": 1095678328,
+        "end": 1108858759,
+        "sha256": "61e24a8cd509be34fc41962e5af1584fe3ef218ba81534a1cbcce9a8cef3271f"
+      }
+    ]
+  }
+}

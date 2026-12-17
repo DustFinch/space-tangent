@@ -81,12 +81,38 @@ public partial class SolarSystemScene
                     throw new IOException("Could not write the startup frame.");
                 GD.Print($"SpaceTangent startup captured {image.GetWidth()}×{image.GetHeight()}.");
             }
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_SMOKE_JOURNEYS") == "1")
+                await CheckPackagedJourneys();
             GetTree().Quit();
         }
         catch (Exception error) when (IsLoadError(error))
         {
             GD.PushError(error.Message);
             GetTree().Quit(1);
+        }
+    }
+
+    private async Task CheckPackagedJourneys()
+    {
+        if (DisplayServer.GetName() == "headless")
+            throw new InvalidDataException("A graphics device is required to exercise the journey player.");
+        var offers = JourneyOffer.Inspect(Session!.World, _surfaceTextures is not null,
+            _views[_active].Renderer.CompactTables is not null);
+        if (!offers.Select(item => item.Id).Order().SequenceEqual(Enum.GetValues<JourneyId>()))
+            throw new InvalidDataException("Incomplete gallery inventory.");
+        foreach (var offer in offers)
+        {
+            if (!offer.Available)
+                throw new InvalidDataException($"Missing data for {offer.Id}: {offer.Input} {offer.Kernel}");
+            OpenGallery();
+            await WatchFromGallery(offer);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            if (!Watching || _visit?.Offer.Id != offer.Id)
+                throw new InvalidDataException($"Could not start {offer.Id}: {_journeySummary.Text} {_eclipseSummary.Text}");
+            GD.Print($"SpaceTangent package journey rendered: {offer.Id}");
+            EndVisit(restore: true);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
     }
 

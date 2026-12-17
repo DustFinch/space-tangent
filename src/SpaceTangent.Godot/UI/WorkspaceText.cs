@@ -14,7 +14,9 @@ internal static class WorkspaceText
     internal static LanguagePack Pack => _pack;
     internal static bool Russian => _pack.Language.Code == "ru";
     internal static string T(string key, params ReadOnlySpan<(string Name, string Value)> fields) =>
-        _pack.Text(key, fields);
+        fields.IsEmpty ? ControlTranslations.Caption(key) : _pack.Text(key, fields);
+
+    internal static void Select(InterfaceLanguage language) => _pack = LanguagePack.Load(language.Code);
 
     internal static string Choose(string english, string russian) => Russian ? russian : english;
 

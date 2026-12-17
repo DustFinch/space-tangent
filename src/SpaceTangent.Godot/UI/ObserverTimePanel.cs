@@ -88,6 +88,8 @@ internal sealed class ObserverTimePanel
         _otherCalendars.VisibilityChanged += () => { if (_otherCalendars.IsVisibleInTree()) _actions.UpdateActiveFrame(); };
     }
 
+    internal void LanguageChanged() => _otherCalendars.Text = "";
+
     internal void Update(int activeView, ObserverView active, bool synchronized, int viewCount, DeltaTModel model)
     {
         _sync.Visible = viewCount > 1;

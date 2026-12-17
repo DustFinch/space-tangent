@@ -73,7 +73,7 @@ internal static class SimulatorTheme
 
     internal static Label Section(string text) => new()
     {
-        Text = text.ToUpperInvariant(), ThemeTypeVariation = "WorkspaceSection",
+        Text = text, Uppercase = true, ThemeTypeVariation = "WorkspaceSection",
         MouseFilter = Control.MouseFilterEnum.Ignore
     };
 

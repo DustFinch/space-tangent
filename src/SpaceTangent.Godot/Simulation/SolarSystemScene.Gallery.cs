@@ -31,11 +31,12 @@ public partial class SolarSystemScene
         PauseJourney();
         _eclipseWatching = false;
         UpdateEclipseControls();
-        _gallery ??= new JourneyGallery(this, _workspace, CloseGallery,
+        if (_gallery is null)
+            _translations.Build(this, () => _gallery = new JourneyGallery(this, _workspace, CloseGallery,
             () => { CloseGallery(); OpenSceneDialog(); },
             () => { CloseGallery(); _workspace.Open("Journeys"); },
-            offer => _ = WatchFromGallery(offer));
-        _gallery.Show(JourneyOffer.Inspect(Session!.World, _surfaceTextures is not null,
+            offer => _ = WatchFromGallery(offer)));
+        _gallery!.Show(JourneyOffer.Inspect(Session!.World, _surfaceTextures is not null,
             _views[_active].Renderer.CompactTables is not null));
     }
 

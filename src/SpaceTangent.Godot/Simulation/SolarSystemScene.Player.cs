@@ -22,12 +22,23 @@ public partial class SolarSystemScene
         if (!CanStartSceneWork || Session!.ViewIdentity(_active) != visit.Owner) return;
         bool eclipse = visit.Offer.Id == JourneyId.Eclipse;
         if (eclipse ? !ValidEclipse() : !ValidJourney()) return;
-        _player ??= new JourneyPlayer(this, new(TogglePlayer, SeekPlayer, ChangePlayerAngle,
-            Explore, ResumeRoute, () => EndVisit(false), () => EndVisit(true), ToggleCleanFrame));
+        if (_player is null)
+            _translations.Build(this, () => _player = new JourneyPlayer(this, new(TogglePlayer, SeekPlayer, ChangePlayerAngle,
+                Explore, ResumeRoute, () => EndVisit(false), () => EndVisit(true), ToggleCleanFrame)));
+        DescribePlayer(visit);
+        _player!.Start();
+        _visit = visit;
+        SetPlayerMode(false, false);
+        Refresh();
+    }
+
+    private void DescribePlayer(Visit visit)
+    {
+        bool eclipse = visit.Offer.Id == JourneyId.Eclipse;
         var title = JourneyGallery.Description(visit.Offer.Id).Title;
         var angle = visit.Offer.Id switch
         {
-            JourneyId.Eclipse when Session.ViewCount < ObserverLayout.MaximumViews => T("Player.NewYork"),
+            JourneyId.Eclipse when Session!.ViewCount < ObserverLayout.MaximumViews => T("Player.NewYork"),
             JourneyId.Halley or JourneyId.NewHorizons => T("Player.Overview"),
             JourneyId.Evolution => T("Player.NextScale"),
             JourneyId.LocalGroup => T("Player.GroupView"),
@@ -35,12 +46,9 @@ public partial class SolarSystemScene
             _ => ""
         };
         var story = _eclipseResult?.Story;
-        _player.Start(title, visit.Offer.Seconds, eclipse
+        _player!.Describe(title, visit.Offer.Seconds, eclipse
             ? story!.Moments.Select(m => (story.SecondsAt(m.Epoch), EclipseMomentTitle(m.Kind, story.Eclipse.Class))).ToArray()
             : _journeyPlayback!.Timeline.Chapters.Select(c => (c.Seconds, JourneyTitle(c))).ToArray(), angle);
-        _visit = visit;
-        SetPlayerMode(false, false);
-        Refresh();
     }
 
     private void SetPlayerMode(bool explore, bool clean)

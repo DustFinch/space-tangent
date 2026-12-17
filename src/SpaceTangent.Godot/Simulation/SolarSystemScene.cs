@@ -97,7 +97,8 @@ public partial class SolarSystemScene : Control
         if (float.TryParse(System.Environment.GetEnvironmentVariable("SPACETANGENT_LENS_RENDER_SCALE"),
             NumberStyles.Float, CultureInfo.InvariantCulture, out float lensScale) && lensScale is >= .5f and <= 1f)
             LensRenderScale = lensScale;
-        _workspace = new(this, GoToActiveObject, TrackActiveObject);
+        ReadLanguage();
+        _translations.Build(this, () => _workspace = new(this, GoToActiveObject, TrackActiveObject));
         _status = _workspace.Status;
         _galacticSky.Published += () => Refresh();
         if (InspectStartupArchive())
@@ -251,7 +252,7 @@ public partial class SolarSystemScene : Control
                 SetLunarTerrainCamera, SeekTerrain, HandleViewInput, () => _refreshPending = true),
             CreateViewRenderer, BindViewRenderer, ReplaceAssets, RemoveViewMedia,
             activeFrame, inactiveFrame, _surfaceTextures is not null);
-        BuildWorkspaceControls();
+        _translations.Build(this, BuildWorkspaceControls);
         if (settingsError is not null)
             ShowAddonFailure(WorkspaceText.T("Workspace.CouldNotReadLocalAddOn"), settingsError);
         AddView();
@@ -358,6 +359,7 @@ public partial class SolarSystemScene : Control
         AddScriptMenu(scripts);
         _workspace.AddRailSpacer();
         var settings = _workspace.AddPage("Settings", WorkspaceText.T("Workspace.Settings"));
+        AddLanguageChoice(settings);
         settings.AddChild(SimulatorTheme.Section(WorkspaceText.T("Workspace.Workspace")));
 
         AddButton(settings, WorkspaceText.T("Workspace.ViewsSideBySide"), () => SetSplitLayout(ViewSplit.SideBySide)).Name = "SideBySideViews";

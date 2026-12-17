@@ -159,7 +159,7 @@ internal sealed class ObjectSearchPanel
         filters.AddChild(button);
     }
 
-    private void Refresh()
+    internal void Refresh()
     {
         foreach (Node child in _results.GetChildren())
         {

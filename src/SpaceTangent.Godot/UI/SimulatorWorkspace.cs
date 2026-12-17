@@ -7,7 +7,7 @@ namespace SpaceTangent.Godot.UI;
 
 internal sealed class SimulatorWorkspace
 {
-    private readonly record struct Page(Button Button, VBoxContainer Content, string Title, string Group, Button? Overview);
+    private readonly record struct Page(Button Button, VBoxContainer Content, string Group, Button? Overview);
 
     private readonly Dictionary<string, Page> _pages = new(StringComparer.Ordinal);
     private readonly VBoxContainer _rail;
@@ -257,7 +257,7 @@ internal sealed class SimulatorWorkspace
         content.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         scroll.AddChild(content);
         _sidebarContent.AddChild(scroll);
-        _pages.Add(id, new(button, content, title, group ?? id, overview));
+        _pages.Add(id, new(button, content, group ?? id, overview));
         return content;
     }
 
@@ -291,6 +291,13 @@ internal sealed class SimulatorWorkspace
     internal void AddRailSpacer() =>
         _rail.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
 
+    internal void LanguageChanged()
+    {
+        _shownObject = null;
+        if (_galleryPanel?.Visible != true) Open(_selectedPage);
+        ShowDisplayMode(Fullscreen.ButtonPressed);
+    }
+
     internal void Open(string? id)
     {
         _galleryPanel?.Hide();
@@ -312,7 +319,7 @@ internal sealed class SimulatorWorkspace
                 page.Button.SetPressedNoSignal(selected);
             }
             if (selected)
-                _title.Text = _pages[page.Group].Title;
+                _title.Text = _pages[page.Group].Overview!.Text;
         }
         _shortcut.Text = id switch { "Search" => "Enter", "Time" => WorkspaceText.T("SimulatorWorkspace.Space"), _ => "" };
         _shortcut.Visible = _shortcut.Text.Length != 0;

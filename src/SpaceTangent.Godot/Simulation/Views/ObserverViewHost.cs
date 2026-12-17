@@ -120,7 +120,11 @@ internal sealed class ObserverViewHost
         }
     }
 
-    internal void AddView()
+    internal ControlTranslations Translations { get; } = new();
+
+    internal void AddView() => Translations.Build(_panels, BuildView);
+
+    private void BuildView()
     {
         int index = Views.Count;
         var frame = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };

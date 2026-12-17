@@ -132,6 +132,11 @@ public partial class SolarSystemScene
     private void ChooseJourney()
     {
         InvalidateJourney();
+        DescribeJourney();
+    }
+
+    private void DescribeJourney()
+    {
         bool mission = _journeyChoice.Selected == 1;
         bool galactic = _journeyChoice.Selected == 2;
         bool evolution = _journeyChoice.Selected == 3;

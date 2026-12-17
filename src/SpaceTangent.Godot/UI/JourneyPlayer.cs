@@ -79,7 +79,7 @@ internal sealed class JourneyPlayer
         Command("Clean", T("JourneyPlayer.HideUiF9"), actions.Clean);
     }
 
-    internal void Start(string title, double duration, IReadOnlyList<(double Seconds, string Title)> chapters, string angle)
+    internal void Describe(string title, double duration, IReadOnlyList<(double Seconds, string Title)> chapters, string angle)
     {
         _title.Text = title;
         _slider.MaxValue = duration;
@@ -87,6 +87,10 @@ internal sealed class JourneyPlayer
         _starts = chapters.Select(x => x.Seconds).ToArray();
         foreach (var item in chapters) _chapters.AddItem(item.Title);
         _angle.Text = angle;
+    }
+
+    internal void Start()
+    {
         _shade.MoveToFront();
         _bar.MoveToFront();
         SetMode(false, false);

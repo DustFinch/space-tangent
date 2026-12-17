@@ -59,4 +59,29 @@ public sealed class LocalizationTests
     [Fact]
     public void NegativeCountsAreRejected() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => LanguagePack.Cardinal("en", -1));
+
+    [Fact]
+    public void LocaleSelectionPrecedenceIsOverrideThenValidPreferenceThenSystem()
+    {
+        string directory = Directory.CreateTempSubdirectory().FullName;
+        string path = Path.Combine(directory, "locale");
+        try
+        {
+            Assert.Equal("ru", LanguagePreference.Read(path, "ru_RU").Code);
+            Assert.True(LanguagePreference.TrySave(path, InterfaceLanguage.Resolve("en")));
+            Assert.Equal("en", LanguagePreference.Read(path, "ru_RU").Code);
+            Assert.Equal("ru", LanguagePreference.Read(path, "en", "ru").Code);
+            Assert.Equal("en", File.ReadAllText(path));
+            Assert.True(LanguagePreference.TrySave(path, InterfaceLanguage.Resolve("ru")));
+            Assert.Equal("ru", LanguagePreference.Read(path, "en").Code);
+            File.WriteAllText(path, "unrecognized");
+            Assert.Equal("ru", LanguagePreference.Read(path, "ru_RU").Code);
+            File.WriteAllText(path, new string('a', 200));
+            Assert.Equal("en", LanguagePreference.Read(path, "en").Code);
+            Assert.False(LanguagePreference.TrySave(directory, InterfaceLanguage.Resolve("ru")));
+            Assert.False(LanguagePreference.TrySave(path, new InterfaceLanguage("xx", "Unknown")));
+            Assert.Single(Directory.GetFiles(directory));
+        }
+        finally { File.Delete(path); Directory.Delete(directory); }
+    }
 }

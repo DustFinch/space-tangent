@@ -61,6 +61,12 @@ public partial class WorkspaceInputSmoke : Node
                 }
             }
             Tree.Root.NotifyMouseEntered();
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_LANGUAGE_SMOKE") is { Length: > 0 } language)
+            {
+                await ExerciseLanguage(language, settings);
+                exitCode = 0;
+                return;
+            }
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_DISPLAY_SMOKE_ONLY") == "1")
             {
                 await ExerciseDisplay(scratch.FullName);
@@ -673,7 +679,7 @@ public partial class WorkspaceInputSmoke : Node
         Require(Session.IsFlying(0) && Session[1] == otherViewBeforeFlight,
             "The context menu must start the flight and preserve the other view.");
         await KeyPress(Key.Escape);
-        Require(!Session.IsFlying(0) && Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.Choose("Flight stopped.", "Полёт остановлен."),
+        Require(!Session.IsFlying(0) && Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.T("Workspace.FlightStopped"),
             "Escape must cancel the flight and report that it stopped.");
         await Click(jason, MouseButton.Right);
         await ChooseMenuItem(menu, 0);

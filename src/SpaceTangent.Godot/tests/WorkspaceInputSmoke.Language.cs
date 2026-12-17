@@ -2,6 +2,7 @@
 using Godot;
 using SpaceTangent.Application;
 using SpaceTangent.Application.Localization;
+using SpaceTangent.Contracts;
 using SpaceTangent.Core.Time;
 using SpaceTangent.Godot.UI;
 
@@ -24,13 +25,16 @@ public partial class WorkspaceInputSmoke
             await ExerciseLocalizedJourneys(output, original, settings);
         }
         await ExerciseViews();
+        CheckClockGap();
         Require(Find<Control>("ViewCanvas0").GlobalPosition.X < Find<Control>("ViewCanvas1").GlobalPosition.X,
             "Reading order must not reverse the position of physical views.");
         var expected = Session.CaptureScenario(1);
         await Click(Find<Button>("SettingsTab"));
         await ChooseLanguage(code == "en" ? "ru" : "en", settings);
+        CheckClockGap();
         RequireScenario(expected, Session.CaptureScenario(1), "Switching interface language");
         await ChooseLanguage(code, settings);
+        CheckClockGap();
         RequireScenario(expected, Session.CaptureScenario(1), "Restoring interface language");
         const string variable = "SPACETANGENT_SCIENCE_ROOT";
         string copy = Path.Combine(Path.GetDirectoryName(settings)!, "science");
@@ -153,6 +157,16 @@ public partial class WorkspaceInputSmoke
             LanguagePreference.Read(settings + ".language", "xx").Code == code &&
             File.ReadAllText(settings + ".language") == code, "Language choice must apply immediately and persist.");
         CheckLabels();
+    }
+
+    private void CheckClockGap()
+    {
+        double days = Math.Abs((double)Session[0].Epoch.DifferenceNanoseconds(Session[1].Epoch)) /
+            JulianInstant.NanosecondsPerSecond / 86400;
+        string expected = days.ToString("F2", WorkspaceText.Pack.Culture) + " " + WorkspaceText.T("Workspace.D");
+        Require(days >= 1 && _scene.FindChildren("*", "Label", recursive: true, owned: false).OfType<Label>()
+            .Any(label => label.IsVisibleInTree() && label.Text.Contains("Δ ") && label.Text.Contains(expected)),
+            $"Expected the inter-view clock difference in the selected language: {expected}.");
     }
 
     private void CheckLabels()

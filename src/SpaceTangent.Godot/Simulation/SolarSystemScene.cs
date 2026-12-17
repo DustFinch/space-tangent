@@ -1706,7 +1706,7 @@ public partial class SolarSystemScene : Control
             return details + region + WorkspaceText.T("Workspace.LatitudeLatitudedegreesLongitudeLongitudedegreesAltitudeAltitudemeters",
                 ("latitudeDegrees", WorkspaceText.Format($"{place.LatitudeDegrees:F4}")),
                 ("longitudeDegrees", WorkspaceText.Format($"{place.LongitudeDegrees:F4}")),
-                ("altitudeMeters", FormattableString.Invariant($"{place.AltitudeMeters:G}"))) + darkness + zone;
+                ("altitudeMeters", WorkspaceText.Format($"{place.AltitudeMeters:G}"))) + darkness + zone;
         }
         if (world.FindSurfaceSite(target.Id) is { } site)
         {
@@ -1802,14 +1802,14 @@ public partial class SolarSystemScene : Control
             {
                 double gap = (double)view.Epoch.DifferenceNanoseconds(session[_active].Epoch) / JulianInstant.NanosecondsPerSecond;
                 delta = Math.Abs(gap) >= 86400
-                    ? $"   Δ {gap / 86400:+0.00;-0.00;0} {WorkspaceText.T("Workspace.D")}"
-                    : $"   Δ {(gap < 0 ? "−" : "+")}{TimeSpan.FromSeconds(Math.Abs(gap)):hh\\:mm\\:ss}";
+                    ? "   Δ " + WorkspaceText.Quantity($"{gap / 86400:+0.00;-0.00;0} {WorkspaceText.T("Workspace.D")}")
+                    : "   Δ " + WorkspaceText.Quantity($"{(gap < 0 ? "−" : "+")}{TimeSpan.FromSeconds(Math.Abs(gap)):hh\\:mm\\:ss}");
             }
             controls.Epoch.Text = FormattableString.Invariant($"{WorkspaceText.T("Workspace.View")} {index + 1}{delta}   JD {view.Epoch.ToJulianDate():F6} TDB");
             if (view.LightTimeDelayed)
                 controls.Epoch.Text += "   ·   " + WorkspaceText.T("Workspace.ClockOffset") +
                     (view.LightTimeOffsetNanoseconds is { } offset
-                        ? FormattableString.Invariant($" −{offset / 1e9:G6} s") : WorkspaceText.T("Workspace.Legacy"));
+                        ? " " + WorkspaceText.Quantity($"−{offset / 1e9:G6} s") : WorkspaceText.T("Workspace.Legacy"));
             if (ship is not null)
             {
                 string targetName = ship.Target is { } aim ? WorkspaceText.Pack.Label(aim, session.World.Catalogue.Find(aim)?.Name ?? aim.Value) : "—";

@@ -3,6 +3,7 @@ config_version=5
 [application]
 
 config/name="SpaceTangent"
+config/version="1.0.0-rc.1"
 config/icon="res://UI/space-tangent.png"
 config/windows_native_icon="res://UI/space-tangent.ico"
 run/main_scene="res://Main.tscn"

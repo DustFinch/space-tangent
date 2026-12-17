@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Scene,
     [Parameter(Mandatory=$true)][string]$SuccessMarker,
     [Parameter(Mandatory=$true)][string]$Godot,
-    [ValidateSet('en','ru')][string]$Language='en',
+    [ValidatePattern('^[a-z]{2}(-[a-zA-Z0-9]{2,4})?$')][string]$Language='en',
     [string]$ProbeOptions,
     [string[]]$UserArguments=@(),
     [ValidateSet(0,1)][int]$ExpectedExitCode=0,
@@ -71,7 +71,7 @@ try {
         SPACETANGENT_BOOKMARKS_PATH=(Join-Path $out 'bookmarks.json');
         SPACETANGENT_STARTUP_WORKSPACE=(Join-Path $out 'absent-startup.stscene')
     }.GetEnumerator()) { [Environment]::SetEnvironmentVariable($pair.Key,$pair.Value,'Process') }
-    @{ scene=$Scene; profile=$DataProfile; profileSha256=(Get-FileHash -LiteralPath $DataProfile -Algorithm SHA256).Hash;
+    @{ scene=$Scene; language=$Language; profile=$DataProfile; profileSha256=(Get-FileHash -LiteralPath $DataProfile -Algorithm SHA256).Hash;
        options=$options; render=[bool]$Render; isolatedDesktop=[bool]$IsolatedDesktop; requiredModules=$RequiredModules;
        userArguments=$UserArguments; expectedExitCode=$ExpectedExitCode;
        successMarker=$SuccessMarker } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $out 'run.json') -Encoding utf8

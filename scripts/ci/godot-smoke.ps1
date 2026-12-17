@@ -48,10 +48,14 @@ $env:SPACETANGENT_STARTUP_WORKSPACE = ''
 & $engine --headless --language $Language --path $project --editor --import --quit
 if ($LASTEXITCODE -ne 0) { throw 'Godot import failed.' }
 $log = Join-Path $scratch 'bootstrap.log'
-& $engine --headless --language $Language --path $project res://tests/BootstrapSmoke.tscn --log-file $log
-if ($LASTEXITCODE -ne 0) { throw 'Bootstrap smoke failed.' }
+$env:SPACETANGENT_LAYOUT_SMOKE = '1'
+try {
+    & $engine --headless --language $Language --path $project res://tests/BootstrapSmoke.tscn --log-file $log
+    if ($LASTEXITCODE -ne 0) { throw 'Bootstrap smoke failed.' }
+} finally { Remove-Item Env:SPACETANGENT_LAYOUT_SMOKE }
 $output = Get-Content -LiteralPath $log -Raw
-if ($output -notmatch 'SpaceTangent world ready: DE440' -or $output -notmatch 'SpaceTangent bootstrap smoke passed' -or
+if ($output -notmatch 'SpaceTangent locale layouts and expanded help passed' -or
+    $output -notmatch 'SpaceTangent world ready: DE440' -or $output -notmatch 'SpaceTangent bootstrap smoke passed' -or
     $output -match '(?m)^ERROR:|SCRIPT ERROR|SHADER ERROR') { throw 'The smoke did not prove a clean simulation startup.' }
 Write-Output 'Public-data Godot startup passed.'
 try {

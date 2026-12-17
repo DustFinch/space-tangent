@@ -2,6 +2,8 @@
 using System.Reflection;
 using Godot;
 using SpaceTangent.Application;
+using SpaceTangent.Application.Localization;
+using SpaceTangent.Godot.UI;
 using SpaceTangent.Contracts;
 using SpaceTangent.Core.Addons;
 using SpaceTangent.Core.Time;
@@ -69,6 +71,8 @@ public partial class BootstrapSmoke : Node
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_WORKSPACE_CAPTURE") is { Length: > 0 } workspace)
                 await CaptureWorkspace(scene, workspace);
 
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_LAYOUT_SMOKE") == "1")
+                await CheckLocalizedLayout(scene);
             GD.Print("SpaceTangent bootstrap smoke passed");
             ProbeHost.Complete(this, 0);
         }
@@ -77,6 +81,47 @@ public partial class BootstrapSmoke : Node
             GD.PushError(exception.ToString());
             ProbeHost.Complete(this, 1);
         }
+    }
+
+    private async Task CheckLocalizedLayout(SolarSystemScene scene)
+    {
+        T Child<T>(string name) where T : Control => (T)scene.FindChild(name, true, false);
+        var picker = Child<OptionButton>("InterfaceLanguage");
+        var languages = InterfaceLanguage.Supported;
+        Require(picker.ItemCount == languages.Count, "Incomplete language menu.");
+        var workspace = Child<Control>("Workspace");
+        var root = GetTree().Root;
+        root.ContentScaleMode = Window.ContentScaleModeEnum.CanvasItems;
+        root.ContentScaleSize = new(1280, 720);
+        root.Size = root.ContentScaleSize;
+        var settings = Child<Button>("SettingsTab");
+        if (!settings.ButtonPressed) settings.EmitSignal(BaseButton.SignalName.Pressed);
+        foreach (string code in new[] { "uk", "de", "vi", "zh-Hant", "ja", "ko", "th", "hi", "bn", "ar", "ur", "en" })
+        {
+            int index = languages.Select(x => x.Code).ToList().IndexOf(code);
+            picker.Select(index);
+            picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+            for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Require(WorkspaceText.Pack.Language == languages[index] && picker.Text == languages[index].NativeName &&
+                picker.IsLayoutRtl() == languages[index].RightToLeft &&
+                Child<Button>("ExitApplication").Text == WorkspaceText.T("Workspace.ExitApplication"),
+                $"Stale translated settings in {code}.");
+            Require(picker.IsVisibleInTree() && picker.GetGlobalRect().Size.X > 40 &&
+                workspace.Size.X <= 1281 && workspace.Size.Y <= 721, $"Settings overflow in {code}: {workspace.Size}");
+        }
+
+        // Expand actual help text after the final switch. No synthetic strings enter release resources.
+        Child<Button>("HelpTab").EmitSignal(BaseButton.SignalName.Pressed);
+        var help = Child<Control>("HelpPage");
+        var paragraphs = help.GetChildren().OfType<Label>().Where(x => x.Text.Length > 75).ToArray();
+        Require(paragraphs.Length >= 9, "Missing guide sections.");
+        foreach (var label in paragraphs)
+            label.Text = $"[åßç {label.Text} — {label.Text[..(label.Text.Length / 2)]} åßç]";
+        for (int i = 0; i < 5; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        Require(help.IsVisibleInTree() && workspace.Size.X <= 1281 && workspace.Size.Y <= 721 &&
+            paragraphs.All(x => x.GetLineCount() > 1 && x.Size.X <= help.Size.X + 1 &&
+                x.Size.Y >= x.GetCombinedMinimumSize().Y - 1), "Expanded help must wrap in a scrollable panel.");
+        GD.Print("SpaceTangent locale layouts and expanded help passed");
     }
 
     private async Task CaptureWorkspace(SolarSystemScene scene, string path)

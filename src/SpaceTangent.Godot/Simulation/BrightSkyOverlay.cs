@@ -179,7 +179,7 @@ internal partial class BrightSkyOverlay : Control
 
         void LabelStar(SpaceTangent.Core.Observing.BrightStar star, Vector2 point)
         {
-            string text = star.Name.Length > 0 ? star.Name : FormattableString.Invariant($"HIP {star.Hipparcos}");
+            string text = star.Name.Length > 0 ? UI.WorkspaceText.Pack.Label(star.Id, star.Name) : FormattableString.Invariant($"HIP {star.Hipparcos}");
             Vector2 baseline = point + new Vector2(6, -5);
             Font font = ThemeDB.FallbackFont;
             var bounds = new Rect2(baseline.X, baseline.Y - 13, font.GetStringSize(text, fontSize: 13).X, 16);

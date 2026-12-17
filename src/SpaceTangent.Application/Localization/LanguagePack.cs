@@ -36,7 +36,7 @@ public sealed record InterfaceLanguage(string Code, string NativeName)
 }
 
 /// <summary>Immutable embedded resources. Do not change the process culture or localize serialized identifiers.</summary>
-public sealed class LanguagePack
+public sealed partial class LanguagePack
 {
     private static readonly Lazy<LanguagePack> English = new(() => new(InterfaceLanguage.Supported[0]));
     private readonly FrozenDictionary<string, string> _strings;
@@ -64,6 +64,8 @@ public sealed class LanguagePack
         }
         if (entries.Count == 0) throw new InvalidDataException($"Missing language resources for {language.Code}.");
         _strings = entries.ToFrozenDictionary(StringComparer.Ordinal);
+        _objectNames = entries.Where(entry => entry.Key.StartsWith(ObjectPrefix, StringComparison.Ordinal))
+            .ToFrozenDictionary(entry => entry.Key[ObjectPrefix.Length..], entry => entry.Value, StringComparer.Ordinal);
     }
 
     public static LanguagePack Load(string? code)

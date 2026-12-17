@@ -474,7 +474,10 @@ public partial class WorkspaceInputSmoke : Node
         await Click(Find<Button>("CloseObjectCard"));
         await FillField("ObjectQuery", "Moon");
         await Click(Result(SolarSystemSample.MoonId));
-        Require(details.Text == "Moon", "Real catalogue entries must not acquire the demo label.");
+        string moonName = UI.WorkspaceText.Choose("Moon", "Луна");
+        Require(details.Text == moonName, "Real catalogue entries must show the localized name without the demo label.");
+        await FillField("ObjectQuery", moonName);
+        Require(Result(SolarSystemSample.MoonId).Text == moonName, "The translated name must resolve to the original lunar ID.");
         await Click(canvas);
         Require(Session[0].Selection == earth && Session[0].Navigation == start.Navigation,
             "Clicking Earth in the scene must select it without moving the observer.");

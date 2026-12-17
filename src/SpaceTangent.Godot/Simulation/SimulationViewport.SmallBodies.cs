@@ -109,13 +109,14 @@ internal partial class SimulationViewport
         if (!_bodyLabels.TryGetValue(id, out Label3D? label))
         {
             label = CreateLabel(name, Vector3.Zero);
+            label.Font = ThemeDB.FallbackFont;
             label.FixedSize = true;
             label.PixelSize = .0015f;
             label.NoDepthTest = false;
             _bodyLabels.Add(id, label);
             AddChild(label);
         }
-        label.Text = name;
+        label.Text = UI.WorkspaceText.Pack.Label(id, name);
         float opacity = (float)Math.Min(1, (orbitPixels - minimumPixels) / minimumPixels);
         label.Modulate = tint is { } rgb ? new Color((float)rgb.X, (float)rgb.Y, (float)rgb.Z, opacity) : new Color(Colors.White, opacity);
         label.OutlineModulate = new Color(Colors.Black, opacity);

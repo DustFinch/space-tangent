@@ -49,6 +49,12 @@ Constellation lines from Olaf Frohn's d3-celestial under BSD-3-Clause.
 See licenses/ATTRIBUTION.txt, licenses/HYG-LICENSE.txt,
 licenses/cc-by-sa-4.0.txt and licenses/LINES-LICENSE.txt.
 
+Localized astronomical names
+
+The offline lookup includes selected Wikidata labels (CC0).
+https://www.wikidata.org/wiki/Wikidata:Licensing
+Item identifiers and catalogue names are recorded in docs/localization/sky-names.tsv.
+
 Maps, artwork and fonts
 ------------------------
 Solar System Scope planet maps, Moon, Earth day, night and clouds,

@@ -1750,7 +1750,7 @@ public partial class SolarSystemScene : Control
         if (session.LastNavigationEpochChange is { } jump && jump.Revision != _reportedNavigationEpoch)
         {
             _reportedNavigationEpoch = jump.Revision;
-            string name = session.World.Catalogue.Find(jump.Target)?.Name ?? jump.Target.Value;
+            string name = WorkspaceText.Pack.Label(jump.Target, session.World.Catalogue.Find(jump.Target)?.Name ?? jump.Target.Value);
             _status.Text = name + ": " + WorkspaceText.T("Workspace.OrbitUnavailableAtThePreviousEpoch") +
                 (jump.Shared ? WorkspaceText.T("Workspace.SharedClocksMovedTo")
                     : WorkspaceText.T("Workspace.ViewClockMovedTo")) +
@@ -1812,7 +1812,7 @@ public partial class SolarSystemScene : Control
                         ? FormattableString.Invariant($" −{offset / 1e9:G6} s") : WorkspaceText.T("Workspace.Legacy"));
             if (ship is not null)
             {
-                string targetName = ship.Target is { } aim ? session.World.Catalogue.Find(aim)?.Name ?? aim.Value : "—";
+                string targetName = ship.Target is { } aim ? WorkspaceText.Pack.Label(aim, session.World.Catalogue.Find(aim)?.Name ?? aim.Value) : "—";
                 controls.Epoch.Text += WorkspaceText.T("Workspace.ShipPilotSpeedkilometerspersecondKmSTargetname",
                     ("pilot", WorkspaceText.Pilot(ship.Pilot)),
                     ("speedKilometersPerSecond", FormattableString.Invariant($"{ship.SpeedKilometersPerSecond:G4}")),
@@ -1821,7 +1821,7 @@ public partial class SolarSystemScene : Control
             else if (session.IsFlying(index))
                 controls.Epoch.Text += WorkspaceText.T("Workspace.FlyingToTarget");
             else if (view.Navigation is { Tracking: true, Target: { } target })
-                controls.Epoch.Text += $"   ·   {WorkspaceText.T("Workspace.Tracking")} {session.World.Catalogue.Find(target)?.Name ?? target.Value}";
+                controls.Epoch.Text += $"   ·   {WorkspaceText.T("Workspace.Tracking")} {WorkspaceText.Pack.Label(target, session.World.Catalogue.Find(target)?.Name ?? target.Value)}";
             if (!available)
                 controls.Epoch.Text += view.Mode switch
                 {

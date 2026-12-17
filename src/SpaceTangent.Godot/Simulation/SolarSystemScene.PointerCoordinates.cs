@@ -27,7 +27,8 @@ public partial class SolarSystemScene
             var figures = _brightSky.Cultures.Find(sky.CultureId ?? "western")?.Figures;
             string id = abbreviation is "SER1" or "SER2" ? "Ser" : abbreviation;
             var figure = figures?.FirstOrDefault(item => item.Id.EndsWith(" " + id, StringComparison.OrdinalIgnoreCase));
-            text += "  · " + (figure?.DisplayName(sky.CultureNames) ?? abbreviation);
+            text += "  · " + (sky.CultureId is null ? UI.WorkspaceText.Pack.Constellation(id)
+                : figure?.DisplayName(sky.CultureNames) ?? abbreviation);
         }
         if (pointer.Horizon is { } horizon)
         {

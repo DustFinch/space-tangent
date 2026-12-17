@@ -78,7 +78,7 @@ internal static class WorkspaceText
     }
 
     internal static string ObjectName(CatalogueObject item) => DemoWorlds.Find(item.Id) is null
-        ? item.Name : item.Name + T("Names.Fictional");
+        ? Pack.DisplayName(item) : item.Name + T("Names.Fictional");
 
     internal static string ObjectKind(CatalogueKind kind) => kind switch
     {
@@ -126,10 +126,5 @@ internal static class WorkspaceText
         };
     }
 
-    internal static string PlanetName(string name) => Russian ? name switch
-    {
-        "Mercury" => "Меркурий", "Venus" => "Венера", "Earth" => "Земля", "Mars" => "Марс",
-        "Jupiter" => "Юпитер", "Saturn" => "Сатурн", "Uranus" => "Уран", "Neptune" => "Нептун",
-        _ => name
-    } : name;
+    internal static string PlanetName(string name) => Pack.SolarName(name);
 }

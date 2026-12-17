@@ -1,0 +1,487 @@
+key	catalogue_name	wikidata
+Constellation.And	Andromeda	Q9256
+Constellation.Ant	Antlia	Q10481
+Constellation.Aps	Apus	Q10506
+Constellation.Aql	Aquila	Q10586
+Constellation.Aqr	Aquarius	Q10576
+Constellation.Ara	Ara	Q9253
+Constellation.Ari	Aries	Q10584
+Constellation.Aur	Auriga	Q10476
+Constellation.Boo	Boötes	Q8667
+Constellation.CMa	Canis Major	Q10538
+Constellation.CMi	Canis Minor	Q9305
+Constellation.CVn	Canes Venatici	Q10452
+Constellation.Cae	Caelum	Q10488
+Constellation.Cam	Camelopardalis	Q8832
+Constellation.Cap	Capricornus	Q10535
+Constellation.Car	Carina	Q10470
+Constellation.Cas	Cassiopeia	Q10464
+Constellation.Cen	Centaurus	Q8844
+Constellation.Cep	Cepheus	Q10468
+Constellation.Cet	Cetus	Q8839
+Constellation.Cha	Chamaeleon	Q10457
+Constellation.Cir	Circinus	Q10508
+Constellation.Cnc	Cancer	Q8849
+Constellation.Col	Columba	Q10425
+Constellation.Com	Coma Berenices	Q9285
+Constellation.CrA	Corona Australis	Q10413
+Constellation.CrB	Corona Borealis	Q10406
+Constellation.Crt	Crater	Q9282
+Constellation.Cru	Crux	Q10542
+Constellation.Crv	Corvus	Q10517
+Constellation.Cyg	Cygnus	Q8921
+Constellation.Del	Delphinus	Q9302
+Constellation.Dor	Dorado	Q8837
+Constellation.Dra	Draco	Q8675
+Constellation.Equ	Equuleus	Q10438
+Constellation.Eri	Eridanus	Q10433
+Constellation.For	Fornax	Q8913
+Constellation.Gem	Gemini	Q8923
+Constellation.Gru	Grus	Q10563
+Constellation.Her	Hercules	Q10448
+Constellation.Hor	Horologium	Q10574
+Constellation.Hya	Hydra	Q10578
+Constellation.Hyi	Hydrus	Q10416
+Constellation.Ind	Indus	Q10450
+Constellation.LMi	Leo Minor	Q10403
+Constellation.Lac	Lacerta	Q10430
+Constellation.Leo	Leo	Q8853
+Constellation.Lep	Lepus	Q10446
+Constellation.Lib	Libra	Q10580
+Constellation.Lup	Lupus	Q10571
+Constellation.Lyn	Lynx	Q10443
+Constellation.Lyr	Lyra	Q10484
+Constellation.Men	Mensa	Q9289
+Constellation.Mic	Microscopium	Q10492
+Constellation.Mon	Monoceros	Q10428
+Constellation.Mus	Musca	Q10435
+Constellation.Nor	Norma	Q10582
+Constellation.Oct	Octans	Q10503
+Constellation.Oph	Ophiuchus	Q8906
+Constellation.Ori	Orion	Q8860
+Constellation.Pav	Pavo	Q10515
+Constellation.Peg	Pegasus	Q8864
+Constellation.Per	Perseus	Q10511
+Constellation.Phe	Phoenix	Q10441
+Constellation.Pic	Pictor	Q10486
+Constellation.PsA	Piscis Austrinus	Q10409
+Constellation.Psc	Pisces	Q8679
+Constellation.Pup	Puppis	Q9251
+Constellation.Pyx	Pyxis	Q10473
+Constellation.Ret	Reticulum	Q10498
+Constellation.Scl	Sculptor	Q9286
+Constellation.Sco	Scorpius	Q8865
+Constellation.Sct	Scutum	Q10529
+Constellation.Ser	Serpens	Q8910
+Constellation.Sex	Sextans	Q10525
+Constellation.Sge	Sagitta	Q10513
+Constellation.Sgr	Sagittarius	Q8866
+Constellation.Tau	Taurus	Q10570
+Constellation.Tel	Telescopium	Q10546
+Constellation.TrA	Triangulum Australe	Q10422
+Constellation.Tri	Triangulum	Q10565
+Constellation.Tuc	Tucana	Q10567
+Constellation.UMa	Ursa Major	Q8918
+Constellation.UMi	Ursa Minor	Q10478
+Constellation.Vel	Vela	Q10521
+Constellation.Vir	Virgo	Q8842
+Constellation.Vol	Volans	Q10437
+Constellation.Vul	Vulpecula	Q10519
+ObjectName.black-hole/cyg-x1	Cygnus X-1	Q332674
+ObjectName.black-hole/m87	M87*	Q3841190
+ObjectName.black-hole/sgra	Sagittarius A*	Q237284
+ObjectName.craft/Cassini	Cassini−Huygens	Q165585
+ObjectName.craft/Huygens	Huygens	Q714789
+ObjectName.craft/NewHorizons	New Horizons	Q48461
+ObjectName.craft/Voyager1	Voyager 1	Q48469
+ObjectName.craft/Voyager2	Voyager 2	Q48475
+ObjectName.dso/galaxy	Milky Way	Q321
+ObjectName.dso/lmc	Large Magellanic Cloud	Q49957
+ObjectName.dso/m27	Dumbbell Nebula	Q13628
+ObjectName.dso/m31	Andromeda Galaxy	Q2469
+ObjectName.dso/m33	Triangulum Galaxy	Q13724
+ObjectName.dso/m42	Orion Nebula	Q13903
+ObjectName.dso/m45	Pleiades	Q13423
+ObjectName.dso/m57	Ring Nebula	Q13969
+ObjectName.dso/smc	Small Magellanic Cloud	Q49984
+ObjectName.hip/100064	Algedi	Q77155
+ObjectName.hip/100310	Alshat	Q676853
+ObjectName.hip/100345	Dabih	Q11078478
+ObjectName.hip/100453	Sadr	Q13327
+ObjectName.hip/100751	Peacock	Q14240
+ObjectName.hip/101421	Aldulfin	Q1186990
+ObjectName.hip/101769	Rotanev	Q13522
+ObjectName.hip/101958	Sualocin	Q13527
+ObjectName.hip/102098	Deneb	Q12179
+ObjectName.hip/102488	Aljanah	Q13328
+ObjectName.hip/102618	Albali	Q1501569
+ObjectName.hip/103527	Musica	Q204485
+ObjectName.hip/104382	Polaris Australis	Q584553
+ObjectName.hip/104987	Kitalpha	Q15711
+ObjectName.hip/105199	Alderamin	Q13259
+ObjectName.hip/106032	Alfirk	Q13264
+ObjectName.hip/106278	Sadalsuud	Q13243
+ObjectName.hip/1067	Algenib	Q954716
+ObjectName.hip/106786	Bunda	Q1005366
+ObjectName.hip/106985	Nashira	Q1571085
+ObjectName.hip/107136	Azelfafage	Q793644
+ObjectName.hip/107315	Enif	Q14255
+ObjectName.hip/107556	Deneb Algedi	Q1054991
+ObjectName.hip/108085	Aldhanab	Q1434407
+ObjectName.hip/108917	Kurhah	Q1758998
+ObjectName.hip/109074	Sadalmelik	Q13246
+ObjectName.hip/109268	Alnair	Q854042
+ObjectName.hip/109427	Biham	Q800204
+ObjectName.hip/110003	Ancha	Q337846
+ObjectName.hip/110395	Sadachbia	Q1146408
+ObjectName.hip/111710	Situla	Q1759022
+ObjectName.hip/112029	Homam	Q607426
+ObjectName.hip/112122	Tiaki	Q14244
+ObjectName.hip/112158	Matar	Q1417104
+ObjectName.hip/112748	Sadalbari	Q66477278
+ObjectName.hip/113136	Skat	Q13250
+ObjectName.hip/113357	Helvetios	Q14265
+ObjectName.hip/113368	Fomalhaut	Q13169
+ObjectName.hip/113881	Scheat	Q14258
+ObjectName.hip/113889	Fumalsamakah	Q1473907
+ObjectName.hip/113963	Markab	Q14262
+ObjectName.hip/115250	Salm	Q1359966
+ObjectName.hip/115623	Alkarab	Q5176760
+ObjectName.hip/116076	Veritate	Q940004
+ObjectName.hip/116727	Errai	Q13265
+ObjectName.hip/11767	Polaris	Q12980
+ObjectName.hip/12114	268 G. Cet	Q926721
+ObjectName.hip/12706	Kaffaljidhma	Q15819
+ObjectName.hip/13061	Lilii Borea	Q2718994
+ObjectName.hip/13209	Bharani	Q854835
+ObjectName.hip/13268	Miram	Q1434398
+ObjectName.hip/13288	Angetenar	Q538594
+ObjectName.hip/13701	Azha	Q793731
+ObjectName.hip/13847	Acamar	Q66477106
+ObjectName.hip/14135	Menkar	Q13173
+ObjectName.hip/14576	Algol	Q13080
+ObjectName.hip/14668	Misam	Q1758874
+ObjectName.hip/14838	Botein	Q894687
+ObjectName.hip/14879	Dalim	Q15704
+ObjectName.hip/15197	Zibal	Q5174820
+ObjectName.hip/15510	82 G. Eri	Q1195694
+ObjectName.hip/15863	Mirfak	Q13790
+ObjectName.hip/16537	Ran	Q194394
+ObjectName.hip/17378	Rana	Q1146399
+ObjectName.hip/17448	Atik	Q755863
+ObjectName.hip/17489	Celaeno	Q13445
+ObjectName.hip/17499	Electra	Q13429
+ObjectName.hip/17531	Taygeta	Q13439
+ObjectName.hip/17573	Maia	Q13434
+ObjectName.hip/17579	Asterope	Q60525024
+ObjectName.hip/17608	Merope	Q13436
+ObjectName.hip/17702	Alcyone	Q13425
+ObjectName.hip/17847	Atlas	Q13427
+ObjectName.hip/17851	Pleione	Q13440
+ObjectName.hip/18543	Zaurak	Q166815
+ObjectName.hip/18614	Menkib	Q1194275
+ObjectName.hip/19587	Beid	Q814649
+ObjectName.hip/19849	Keid	Q1052822
+ObjectName.hip/20205	Prima Hyadum	Q1493218
+ObjectName.hip/20455	Secunda Hyadum	Q42297791
+ObjectName.hip/20535	Beemim	Q5174808
+ObjectName.hip/2081	Ankaa	Q14251
+ObjectName.hip/20889	Ain	Q405857
+ObjectName.hip/20894	Chamukuy	Q6145898
+ObjectName.hip/21393	Theemin	Q2141642
+ObjectName.hip/21421	Aldebaran	Q12170
+ObjectName.hip/21594	Sceptrum	Q243233
+ObjectName.hip/22449	Tabit	Q14216
+ObjectName.hip/23015	Hassaleh	Q13225
+ObjectName.hip/23416	Almaaz	Q13222
+ObjectName.hip/23453	Saclateni	Q793510
+ObjectName.hip/23767	Haedus	Q13232
+ObjectName.hip/23875	Cursa	Q13350
+ObjectName.hip/24436	Rigel	Q12126
+ObjectName.hip/24608	Capella	Q12970
+ObjectName.hip/25336	Bellatrix	Q13066
+ObjectName.hip/25428	Elnath	Q13508
+ObjectName.hip/25606	Nihal	Q830887
+ObjectName.hip/25930	Mintaka	Q680341
+ObjectName.hip/25985	Arneb	Q693059
+ObjectName.hip/26207	Meissa	Q14219
+ObjectName.hip/26241	Hatysa	Q14029
+ObjectName.hip/26311	Alnilam	Q13070
+ObjectName.hip/26451	Tianguan	Q196848
+ObjectName.hip/26634	Phact	Q15709
+ObjectName.hip/26727	Alnitak	Q13076
+ObjectName.hip/27366	Saiph	Q14028
+ObjectName.hip/27628	Wazn	Q830856
+ObjectName.hip/27989	Betelgeuse	Q12124
+ObjectName.hip/28360	Menkalinan	Q13219
+ObjectName.hip/28380	Mahasim	Q13227
+ObjectName.hip/29034	Elkurud	Q1743778
+ObjectName.hip/2920	Fulu	Q2663502
+ObjectName.hip/29655	Propus	Q505752
+ObjectName.hip/30122	Furud	Q13418
+ObjectName.hip/30324	Mirzam	Q13415
+ObjectName.hip/30343	Tejat	Q66497320
+ObjectName.hip/30438	Canopus	Q12189
+ObjectName.hip/31681	Alhena	Q14238
+ObjectName.hip/3179	Schedar	Q13108
+ObjectName.hip/32246	Mebsuta	Q1416569
+ObjectName.hip/32349	Sirius	Q3409
+ObjectName.hip/32362	Alzirr	Q450766
+ObjectName.hip/33579	Adhara	Q13414
+ObjectName.hip/33856	Nganurganity	Q2715812
+ObjectName.hip/34045	Muliphein	Q617675
+ObjectName.hip/34088	Mekbuda	Q502119
+ObjectName.hip/3419	Diphda	Q13170
+ObjectName.hip/34444	Wezen	Q13411
+ObjectName.hip/35550	Wasat	Q505787
+ObjectName.hip/35904	Aludra	Q13416
+ObjectName.hip/36188	Gomeisa	Q13420
+ObjectName.hip/36850	Castor	Q13029
+ObjectName.hip/37265	Jishui	Q5174964
+ObjectName.hip/37279	Procyon	Q13034
+ObjectName.hip/3765	96 G. Psc	Q1327549
+ObjectName.hip/37826	Pollux	Q253312
+ObjectName.hip/38170	Azmidi	Q1077129
+ObjectName.hip/3821	Achird	Q13605
+ObjectName.hip/39429	Naos	Q13200
+ObjectName.hip/39757	Tureis	Q14055
+ObjectName.hip/40167	Tegmine	Q15708
+ObjectName.hip/40526	Tarf	Q13766
+ObjectName.hip/40881	Piautos	Q2609439
+ObjectName.hip/41037	Avior	Q14256
+ObjectName.hip/41075	Alsciaukat	Q1842355
+ObjectName.hip/41704	Muscida	Q956651
+ObjectName.hip/42402	Minchir	Q1028837
+ObjectName.hip/42806	Asellus Borealis	Q15707
+ObjectName.hip/42911	Asellus Australis	Q15706
+ObjectName.hip/42913	Alsephina	Q1048396
+ObjectName.hip/43109	Ashlesha	Q1028788
+ObjectName.hip/43587	Copernicus	Q66477294
+ObjectName.hip/44066	Acubens	Q13768
+ObjectName.hip/44127	Talitha	Q1501930
+ObjectName.hip/4422	Castula	Q5097587
+ObjectName.hip/4427	Cih	Q13584
+ObjectName.hip/44471	Alkaphrah	Q1542929
+ObjectName.hip/44816	Suhail	Q14245
+ObjectName.hip/44946	Nahn	Q2403461
+ObjectName.hip/45238	Miaplacidus	Q13174
+ObjectName.hip/45556	Aspidiske	Q14247
+ObjectName.hip/45941	Markeb	Q14259
+ObjectName.hip/46390	Alphard	Q13577
+ObjectName.hip/46471	Intercrus	Q1563433
+ObjectName.hip/46750	Alterf	Q438320
+ObjectName.hip/47431	Ukdah	Q942373
+ObjectName.hip/47508	Subra	Q637953
+ObjectName.hip/47908	Ras Elased Australis	Q14205
+ObjectName.hip/48356	Zhang	Q5175375
+ObjectName.hip/48455	Rasalas	Q1153864
+ObjectName.hip/48615	Felis	Q5629380
+ObjectName.hip/49669	Regulus	Q76493786
+ObjectName.hip/50335	Adhafera	Q14207
+ObjectName.hip/50372	Tania Borealis	Q1414755
+ObjectName.hip/50583	Algieba	Q66477100
+ObjectName.hip/50801	Tania Australis	Q66477363
+ObjectName.hip/53229	Praecipua	Q235926
+ObjectName.hip/5348	Wurren	Q196843
+ObjectName.hip/53721	Chalawan	Q236654
+ObjectName.hip/53740	Alkes	Q1759080
+ObjectName.hip/53910	Merak	Q13096
+ObjectName.hip/54061	Dubhe	Q13084
+ObjectName.hip/5447	Mirach	Q13043
+ObjectName.hip/54872	Zosma	Q14204
+ObjectName.hip/54879	Chertan	Q14206
+ObjectName.hip/55219	Alula Borealis	Q66476690
+ObjectName.hip/56211	Giausar	Q1347243
+ObjectName.hip/5737	Revati	Q5177231
+ObjectName.hip/57399	Taiyangshou	Q1071577
+ObjectName.hip/57632	Denebola	Q13015
+ObjectName.hip/57757	Zavijava	Q14201
+ObjectName.hip/58001	Phecda	Q13099
+ObjectName.hip/58952	Tonatiuh	Q377850
+ObjectName.hip/59199	Alchiba	Q15702
+ObjectName.hip/59747	Imai	Q333243
+ObjectName.hip/59774	Megrez	Q850779
+ObjectName.hip/59803	Gienah	Q15694
+ObjectName.hip/60129	Zaniah	Q146922
+ObjectName.hip/60260	Ginan	Q1347720
+ObjectName.hip/60718	Acrux	Q13102
+ObjectName.hip/60965	Algorab	Q15698
+ObjectName.hip/61084	Gacrux	Q14233
+ObjectName.hip/61317	Chara	Q44409
+ObjectName.hip/61359	Kraz	Q15697
+ObjectName.hip/61941	Porrima	Q66477101
+ObjectName.hip/62223	La Superba	Q785840
+ObjectName.hip/62423	Tianyi	Q48733945
+ObjectName.hip/62434	Mimosa	Q13105
+ObjectName.hip/62956	Alioth	Q13091
+ObjectName.hip/63076	Taiyi	Q48733639
+ObjectName.hip/63090	Minelauva	Q14200
+ObjectName.hip/63121	Cor Caroli B	Q9607724
+ObjectName.hip/63125	Cor Caroli	Q13176
+ObjectName.hip/63608	Vindemiatrix	Q14198
+ObjectName.hip/6411	Adhil	Q356632
+ObjectName.hip/64241	Diadem	Q1150389
+ObjectName.hip/65378	Mizar	Q66477109
+ObjectName.hip/65474	Spica	Q13008
+ObjectName.hip/65477	Alcor	Q13088
+ObjectName.hip/66249	Heze	Q14199
+ObjectName.hip/6686	Ruchbah	Q13597
+ObjectName.hip/67301	Alkaid	Q13093
+ObjectName.hip/677	Alpheratz	Q13039
+ObjectName.hip/67927	Muphrid	Q14020
+ObjectName.hip/68702	Hadar	Q13175
+ObjectName.hip/68756	Thuban	Q15714
+ObjectName.hip/68933	Menkent	Q14225
+ObjectName.hip/69427	Kang	Q1082809
+ObjectName.hip/69673	Arcturus	Q12985
+ObjectName.hip/69701	Syrma	Q2144471
+ObjectName.hip/69732	Xuange	Q1784175
+ObjectName.hip/69974	Khambalia	Q968611
+ObjectName.hip/70755	Elgafar	Q1089316
+ObjectName.hip/7097	Alpherg	Q14068
+ObjectName.hip/71075	Seginus	Q14022
+ObjectName.hip/71681	Toliman	Q1052548
+ObjectName.hip/71683	Rigil Kentaurus	Q2090157
+ObjectName.hip/72105	Izar	Q13255
+ObjectName.hip/72487	Merga	Q228635
+ObjectName.hip/72607	Kochab	Q14059
+ObjectName.hip/72622	Zubenelgenubi	Q12065240
+ObjectName.hip/73555	Nekkar	Q14025
+ObjectName.hip/73714	Brachium	Q15719
+ObjectName.hip/746	Caph	Q13594
+ObjectName.hip/74785	Zubeneschamali	Q13053
+ObjectName.hip/75097	Pherkad	Q14061
+ObjectName.hip/7513	Titawin	Q848579
+ObjectName.hip/75411	Alkalurops	Q1504634
+ObjectName.hip/75458	Edasich	Q611329
+ObjectName.hip/75695	Nusakan	Q830861
+ObjectName.hip/7588	Achernar	Q12183
+ObjectName.hip/7607	Nembus	Q242272
+ObjectName.hip/76267	Alphecca	Q14046
+ObjectName.hip/76333	Zubenelhakrabi	Q13811
+ObjectName.hip/77070	Unukalhai	Q1333626
+ObjectName.hip/77450	Gudja	Q3303840
+ObjectName.hip/7751	p Eridani	Q83969658
+ObjectName.hip/78104	Iklil	Q32233
+ObjectName.hip/78265	Fang	Q2538697
+ObjectName.hip/78401	Dschubba	Q14248
+ObjectName.hip/78820	Acrab	Q66477350
+ObjectName.hip/78821	Acrab B	Q66477351
+ObjectName.hip/79043	Marsic	Q1851733
+ObjectName.hip/79374	Jabbah	Q165577
+ObjectName.hip/79593	Yed Prior	Q543080
+ObjectName.hip/79882	Yed Posterior	Q1347738
+ObjectName.hip/80112	Alniyat	Q1036361
+ObjectName.hip/80331	Athebyne	Q2744137
+ObjectName.hip/80463	Cujam	Q1759003
+ObjectName.hip/80763	Antares	Q12166
+ObjectName.hip/80816	Kornephoros	Q13337
+ObjectName.hip/80883	Marfik	Q76491509
+ObjectName.hip/81266	Paikauhale	Q1571090
+ObjectName.hip/8198	Torcular	Q1339867
+ObjectName.hip/82273	Atria	Q14242
+ObjectName.hip/82396	Larawag	Q14249
+ObjectName.hip/82514	Xamidimura	Q775489
+ObjectName.hip/82545	Pipirima	Q5177897
+ObjectName.hip/83895	Aldhibah	Q15713
+ObjectName.hip/84012	Sabik	Q670536
+ObjectName.hip/84345	Rasalgethi	Q13177
+ObjectName.hip/84379	Sarin	Q13347
+ObjectName.hip/84405	Guniibuu	Q1327863
+ObjectName.hip/85670	Rastaban	Q1321897
+ObjectName.hip/85693	Maasym	Q1536950
+ObjectName.hip/85696	Lesath	Q431136
+ObjectName.hip/85822	Yildun	Q14066
+ObjectName.hip/85927	Shaula	Q13023
+ObjectName.hip/86032	Rasalhague	Q13504
+ObjectName.hip/86228	Sargas	Q14236
+ObjectName.hip/8645	Baten Kaitos	Q810765
+ObjectName.hip/86614	Dziban	Q75920520
+ObjectName.hip/86620	Dziban B	Q30196918
+ObjectName.hip/86742	Cebalrai	Q1052228
+ObjectName.hip/86782	Alruba	Q10848431
+ObjectName.hip/86796	Cervantes	Q667504
+ObjectName.hip/87261	Fuyue	Q2701537
+ObjectName.hip/87585	Grumium	Q1758971
+ObjectName.hip/87833	Eltanin	Q14246
+ObjectName.hip/8796	Mothallah	Q1302050
+ObjectName.hip/8832	Mesarthim	Q970572
+ObjectName.hip/88635	Alnasl	Q10288214
+ObjectName.hip/8886	Segin	Q13602
+ObjectName.hip/8903	Sheratan	Q13215
+ObjectName.hip/89341	Polis	Q2482706
+ObjectName.hip/89931	Kaus Media	Q14038
+ObjectName.hip/90185	Kaus Australis	Q14034
+ObjectName.hip/90344	Fafnir	Q1152871
+ObjectName.hip/90496	Kaus Borealis	Q14040
+ObjectName.hip/91262	Vega	Q3427
+ObjectName.hip/92420	Sheliak	Q13352
+ObjectName.hip/92761	Ainalrami	Q10893105
+ObjectName.hip/92855	Nunki	Q14036
+ObjectName.hip/92946	Alya	Q66477300
+ObjectName.hip/92951	Alya B	Q10382043
+ObjectName.hip/93194	Sulafat	Q1334044
+ObjectName.hip/93506	Ascella	Q14037
+ObjectName.hip/93747	Okab	Q13212
+ObjectName.hip/94114	Meridiana	Q972979
+ObjectName.hip/94141	Albaldah	Q14044
+ObjectName.hip/94376	Altais	Q434054
+ObjectName.hip/94481	Aladfar	Q1570903
+ObjectName.hip/9487	Alrescha	Q14072
+ObjectName.hip/95241	Arkab Prior	Q671833
+ObjectName.hip/95294	Arkab Posterior	Q671815
+ObjectName.hip/95347	Rukbat	Q911232
+ObjectName.hip/95771	Anser	Q138916
+ObjectName.hip/95947	Albireo	Q13018
+ObjectName.hip/95951	Albireo B	Q9655827
+ObjectName.hip/96100	Alsafi	Q311489
+ObjectName.hip/9640	Almach	Q66477099
+ObjectName.hip/96757	Sham	Q379214
+ObjectName.hip/97165	Fawaris	Q76446510
+ObjectName.hip/97278	Tarazed	Q13206
+ObjectName.hip/97649	Altair	Q12975
+ObjectName.hip/97938	Libertas	Q1509518
+ObjectName.hip/98036	Alshain	Q428417
+ObjectName.hip/98066	Terebellum	Q1720188
+ObjectName.hip/9884	Hamal	Q13213
+ObjectName.norad/25544	International Space Station	Q25271
+ObjectName.norad/26997	Jason-1	Q1970012
+ObjectName.sol/67p	67P/Churyumov–Gerasimenko	Q844672
+ObjectName.sol/ariel	Ariel	Q3343
+ObjectName.sol/callisto	Callisto	Q3134
+ObjectName.sol/ceres	Ceres	Q596
+ObjectName.sol/charon	Charon	Q6604
+ObjectName.sol/deimos	Deimos	Q7548
+ObjectName.sol/dione	Dione	Q15040
+ObjectName.sol/earth	Earth	Q2
+ObjectName.sol/enceladus	Enceladus	Q3303
+ObjectName.sol/europa	Europa	Q3143
+ObjectName.sol/ganymede	Ganymede	Q3169
+ObjectName.sol/halley	Halley's Comet	Q23054
+ObjectName.sol/hyperion	Hyperion	Q15037
+ObjectName.sol/iapetus	Iapetus	Q17958
+ObjectName.sol/io	Io	Q3123
+ObjectName.sol/jupiter	Jupiter	Q319
+ObjectName.sol/mars	Mars	Q111
+ObjectName.sol/mercury	Mercury	Q308
+ObjectName.sol/mimas	Mimas	Q15034
+ObjectName.sol/miranda	Miranda	Q3352
+ObjectName.sol/moon	Moon	Q405
+ObjectName.sol/neptune	Neptune	Q332
+ObjectName.sol/nereid	Nereid	Q16076
+ObjectName.sol/oberon	Oberon	Q3332
+ObjectName.sol/phobos	Phobos	Q7547
+ObjectName.sol/phoebe	Phoebe	Q17975
+ObjectName.sol/pluto	Pluto	Q339
+ObjectName.sol/proteus	Proteus	Q16081
+ObjectName.sol/rhea	Rhea	Q15050
+ObjectName.sol/saturn	Saturn	Q193
+ObjectName.sol/sun	Sun	Q525
+ObjectName.sol/tethys	Tethys	Q15047
+ObjectName.sol/titan	Titan	Q2565
+ObjectName.sol/titania	Titania	Q3322
+ObjectName.sol/triton	Triton	Q3359
+ObjectName.sol/umbriel	Umbriel	Q3338
+ObjectName.sol/uranus	Uranus	Q324
+ObjectName.sol/venus	Venus	Q313
+ObjectName.sol/vesta	Vesta	Q3030

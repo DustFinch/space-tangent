@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Text;
+using SpaceTangent.Application.Localization;
 using SpaceTangent.Contracts;
 using SpaceTangent.Core.Ephemerides;
 using SpaceTangent.Core.Observing;
@@ -34,6 +35,37 @@ public sealed class CatalogueSearchPageTests
         Assert.Equal(new ObjectId("hip/99999"), Assert.Single(catalogue.SearchPage("Star 099999", 1).Items).Id);
         Assert.Equal(100000, catalogue.SearchPage("star", 100).Total);
         Assert.Throws<ArgumentOutOfRangeException>(() => catalogue.SearchPage("", -1));
+    }
+
+    [Fact]
+    public void SearchIncludesLocalizedNamesOnceAndPreservesCanonicalIdentifiers()
+    {
+        var catalogue = new SimulationWorld(new FixedEphemeris(), []).Catalogue;
+        var pack = LanguagePack.Load("ru");
+        var earth = catalogue.Find(SolarSystemSample.EarthId)!;
+        Assert.Equal("Earth", earth.Name);
+        Assert.Equal("Земля", pack.DisplayName(earth));
+        Assert.Equal("Земля", pack.SolarName(earth.Name));
+        Assert.Equal("Pyra", pack.SolarName("Pyra"));
+        foreach (var query in new[] { "ЗЕМЛЯ", "емля", "Earth", "sol/earth" })
+        {
+            var page = catalogue.SearchPage(query, 100, language: pack);
+            Assert.Equal(earth.Id, page.Items[0].Id);
+            Assert.Single(page.Items, item => item.Id == earth.Id);
+        }
+        Assert.Equal(0, catalogue.SearchPage("Земля", 1, body => body != earth, pack).Total);
+        Assert.Equal(earth.Id, catalogue.SearchPage("Земля", 1, language: pack).Items[0].Id);
+        Assert.Equal("Earth", LanguagePack.Load(null).DisplayName(earth));
+        Assert.Empty(catalogue.Search("Земля"));
+        Assert.Equal("Орион", pack.Constellation("ORI"));
+        Assert.Equal("custom", pack.Constellation("custom"));
+        Assert.Single(pack.FindConstellations("Орион"));
+        Assert.Equal(pack.FindConstellations("Orion"), pack.FindConstellations("Ori").Where(x => x.Contains("Orion")));
+        Assert.Equal("Сириус", pack.Label(new("hip/32349"), "Sirius"));
+        Assert.Equal("Галактика Андромеды (M31)", pack.DisplayName(new(new("dso/m31"), "Andromeda Galaxy", CatalogueKind.Galaxy)));
+        Assert.Contains("Jason-1", pack.DisplayName(new(new("norad/26997"), "Jason-1", CatalogueKind.Spacecraft)));
+        Assert.Contains("Новые горизонты", pack.DisplayName(new(new("mission/test"), "New Horizons", CatalogueKind.Spacecraft)));
+        Assert.Equal("Earth", pack.DisplayName(new(new("custom/earth"), "Earth", CatalogueKind.Planet)));
     }
 
     private sealed class FixedEphemeris : ISolarSystemEphemeris

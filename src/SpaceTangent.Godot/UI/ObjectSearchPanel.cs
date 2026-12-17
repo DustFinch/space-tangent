@@ -175,14 +175,20 @@ internal sealed class ObjectSearchPanel
             3 => body.Kind == CatalogueKind.Star,
             4 => body.Kind is CatalogueKind.Galaxy or CatalogueKind.Nebula or CatalogueKind.Cluster,
             _ => !browsing || body.Kind != CatalogueKind.Star || body.Id.Value == "sol/sun"
-        }));
+        }), WorkspaceText.Pack);
         var matches = page.Items;
         _first = matches.FirstOrDefault();
         _resultCount.Text = page.Total > 100
             ? $"{WorkspaceText.T("ObjectSearch.First100Of")} {page.Total}"
             : $"{WorkspaceText.T("ObjectSearch.Objects")} · {page.Total}";
-        if (_first is null)
+        var figures = _filter == 0 ? WorkspaceText.Pack.FindConstellations(_query.Text).Take(8).ToList() : [];
+        if (_first is null && figures.Count == 0)
             _results.AddChild(SimulatorTheme.Detail(WorkspaceText.T("ObjectSearch.NoMatchingObjects")));
+        if (figures.Count != 0)
+        {
+            _results.AddChild(SimulatorTheme.Section(WorkspaceText.T("Layers.ConstellationFigures")));
+            foreach (string figure in figures) _results.AddChild(SimulatorTheme.Detail(figure));
+        }
         bool showHierarchy = _filter == 0 && string.IsNullOrWhiteSpace(_query.Text);
         foreach (CatalogueObject body in matches)
         {

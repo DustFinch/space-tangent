@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.CompilerServices;
+using SpaceTangent.Application.Localization;
 using SpaceTangent.Contracts;
 using SpaceTangent.Core.Addons;
 using SpaceTangent.Core.Ephemerides;
@@ -115,6 +117,16 @@ public sealed class ObjectCatalogue
     public IReadOnlyList<CatalogueObject> Objects { get; }
     internal IReadOnlyList<SurfaceSite> SurfaceSites { get; }
     private readonly DistantStarIndex? _distantStars;
+    // Keep only the few hundred translated aliases in catalogue order. Do not retain retired packs.
+    private readonly ConditionalWeakTable<LanguagePack, (int Index, string Name)[]> _localized = new();
+
+    private (int, string)[] TranslatedNames(LanguagePack language)
+    {
+        var entries = new List<(int, string)>();
+        for (int i = 0; i < Objects.Count; i++)
+            if (language.ObjectAlias(Objects[i]) is { } name) entries.Add((i, name));
+        return entries.ToArray();
+    }
 
     public CatalogueObject? Find(ObjectId id) => _byId.GetValueOrDefault(id) ??
         (_distantStars?.Find(id) is { } star ? new(star.Id, star.Name, CatalogueKind.Star) { Aliases = star.Aliases } : null);
@@ -135,7 +147,8 @@ public sealed class ObjectCatalogue
 
     /// <summary>Counts matching entries without materializing matches beyond the requested page in each rank.</summary>
     /// <remarks>Substring matching still scans the catalogue. Include is applied before ranking and the page limit.</remarks>
-    public CatalogueSearchPage SearchPage(string query, int limit, Func<CatalogueObject, bool>? include = null)
+    public CatalogueSearchPage SearchPage(string query, int limit, Func<CatalogueObject, bool>? include = null,
+        LanguagePack? language = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(limit);
         query = query.Trim();
@@ -143,12 +156,19 @@ public sealed class ObjectCatalogue
         var ranked = new List<CatalogueObject>[] { [], [], [] };
         ObjectId? designation = _distantStars is null || query.Length == 0 ? null : DistantDesignation(query);
         int designationRank = -1;
-        foreach (CatalogueObject body in Objects)
+        var translated = query.Length == 0 || language is null || language.Language.Code == "en"
+            ? [] : _localized.GetValue(language, TranslatedNames);
+        int next = 0;
+        for (int index = 0; index < Objects.Count; index++)
         {
+            var body = Objects[index];
+            string? localized = next < translated.Length && translated[next].Index == index ? translated[next++].Name : null;
             if (include is not null && !include(body)) continue;
             int rank = query.Length == 0 ? 0 : Math.Min(Rank(body.Name), Rank(body.Id.Value));
             for (int alias = 0; query.Length != 0 && rank != 0 && alias < body.Aliases.Count; alias++)
                 rank = Math.Min(rank, Rank(body.Aliases[alias]));
+            if (rank != 0 && localized is not null)
+                rank = Math.Min(rank, Rank(localized));
             if (rank >= counts.Length) continue;
             counts[rank]++;
             if (ranked[rank].Count < limit) ranked[rank].Add(body);

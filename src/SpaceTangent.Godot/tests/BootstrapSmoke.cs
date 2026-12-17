@@ -96,9 +96,14 @@ public partial class BootstrapSmoke : Node
         root.Size = root.ContentScaleSize;
         var settings = Child<Button>("SettingsTab");
         if (!settings.ButtonPressed) settings.EmitSignal(BaseButton.SignalName.Pressed);
-        foreach (string code in new[] { "uk", "de", "vi", "zh-Hant", "ja", "ko", "th", "hi", "bn", "ar", "ur", "en" })
+        var query = Child<LineEdit>("ObjectQuery");
+        query.Clear();
+        query.EmitSignal(LineEdit.SignalName.TextChanged, "");
+        // Return to English after the tall Nastaliq script, in the same live workspace.
+        for (int step = 1; step <= languages.Count; step++)
         {
-            int index = languages.Select(x => x.Code).ToList().IndexOf(code);
+            int index = step % languages.Count;
+            string code = languages[index].Code;
             picker.Select(index);
             picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
             for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -108,6 +113,15 @@ public partial class BootstrapSmoke : Node
                 $"Stale translated settings in {code}.");
             Require(picker.IsVisibleInTree() && picker.GetGlobalRect().Size.X > 40 &&
                 workspace.Size.X <= 1281 && workspace.Size.Y <= 721, $"Settings overflow in {code}: {workspace.Size}");
+
+            var row = Child<Control>("ObjectResults").FindChildren("*", "Button", recursive: true,
+                owned: false).OfType<Button>().First();
+            float height = row.GetCombinedMinimumSize().Y;
+            float action = Child<Button>("QuickFly").GetCombinedMinimumSize().Y;
+            bool taller = code is "zh-Hans" or "zh-Hant" or "ja" or "ko" or "ar" or "ur" or "th" or "hi" or "bn";
+            GD.Print($"Catalogue heights {code}: {height}, {action}");
+            Require(taller ? height > 24 && action > 28 : height is > 0 and <= 25 && action is > 0 and <= 29,
+                $"Incorrect catalogue row/action heights in {code}: {height}/{action}.");
         }
 
         // Expand actual help text after the final switch. No synthetic strings enter release resources.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Text;
 using Godot;
 using SpaceTangent.Application;
 using SpaceTangent.Contracts;
@@ -90,6 +91,7 @@ internal sealed class ObjectSearchPanel
         _track = SimulatorButtons.Add(_shortcuts, "", track);
         _track.Name = "QuickTrack";
         _compare = SimulatorButtons.Add(_shortcuts, WorkspaceText.T("ObjectSearch.Compare"), compare);
+        _fly.ThemeTypeVariation = _track.ThemeTypeVariation = _compare.ThemeTypeVariation = "ObjectAction";
         _compare.Name = "QuickCompare";
         _compare.TooltipText = WorkspaceText.T("ObjectSearch.OpenTheSelectionInANew");
         _resultCount = SimulatorTheme.Section(WorkspaceText.T("ObjectSearch.SolarSystemAndAddOns"));
@@ -152,7 +154,7 @@ internal sealed class ObjectSearchPanel
     {
         var button = new Button
         {
-            Text = label, ToggleMode = true, ButtonGroup = _filters, ButtonPressed = filter == 0,
+            Text = label, ThemeTypeVariation = "ObjectAction", ToggleMode = true, ButtonGroup = _filters, ButtonPressed = filter == 0,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, FocusMode = Control.FocusModeEnum.None
         };
         button.Pressed += () => { _filter = filter; Refresh(); };
@@ -190,6 +192,7 @@ internal sealed class ObjectSearchPanel
             foreach (string figure in figures) _results.AddChild(SimulatorTheme.Detail(figure));
         }
         bool showHierarchy = _filter == 0 && string.IsNullOrWhiteSpace(_query.Text);
+        var font = _results.GetThemeFont("font", "ObjectRow");
         foreach (CatalogueObject body in matches)
         {
             var row = new HBoxContainer();
@@ -199,10 +202,13 @@ internal sealed class ObjectSearchPanel
                 int indent = _catalogue.Find(parent)?.Parent is null ? 12 : 24;
                 row.AddChild(new Control { CustomMinimumSize = new(indent, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
             }
+            // Imported names can use a different script from the interface.
+            string name = WorkspaceText.ObjectName(body);
+            bool local = name.EnumerateRunes().All(rune => font.HasChar(rune.Value));
             var button = new Button
             {
-                Text = WorkspaceText.ObjectName(body), TooltipText = body.Id.Value, ToggleMode = true, ClipText = true,
-                ButtonPressed = body.Id == _selection, ThemeTypeVariation = "RailButton",
+                Text = name, TooltipText = body.Id.Value, ToggleMode = true, ClipText = true,
+                ButtonPressed = body.Id == _selection, ThemeTypeVariation = local ? "ObjectRow" : "RailButton",
                 Alignment = HorizontalAlignment.Left, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 FocusMode = Control.FocusModeEnum.None
             };

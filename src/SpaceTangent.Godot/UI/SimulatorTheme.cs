@@ -18,7 +18,10 @@ internal static class SimulatorTheme
     {
         var body = GD.Load<FontFile>("res://UI/Fonts/FiraSans-Regular.ttf");
         var heading = GD.Load<FontFile>("res://UI/Fonts/FiraSansCondensed-SemiBold.ttf");
-        ConfigureFonts(body, heading);
+        // A separate font resource lets the catalogue use the current script's line height
+        // without changing multilingual controls such as the language picker and search input.
+        var catalogue = ResourceLoader.Load<FontFile>(heading.ResourcePath, cacheMode: ResourceLoader.CacheMode.Ignore);
+        ConfigureFonts(body, heading, catalogue);
         var theme = new Theme { DefaultFont = body, DefaultFontSize = 14 };
 
         foreach (string type in new[] { "Button", "CheckButton", "LineEdit", "PopupMenu", "Label" })
@@ -39,6 +42,10 @@ internal static class SimulatorTheme
         }
 
         theme.SetTypeVariation("RailButton", "Button");
+        theme.SetTypeVariation("ObjectRow", "RailButton");
+        theme.SetTypeVariation("ObjectAction", "Button");
+        theme.SetFont("font", "ObjectRow", catalogue);
+        theme.SetFont("font", "ObjectAction", catalogue);
         theme.SetStylebox("normal", "RailButton", Box(Colors.Transparent, Colors.Transparent, 4, 3));
         theme.SetStylebox("hover", "RailButton", Box(Raised, Colors.Transparent, 4, 3));
         theme.SetStylebox("pressed", "RailButton", Box(Raised, Highlight, 4, 3));
@@ -64,9 +71,10 @@ internal static class SimulatorTheme
         return theme;
     }
 
-    internal static void RefreshFonts(Theme theme) => ConfigureFonts(theme.DefaultFont, theme.GetFont("font", "Button"));
+    internal static void RefreshFonts(Theme theme) => ConfigureFonts(theme.DefaultFont,
+        theme.GetFont("font", "Button"), theme.GetFont("font", "ObjectRow"));
 
-    private static void ConfigureFonts(Font body, Font heading)
+    private static void ConfigureFonts(Font body, Font heading, Font catalogue)
     {
         // Put the regional glyphs ahead of other fonts that cover the same Unicode characters.
         string preferred = WorkspaceText.Pack.Language.Code switch
@@ -85,6 +93,16 @@ internal static class SimulatorTheme
         body.Fallbacks = fonts;
         heading.Fallbacks = fonts;
         ThemeDB.FallbackFont = body;
+
+        // Godot includes the tallest fallback in every button, even for an all-ASCII caption.
+        string? script = WorkspaceText.Pack.Language.Code switch
+        {
+            "ja" or "ko" or "zh-Hans" or "zh-Hant" or "ur" => preferred,
+            "ar" => "NotoSansArabic", "hi" => "NotoSansDevanagari",
+            "bn" => "NotoSansBengali", "th" => "NotoSansThai",
+            _ => null
+        };
+        catalogue.Fallbacks = script is null ? [] : [GD.Load<FontFile>($"res://UI/Fonts/Noto/{script}.ttf")];
     }
 
     internal static StyleBoxFlat Box(Color fill, Color edge, float horizontal, float vertical) => new()

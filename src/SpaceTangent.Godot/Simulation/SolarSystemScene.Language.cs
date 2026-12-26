@@ -63,7 +63,7 @@ public partial class SolarSystemScene
         if (_journeyContext is { } context)
         {
             DescribeActiveJourney(context);
-            _journeyDistance = _measurement.Describe();
+            _journeyDistance = _cometAngle == 0 ? _measurement.Describe() : WorkspaceText.T("Journeys.TailKey");
         }
         if (_journeyPlayback is { } route)
         {

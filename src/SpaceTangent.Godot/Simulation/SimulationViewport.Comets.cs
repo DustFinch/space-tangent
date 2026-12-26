@@ -15,7 +15,7 @@ internal partial class SimulationViewport
     private readonly List<CometVisual> _cometVisuals = [];
 
     private void DrawComets(WorldSnapshot snapshot, CartesianState sun, double units,
-        Func<Vector3d, (Vector3 Position, double Scale)> project)
+        Func<Vector3d, (Vector3 Position, double Scale)> project, ObjectId? tracked)
     {
         _cometCandidates.Clear();
         AddComet(NaturalBodyCatalogue.CometId, NaturalBodyCatalogue.Find(NaturalBodyCatalogue.CometId)!.RadiusKilometers);
@@ -29,7 +29,8 @@ internal partial class SimulationViewport
                 _cometVisuals.Add(new(this));
             var (id, state, radius, distance) = _cometCandidates[i];
             var shape = CometTailShape.Sample(state, sun, radius)!.Value;
-            _cometVisuals[i].Draw(id, state.PositionKilometers, shape.Away, shape.Trail, shape.LengthKilometers, (float)shape.Brightness,
+            _cometVisuals[i].Draw(id, state.PositionKilometers, shape.Away, shape.Trail, shape.LengthKilometers,
+                (float)shape.Brightness * (id == tracked ? 4.5f : 1f),
                 units, _navigationCamera, project);
         }
 
@@ -77,7 +78,7 @@ internal partial class SimulationViewport
             Id = id;
             Vector3 eye = camera.Position;
             _dust.Draw(head, away, trail, length, length * .1, brightness, units, eye, project);
-            _ion.Draw(head, away, default, length * 1.5, length * .03, brightness * .7f, units, eye, project);
+            _ion.Draw(head, away, default, length * 1.5, length * .03, brightness * (brightness > .5f ? 1.15f : .7f), units, eye, project);
             var (center, projection) = project(head);
             float radius = (float)(length * .01 * projection / units);
             float fade = Mathf.SmoothStep(.5f, 2f, eye.DistanceTo(center) / radius);

@@ -127,6 +127,11 @@ internal sealed class JourneyPlayer
         _bar.OffsetBottom = 0;
     }
 
+    internal void AngleLabel(string text)
+    {
+        if (_angle.Text != text) _angle.Text = text;
+    }
+
     internal void EclipseAngle(int angle, bool room)
     {
         _title.Text = angle switch

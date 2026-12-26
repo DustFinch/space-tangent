@@ -68,6 +68,7 @@ public partial class SolarSystemScene
     private OptionButton _journeySite = null!, _journeyChoice = null!, _journeyQuality = null!;
     private Label _journeySummary = null!, _journeyCaption = null!, _journeyDescription = null!, _journeyNotes = null!;
     private VBoxContainer _journeyChapters = null!;
+    private int _cometAngle;
     private CheckButton _shortMission = null!;
     private HSlider _journeyProgress = null!;
     private Button _journeyPlay = null!, _journeyPause = null!, _journeySpace = null!, _journeyStart = null!;
@@ -236,6 +237,7 @@ public partial class SolarSystemScene
         }
         _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer?.NebulaSeconds = 0; _journeyRenderer = null;
         _journeySearch.Cancel(); _journeyPlayback?.Pause();
+        _cometAngle = 0;
         _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _galacticJourney = null; _evolutionJourney = null; _nebulaJourney = null; _compactJourney = null; _journeyContext = null; _journeyDistance = ""; _measurement = default;
         foreach (Node child in _journeyChapters.GetChildren()) { _journeyChapters.RemoveChild(child); child.QueueFree(); }
         _journeySummary.Text = WorkspaceText.T("Journeys.StartTheSelectedJourney");
@@ -282,7 +284,7 @@ public partial class SolarSystemScene
             foreach (var chapter in timeline.Chapters)
             {
                 var button = AddButton(_journeyChapters, JourneyTitle(chapter), () =>
-                { if (ValidJourney()) { _journeyPlayback!.Seek(chapter.Seconds); ApplyJourneyPosition(); Refresh(); } });
+                { if (ValidJourney()) { _cometAngle = 0; _journeyPlayback!.Seek(chapter.Seconds); ApplyJourneyPosition(); Refresh(); } });
                 button.Name = "JourneyChapter_" + chapter.Id;
             }
             PlayJourney();
@@ -393,6 +395,12 @@ public partial class SolarSystemScene
                     view.SecondsToEncounter, view.LookingAt, view.Turning);
                 _journeyExpectedMode = CameraMode.Solar;
             }
+            else if (_cometAngle != 0)
+            {
+                var camera = _halleyJourney!.TailCamera(session.World, epoch, _cometAngle == 2);
+                session.OpenJourneyCamera(_active, epoch, camera, 45);
+                _journeyExpectedMode = CameraMode.Solar;
+            }
             else
             {
                 var camera = _halleyJourney!.CameraAt(session.World, epoch, _journeyContext!.Value.SiteName);
@@ -402,7 +410,7 @@ public partial class SolarSystemScene
                 session.SelectObject(_active, _halleyJourney.Comet);
                 _journeyExpectedMode = CameraMode.Surface;
             }
-            _journeyDistance = _measurement.Describe();
+            _journeyDistance = _cometAngle == 0 ? _measurement.Describe() : WorkspaceText.T("Journeys.TailKey");
             if (_evolutionJourney is not null) session.ClearGuidedSky();
             else session.ShowGuidedSky(_active, _compactJourney is not null ? GuidedSky.Compact :
                 _galacticJourney is not null || _nebulaJourney is not null ? GuidedSky.Volume :
@@ -464,10 +472,8 @@ public partial class SolarSystemScene
             _views[_active].Renderer.SetJourneyOverview(_missionJourney.OverviewPaths);
             session.SetFieldOfView(_active, 55); Refresh(); return;
         }
-        if (!session.OpenMissionViewpoint(_active, new(WorkspaceText.T("Journeys.HalleyTails"), _halleyJourney!.Comet, SolarSystemSample.SunId, 20_000_000, 110, 30, false)))
-        { _journeySummary.Text = WorkspaceText.T("Journeys.TheCometSSpatialStateIs"); return; }
-        session.ToggleTracking(_active);
-        session.SetFieldOfView(_active, 45); Refresh();
+        _cometAngle = (_cometAngle + 1) % 3;
+        ApplyJourneyPosition(); Refresh();
     }
 
     private readonly record struct JourneyControls(JourneyPlayback? Playback, bool Valid, bool Playing,
@@ -494,6 +500,13 @@ public partial class SolarSystemScene
         }
         var active = Session![_active];
         var sky = active.Sky;
+        if (_halleyJourney is not null || _missionJourney is not null)
+        {
+            bool onboard = _missionJourney is not null && _views[_active].Renderer.JourneyOverviewPathCount > 0;
+            string label = onboard ? "Journeys.Onboard" : _missionJourney is not null ? "Journeys.SolarSystemOverviewThisView" :
+                _cometAngle == 2 ? "Workspace.Observatory" : _cometAngle == 1 ? "Journeys.HalleyTails" : "Journeys.CompareInSpaceThisView";
+            _journeySpace.Text = WorkspaceText.T(label);
+        }
         var controls = new JourneyControls(_journeyPlayback, valid, _journeyPlayback?.Playing == true,
             sky.GalaxyQuality, sky.CompactQuality, sky.CompactEmission, sky.HideCompactCorona, sky.HideCompactJets);
         if (_lastJourneyControls != controls)

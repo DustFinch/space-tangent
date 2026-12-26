@@ -128,6 +128,15 @@ public partial class WorkspaceInputSmoke
         Require(Session[0].Navigation is { Tracking: true } && Session[0].Mode != CameraMode.Surface && Session[1] == other,
             "Space comparison must use a real perspective camera in this view only.");
         using var space = await Capture("halley-space.png");
+        var firstPose = Session[0];
+        await Click(Find<Button>("JourneySpace"));
+        using var side = await Capture("halley-oblique.png");
+        Require(Session[0].Navigation != firstPose.Navigation && Session[0].Epoch == firstPose.Epoch &&
+            Find<Label>("JourneyCaption").Text.Contains(UI.WorkspaceText.T("Journeys.TailKey")),
+            "The second tail camera must explain both ribbons at the same epoch.");
+        await Click(Find<Button>("JourneySpace"));
+        Require(Session[0].Mode == CameraMode.Surface && Session[0].Epoch == firstPose.Epoch && Session[1] == other,
+            "The third angle press must return to the observing site.");
         await Click(Find<Button>("JourneyChapter_best-view"));
         var expected = Session.CaptureScenario(0);
         Require(Session[0].Sky.HideClouds && !expected.Views[0].Sky.HideClouds,

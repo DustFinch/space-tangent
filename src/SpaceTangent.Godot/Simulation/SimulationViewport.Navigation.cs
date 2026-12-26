@@ -143,7 +143,7 @@ internal partial class SimulationViewport
         DrawLocalSatellites(snapshot, pose, placement.OffsetKilometers, units, sky, selection, ProjectWithScale);
         HideComets();
         if (!sky.HideCometTails)
-            DrawComets(snapshot, solar.Sun, units, ProjectWithScale);
+            DrawComets(snapshot, solar.Sun, units, ProjectWithScale, pose is { Tracking: true, Placement: not null } ? pose.Target : null);
 
         (Vector3 Position, double Scale) ProjectWithScale(Vector3d position)
         {

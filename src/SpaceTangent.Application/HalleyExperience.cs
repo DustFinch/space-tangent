@@ -82,6 +82,21 @@ public sealed class HalleyExperience
         }
     }
 
+    public NavigationCamera TailCamera(SimulationWorld world, JulianInstant epoch, bool oblique)
+    {
+        var snapshot = world.Graph.Evaluate(epoch, _deltaT);
+        if (!snapshot.TryState(Comet, out var comet) || snapshot.SolarSystem is not { } sample ||
+            CometTailShape.Sample(comet, sample.Sun, world.TargetRadiusKilometers(Comet)) is not { } tail)
+            throw new OperationUnavailableException("The imported comet has no state at this time.");
+        var normal = Vector3d.Cross(tail.Away, tail.Trail);
+        if (normal.Length < 1e-8) throw new OperationUnavailableException("The comet direction is unavailable.");
+        normal /= normal.Length;
+        var line = oblique ? normal * .6 + tail.Away * .8 : normal;
+        var offset = (tail.Away * .7 + line * 3.25) * tail.LengthKilometers;
+        return new NavigationCamera(comet.PositionKilometers, offset.Length, 0, 0, Comet, true)
+            { Placement = new(offset, line * -1, tail.Trail) };
+    }
+
     public EarthObserverCamera CameraAt(SimulationWorld world, JulianInstant epoch, string name)
     {
         var snapshot = world.Graph.Evaluate(epoch, _deltaT);

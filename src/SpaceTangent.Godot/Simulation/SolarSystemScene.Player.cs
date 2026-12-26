@@ -104,8 +104,14 @@ public partial class SolarSystemScene
         if (visit.Offer.Id == JourneyId.NewHorizons)
         {
             bool onboard = _views[_active].Renderer.JourneyOverviewPathCount == 0;
-            _player!.Locate(onboard ? _missionJourney : null, view.Navigation?.AnchorKilometers ?? default);
+            _player!.AngleLabel(onboard ? T("Player.Overview") : T("Journeys.Onboard"));
+            _player.Locate(onboard ? _missionJourney : null, view.Navigation?.AnchorKilometers ?? default);
             clock += " · " + _journeyDistance;
+        }
+        if (visit.Offer.Id == JourneyId.Halley)
+        {
+            _player!.AngleLabel(_cometAngle switch { 2 => T("Workspace.Observatory"), 1 => T("Journeys.HalleyTails"), _ => T("Player.Overview") });
+            if (_cometAngle != 0) subtitle = T("Journeys.TailKey");
         }
         if (visit.Offer.Id == JourneyId.Evolution) clock = _journeyDistance;
         _player!.ShowFrame(playback.Playing, playback.Seconds, clock, subtitle);

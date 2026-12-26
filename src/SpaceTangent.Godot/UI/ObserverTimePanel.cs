@@ -10,7 +10,7 @@ namespace SpaceTangent.Godot.UI;
 
 internal sealed record ObserverTimePanelActions(Action<int> TogglePlaying, Action<bool, int> Synchronize,
     Action<string, string> SeekUtc, Action<int, string> SeekTimeline, Action<int, double> Advance,
-    Action<DeltaTModel> SetDeltaT, Action UpdateActiveFrame);
+    Action<DeltaTModel> SetDeltaT, Action UpdateActiveFrame, Action<int, double> SetRate);
 
 // Owns the clock controls and display cache, with observer operations supplied
 // separately from construction. It never reads private scene state.
@@ -38,6 +38,14 @@ internal sealed class ObserverTimePanel
         _calendarTime = SimulatorTheme.Detail("");
         time.AddChild(_calendarTime);
         _playFromPanel = SimulatorButtons.Add(time, ViewControls.PlaybackButton(false), () => _actions.TogglePlaying(_host.Active));
+        var rates = new HBoxContainer();
+        time.AddChild(rates);
+        foreach (int rate in new[] { 1, 1000, 1_000_000 })
+        {
+            var control = SimulatorButtons.Add(rates, WorkspaceText.Quantity($"{rate:N0}×"), () => _actions.SetRate(_host.Active, rate));
+            control.Name = "TimeRate" + rate;
+            control.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        }
         _sync = new CheckButton { Name = "SyncViewTime", ButtonPressed = true };
         _sync.Toggled += enabled => _actions.Synchronize(enabled, _host.Active);
         _sync.TooltipText = WorkspaceText.T("Time.SynchronizeTheClocksOfAllViews");
@@ -99,7 +107,8 @@ internal sealed class ObserverTimePanel
         string playback = active.Playing ? WorkspaceText.T("Time.Playing") : WorkspaceText.T("Time.Paused");
         _workspace.Observation.Text = $"{WorkspaceText.T("Workspace.View")} {activeView + 1} · {playback}";
         _timeHeading.Text = FormattableString.Invariant($"JD {active.Epoch.ToJulianDate():F6}");
-        _calendarTime.Text = _civilLabel(active.Epoch, model);
+        _calendarTime.Text = _civilLabel(active.Epoch, model) +
+            (active.Playing && active.PlaybackRate is { } rate ? " · " + WorkspaceText.Quantity($"{rate:G7}×") : "");
         if (_otherCalendars.IsVisibleInTree())
         {
             var civilDay = CivilCalendarDisplay.CivilDay(active.Epoch, model);

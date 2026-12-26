@@ -305,7 +305,15 @@ public partial class SolarSystemScene : Control
             NavigateFromSearch, SearchNavigationAction, GoToActiveObject, TrackActiveObject, CompareSelection);
         var location = _workspace.AddPage("Location", WorkspaceText.T("Workspace.Observing"), tabTitle: WorkspaceText.T("Workspace.Location"));
         _timePanel = new(_workspace, _viewHost,
-            new(TogglePlaying, Synchronize, SeekUtc, SeekTimeline, Advance, SetDeltaT, UpdateActiveFrame), CivilTimeLabel);
+            new(TogglePlaying, Synchronize, SeekUtc, SeekTimeline, Advance, SetDeltaT, UpdateActiveFrame,
+                (view, rate) =>
+                {
+                    if (!CanStartSceneWork) return;
+                    InvalidateJourney();
+                    _eclipseWatching = false;
+                    Session!.SetPlaybackRate(view, rate);
+                    Refresh();
+                }), CivilTimeLabel);
         BuildAlmanacControls();
         BuildEclipseControls();
         BuildJourneyControls();

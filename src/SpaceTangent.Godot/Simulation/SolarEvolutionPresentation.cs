@@ -15,7 +15,8 @@ internal sealed class SolarEvolutionPresentation
     private readonly Camera3D _camera;
     private readonly Label _legend;
     private readonly MeshInstance3D _sun, _moon;
-    private readonly ShaderMaterial _photosphere;
+    private readonly ShaderMaterial _photosphere, _ejecta;
+    private readonly MeshInstance3D _envelope;
     private readonly OmniLight3D _light;
     private readonly MeshInstance3D[] _planets;
     private readonly Label3D[] _names;
@@ -82,6 +83,12 @@ internal sealed class SolarEvolutionPresentation
         _light = new() { OmniRange = 8000, LightEnergy = 3, OmniAttenuation = .01f };
         _viewport.AddChild(_light);
         _photosphere = Own(new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/evolution_photosphere.gdshader") });
+        _ejecta = Own(new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/evolution_ejecta.gdshader") });
+        _envelope = Sphere(Colors.White);
+        ((SphereMesh)_envelope.Mesh).RadialSegments = 192;
+        ((SphereMesh)_envelope.Mesh).Rings = 112;
+        _envelope.MaterialOverride = _ejecta;
+        _envelope.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         _sun = Sphere(Colors.White); _sun.MaterialOverride = _photosphere;
         _planets = PlanetCatalogue.Planets.Select(body => Sphere(new Color(body.Color),
             body.Id == SolarSystemSample.EarthId ? earth?.Day : textures?.Surfaces.GetValueOrDefault(body.Id))).ToArray();
@@ -120,8 +127,17 @@ internal sealed class SolarEvolutionPresentation
         _sun.Visible = !lunar;
         _sun.Position = Vector3.Zero;
         _sun.Scale = Vector3.One * (float)Math.Max(view == EvolutionView.WholeSystem ? 1.8 : .3, frame.SunRadiusAu * 20);
-        var tint = frame.SunTemperatureKelvin < 5000 ? new Color(1, .2f + (float)(frame.SunTemperatureKelvin - 3000) / 7000, .05f) :
-            frame.SunTemperatureKelvin > 10_000 ? new Color(.65f, .8f, 1) : new Color(1, .85f, .62f);
+        var tint = DisplayColor((float)frame.SunTemperatureKelvin);
+        // Keep ejecta and remnant deterministic under chapter changes and reverse seeks.
+        float phase = Mathf.Clamp(((float)seconds - 140) / 40, 0, 1);
+        _envelope.Visible = !lunar && phase > 0 && phase < 1;
+        if (_envelope.Visible)
+        {
+            _envelope.Scale = Vector3.One * (28 + phase * 41);
+            _ejecta.SetShaderParameter("phase", phase);
+            _ejecta.SetShaderParameter("strength", Mathf.SmoothStep(0,.15f,phase) * (1-Mathf.SmoothStep(.53f,1,phase)));
+        }
+        if (!lunar) _sun.Scale = Vector3.One * Math.Max(_sun.Scale.X, Mathf.SmoothStep(6500,18000,(float)frame.SunTemperatureKelvin)*1.35f);
         _photosphere.SetShaderParameter("photosphere", tint); _light.LightColor = tint;
         _light.Position = lunar ? new(-70, 50, 80) : Vector3.Zero;
         for (int i = 0; i < _planets.Length; i++)
@@ -159,7 +175,16 @@ internal sealed class SolarEvolutionPresentation
                 WorkspaceText.T("SolarEvolutionPresentation.SunSunradiusauAuMassSunmassratioSolar",
                     ("sunRadiusAu", WorkspaceText.Format($"{frame.SunRadiusAu:F4}")),
                     ("sunMassRatio", WorkspaceText.Format($"{frame.SunMassRatio:F2}"))));
+        if (!lunar) _legend.Text += "\n" + WorkspaceText.Quantity($"{frame.SunTemperatureKelvin:N0} K");
         _legend.Text += WorkspaceText.T("SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick");
+    }
+
+    // Display anchors, not a spectral fit. Blend in log temperature for the hot remnant.
+    internal static Color DisplayColor(float kelvin)
+    {
+        float t = MathF.Log(Math.Clamp(kelvin, 3000, 40000));
+        var giant = new Color("ff4815").Lerp(new Color("ffdaa1"), Mathf.SmoothStep(MathF.Log(3000), MathF.Log(5772), t));
+        return giant.Lerp(new Color("97c2ff"), Mathf.SmoothStep(MathF.Log(5772), MathF.Log(33000), t));
     }
 
     internal void Hide()

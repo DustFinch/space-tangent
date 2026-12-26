@@ -67,6 +67,20 @@ public partial class WorkspaceInputSmoke
                 Require(renderer.EvolutionVisible, "Every evolution chapter must render.");
                 frames.Add(chapter.Id, await Capture(chapter.Id + ".png"));
             }
+            var seek = Find<HSlider>("JourneyProgress");
+            seek.Value = 152;
+            using var shell = await Capture("envelope.png");
+            seek.Value = 180;
+            seek.Value = 152;
+            using var again = await Capture("envelope-replay.png");
+            Require(Changed(again, shell) < .0005 && Changed(shell, frames["ev-end"]) > .006,
+                "The fading envelope must reproduce on seek and clear around the cooling remnant.");
+            foreach (float k in new[] { 5000f, 5772f, 10000f })
+            {
+                var a = Simulation.SolarEvolutionPresentation.DisplayColor(k - 1);
+                var b = Simulation.SolarEvolutionPresentation.DisplayColor(k + 1);
+                Require(Math.Abs(a.G-b.G) + Math.Abs(a.B-b.B) < .004, "Temperature should change continuously.");
+            }
             double giant = Changed(frames["ev-present"], frames["ev-peak"]);
             double dwarf = Changed(frames["ev-peak"], frames["ev-dwarf"]);
             Require(giant > .01 && dwarf > .01, $"The actual giant growth and remnant must change the GPU scene: {giant:F5}/{dwarf:F5}.");
@@ -116,6 +130,14 @@ public partial class WorkspaceInputSmoke
         Require(!renderer.EvolutionVisible && Session[1] == before.Views[1], "Manual target selection must uncover the ordinary view without changing the other camera.");
         await Click(Find<Button>("JourneysTab")); await Click(Find<Button>("StopJourney"));
         Require(!renderer.EvolutionVisible, "Stop must also retire an interrupted illustration.");
+        await Click(Find<Button>("TimeTab"));
+        var startEpoch = Session[0].Epoch;
+        await Click(Find<Button>("TimeRate1000000"));
+        await Until(() => Session[0].Epoch.CompareTo(startEpoch) > 0, "Advancing physical ephemeris time");
+        Require(Session.CurrentPlaybackRate(0) == 1_000_000 && !renderer.EvolutionVisible &&
+            Session[1] == before.Views[1], "Fast forward must stay in the physical observer without starting evolution.");
+        await Click(Find<Button>("TimeRate1"));
+        Require(Session.CurrentPlaybackRate(0) == 1, "Restore real time.");
         GD.Print("UI: illustrative Solar evolution, all chapters, actual giant/remnant and lunar geometry, three views, transport, bound observer, unchanged scientific epochs/cameras/Delta-T and reload passed.");
 
         async Task<Image> Capture(string filename)

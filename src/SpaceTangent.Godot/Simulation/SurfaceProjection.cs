@@ -56,6 +56,13 @@ internal sealed partial class SurfaceProjection
         _surface.Resized += PlaceCardinals;
     }
 
+    internal void SetCityLights(Texture2D? night)
+    {
+        _material.SetShaderParameter("has_night_map", night is not null);
+        if (night is not null)
+            _material.SetShaderParameter("night_map", night);
+    }
+
     internal void SetSkyData(BrightSkyData data)
     {
         _surveySources = data.Surveys;

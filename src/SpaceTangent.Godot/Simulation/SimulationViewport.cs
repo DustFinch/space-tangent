@@ -209,6 +209,7 @@ internal partial class SimulationViewport : Node3D
     {
         if (_renderResourcesClosed) return;
         _surface = new SurfaceProjection(this, textures, groundRingAtlas);
+        _surface.SetCityLights(_archivedEarthMaps?.Night);
         _archivedMoonMap = textures.Moon;
         _navigationMoonMaterial.SetShaderParameter("surface_map", textures.Moon);
         _navigationMoonMaterial.SetShaderParameter("has_surface_map", true);

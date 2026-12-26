@@ -61,6 +61,8 @@ public partial class EarthAccuracyProbe : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
 
+            await ExerciseWeather(sample, textures, output);
+
             // A narrow latitude marker must stay beneath the same Earth-fixed camera at a historical epoch.
             foreach (double jd in new[] { 2451545d, 2106215d, 2816795d })
             {

@@ -52,25 +52,7 @@ uniform sampler2DArray ground_planet_maps : filter_linear_mipmap, repeat_enable;
 uniform bool use_ground_planet_maps;
 uniform sampler2D ground_ring_atlas : source_color, filter_linear, repeat_disable;
 
-float cloud_hash(vec3 lattice) {
-    lattice = fract(lattice * 0.3183099 + vec3(0.13, 0.27, 0.41));
-    return fract(17.0 * lattice.x * lattice.y * lattice.z * (lattice.x + lattice.y + lattice.z));
-}
-
-float cloud_noise(vec3 position) {
-    vec3 corner = floor(position);
-    vec3 weight = fract(position);
-    weight *= weight * (3.0 - 2.0 * weight);
-    float first = mix(
-        mix(cloud_hash(corner), cloud_hash(corner + vec3(1.0, 0.0, 0.0)), weight.x),
-        mix(cloud_hash(corner + vec3(0.0, 1.0, 0.0)), cloud_hash(corner + vec3(1.0, 1.0, 0.0)), weight.x),
-        weight.y);
-    float second = mix(
-        mix(cloud_hash(corner + vec3(0.0, 0.0, 1.0)), cloud_hash(corner + vec3(1.0, 0.0, 1.0)), weight.x),
-        mix(cloud_hash(corner + vec3(0.0, 1.0, 1.0)), cloud_hash(corner + vec3(1.0, 1.0, 1.0)), weight.x),
-        weight.y);
-    return mix(first, second, weight.z);
-}
+#include "res://Shaders/earth_weather.gdshaderinc"
 
 float soil_value(vec2 cell) {
     vec3 hash = fract(cell.xyx * vec3(0.1031, 0.11369, 0.13787));
@@ -103,6 +85,13 @@ vec3 local_ground(vec3 ray, vec3 up, vec3 sun, vec3 moon, float pixel_size) {
     float incidence = dot(sun, up);
     float twilight = smoothstep(-0.15, 0.10, incidence);
     float sunlight = sqrt(max(incidence, 0.0) * earth_solar_visibility(atmosphere_observer));
+    if (show_clouds && sunlight > 0.0) {
+        vec3 ground = atmosphere_observer + ray * min(100.0, max(0.0, length(atmosphere_observer) - earth_radius) /
+            max(0.001, depression));
+        vec3 cloud = ground + sun * air_exit(ground, sun, earth_radius + 6.0);
+        float regional = textureLod(cloud_texture, globe_uv(normalize(cloud)), 0.0).r;
+        sunlight *= 1.0 - 0.55 * cloud_density(cloud, regional, footprint);
+    }
     float moonlight = sqrt(max(0.0, lunar_strength * dot(moon, up)));
     vec3 lit = soil * (0.035 + 0.18 * twilight + 0.85 * sunlight + vec3(0.18, 0.23, 0.32) * moonlight);
     if (show_atmosphere) {
@@ -111,15 +100,6 @@ vec3 local_ground(vec3 ray, vec3 up, vec3 sun, vec3 moon, float pixel_size) {
         lit = mix(lit, mist * (0.025 + 0.20 * twilight + 0.64 * sunlight + 0.12 * moonlight), haze);
     }
     return lit;
-}
-
-float cloud_cover(vec3 cloud, float regional_cover) {
-    // The map provides regional coverage. A ground observer resolves local cloud detail.
-    vec3 local = world_to_earth * cloud;
-    float detail = 0.55 * cloud_noise(local / 2.8) + 0.30 * cloud_noise(local / 1.1) +
-        0.15 * cloud_noise(local / 0.4);
-    float shape = smoothstep(0.33, 0.66, detail + (regional_cover - 0.5) * 0.60);
-    return clamp(regional_cover * (0.35 + 1.35 * shape), 0.0, 1.0);
 }
 
 // The photosphere uses its physical angular radius. The corona is an illustrative
@@ -334,25 +314,42 @@ void fragment() {
     vec3 cloud_radiance = vec3(0.0);
     float cloud_distance = 0.0;
     float coverage = 0.0;
-    if (show_clouds && eye_radius < earth_radius + 8.0 && dot(ray, site_up) > 0.0) {
-        cloud_distance = air_exit(atmosphere_observer, ray, earth_radius + 8.0);
+    float pixel_angle = 2.0 * tan_half_field * SCREEN_PIXEL_SIZE.y;
+    if (!ground && show_atmosphere) {
+        float crossing = air_exit(atmosphere_observer, ray, earth_radius + 96.0);
+        if (crossing > 0.0) {
+            background += polar_curtain(atmosphere_observer + ray * crossing, sun_dir);
+        }
+    }
+    if (show_clouds && eye_radius < earth_radius + 10.0 && dot(ray, site_up) > 0.0) {
+        float base = eye_radius < earth_radius + 2.0 ? air_exit(atmosphere_observer, ray, earth_radius + 2.0) : 0.0;
+        float top = air_exit(atmosphere_observer, ray, earth_radius + 10.0);
+        cloud_distance = mix(base, top, 0.5);
         vec3 cloud = atmosphere_observer + ray * cloud_distance;
         vec3 normal = normalize(cloud);
-        vec3 terrestrial = world_to_earth * normal;
-        float longitude = atan(terrestrial.y, terrestrial.x);
-        float latitude = asin(clamp(terrestrial.z, -1.0, 1.0));
-        float regional_cover = texture(cloud_texture, vec2(fract(0.5 + longitude / TAU), 0.5 - latitude / PI)).r;
-        coverage = cloud_cover(cloud, regional_cover);
         float solar_incidence = dot(normal, sun_dir);
         float night = 1.0 - smoothstep(-0.105, 0.0, solar_incidence);
         float sunlight = max(0.0, solar_incidence) * earth_solar_visibility(cloud);
-        float moonlight = 0.0;
-        if (lunar_cloud_light) {
-            moonlight = lunar_strength * night * max(0.0, dot(normal, normalize(earth_to_moon - cloud - air_origin_offset)));
+        float moonlight = lunar_cloud_light ? lunar_strength * night *
+            max(0.0, dot(normal, normalize(earth_to_moon - cloud - air_origin_offset))) : 0.0;
+        vec3 light = vec3(0.045 + 0.88 * sunlight) + vec3(1.30, 1.57, 1.92) * moonlight
+            + vec3(0.35, 0.16, 0.055) * city_uplight(normal, sunlight);
+        float weighted_depth = 0.0;
+        for (int i = 0; i < 4; ++i) {
+            float t = (float(i) + 0.5) * 0.25;
+            float distance_km = mix(base, top, t);
+            vec3 point = atmosphere_observer + ray * distance_km;
+            vec2 uv = globe_uv(normalize(point));
+            float texels = float(textureSize(cloud_texture, 0).y) * distance_km * pixel_angle / (PI * earth_radius);
+            float regional = textureLod(cloud_texture, uv, max(0.0, log2(max(1.0, texels)))).r;
+            float density = cloud_density(point, regional, distance_km * pixel_angle);
+            float depth = density * (0.72 + 0.28 * density) * min(1.0, 0.063 * (top - base));
+            float amount = (1.0 - coverage) * (1.0 - exp(-depth));
+            weighted_depth += amount * (0.50 + 0.53 * t);
+            coverage += amount;
         }
-        float cloud_value = (0.045 + 0.88 * sunlight + 1.65 * moonlight) * (1.0 - 0.40 * coverage);
         if (coverage > 0.0) {
-            cloud_radiance = vec3(cloud_value);
+            cloud_radiance = light * (weighted_depth / coverage);
             if (show_atmosphere) {
                 air_integrate(atmosphere_observer, ray, sun_dir, earth_radius, 0.0, cloud_distance, 12, view_column, air_radiance);
                 cloud_radiance = air_compose(cloud_radiance, view_column, air_radiance);

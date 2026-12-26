@@ -27,6 +27,7 @@ internal partial class SimulationViewport
         if (_renderResourcesClosed) return;
         _earthOrbit = new(_navigationEarth, textures, lookup);
         _archivedEarthMaps = textures;
+        _surface?.SetCityLights(textures.Night);
     }
 
     internal MeshInstance3D EarthOrbitGlobe => _navigationEarth;

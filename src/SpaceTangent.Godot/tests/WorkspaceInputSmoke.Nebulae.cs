@@ -26,22 +26,26 @@ public partial class WorkspaceInputSmoke
         {
             var id = new ObjectId("dso/"+key);
             var story = new NebulaExperience(Session.World.DeepSky.Find(id)!,Session.World.StellarOrigin);
-            var camera = story.CameraAt(0);
-            if (story.Model.Shape >= PlanetaryNebulaShape.Orion)
-            {
-                var axes = story.Model.Axes;
-                double range = 4*story.Model.Source.RadiusKilometers;
-                camera = camera with { RangeKilometers = range, Placement = new(axes.Z*range, axes.Z*(-1), axes.Y) };
-            }
-            Session.OpenJourneyCamera(0,epoch,camera,32);
+            var camera = story.CameraAt(story.PortraitSeconds);
+            Session.OpenJourneyCamera(0,epoch,camera,story.FieldOfViewAt(story.PortraitSeconds));
             _scene.Seek(0,epoch);
             using var front = await Capture(key+"-portrait.png");
             Require(renderer.NebulaVolumeVisible(id), "Expected a nebula field for " + key);
+            if (key == "m1")
+            {
+                renderer.NebulaSeconds = 0.5;
+                using var faint = await Capture("crab-faint.png");
+                renderer.NebulaSeconds = 0;
+                using var again = await Capture("crab-bright.png");
+                Require(Changed(front, faint) > 0.000001 && Changed(front, again) < 0.000001,
+                    "The pulse must follow the seekable presentation clock, independent of frame time.");
+            }
             ScenarioFile.Save(Path.Combine(output,key+".stscene"),new([Session[0]],false,0,0,Session.DeltaT));
         }
-        foreach (int selected in new[]{4,5})
+        Session.SetSkyLayers(0, default);
+        foreach (int selected in new[]{7,8,9,10,11,12,4,5})
         {
-            var id=new ObjectId(selected==4?"dso/m57":"dso/m27");
+            var id=NebulaExperience.Featured[selected < 6 ? selected-4 : selected-5];
             var story=new NebulaExperience(Session.World.DeepSky.Find(id)!,Session.World.StellarOrigin);
             await Click(choice); await ChooseMenuItem(choice.GetPopup(),selected);
             await Click(Find<Button>("StartJourney")); await Click(Find<Button>("PauseJourney"));
@@ -56,10 +60,10 @@ public partial class WorkspaceInputSmoke
                     frames.Add(chapter.Id,await Capture(id.Value[4..]+"-"+chapter.Id+".png"));
                 }
                 double side=Changed(frames["pn-front"],frames["pn-side"]);
-                double inside=Changed(frames["pn-front"],frames["pn-inside"]);
+                double inside=Changed(frames["pn-front"],frames[story.Timeline.At(82).Chapter.Id]);
                 Require(side>.002 && inside>.002,$"Different directions and an inside view must change volume pixels: {side:F5}/{inside:F5}.");
                 var (red,cyan)=Colors(frames["pn-front"]);
-                Require(red>30 && cyan>30,$"The cloud must contain both coloured emission layers: red={red}, cyan={cyan}.");
+                if (selected is 4 or 5) Require(red>30 && cyan>30,$"The cloud must contain both coloured emission layers: red={red}, cyan={cyan}.");
                 GD.Print($"Nebula GPU {id.Value}: side {side:F5}, inside {inside:F5}, red/cyan samples {red}/{cyan}.");
             }
             finally { foreach(var frame in frames.Values) frame.Dispose(); }
@@ -100,10 +104,15 @@ public partial class WorkspaceInputSmoke
             var quality=Find<OptionButton>("JourneyQuality");
             foreach(int index in new[]{0,2,1})
             {
-                await Click(quality); await ChooseMenuItem(quality.GetPopup(),index);
+                await Click(quality);
+                // Allow the popup to finish placing itself before the first navigation key.
+                await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
+                await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
+                await ChooseMenuItem(quality.GetPopup(),index);
+                Require(quality.Selected == index, "The requested volume quality must actually be selected.");
                 using var frame=await Capture(id.Value[4..]+"-quality-"+index+".png");
                 double gpu=RenderingServer.ViewportGetMeasuredRenderTimeGpu(renderer.GetViewport().GetViewportRid());
-                GD.Print($"Nebula quality {index}: GPU {gpu:F3} ms.");
+                GD.Print($"Nebula {id.Value} quality {index}: GPU {gpu:F3} ms.");
                 if(gpu>0) Require(gpu<80,"The bounded cloud renderer must fit the acceptance machine's GPU budget.");
             }
         }
@@ -127,7 +136,7 @@ public partial class WorkspaceInputSmoke
         using(var restored=await Capture("nebula-restored.png")) { }
         Require(renderer.NebulaVolumeVisible(new("dso/m27")),"The volume must remain navigable without prepared playback.");
         await ImportedShell();
-        GD.Print("UI: Ring and Dumbbell volumes, multiple directions/inside views, foreground and embedded occlusion, bounded quality, continuous playback, observer binding and reload/scene cameras/epochs/Delta-T passed.");
+        GD.Print("UI: Eight nebula volumes, multiple directions/inside views, foreground and embedded occlusion, bounded quality, continuous playback, observer binding and reload/scene cameras/epochs/Delta-T passed.");
 
         async Task ImportedShell()
         {

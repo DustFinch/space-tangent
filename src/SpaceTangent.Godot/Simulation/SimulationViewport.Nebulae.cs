@@ -8,7 +8,15 @@ namespace SpaceTangent.Godot.Simulation;
 
 internal partial class SimulationViewport
 {
-    internal double NebulaSeconds { get; set; }
+    internal double NebulaSeconds
+    {
+        get;
+        set
+        {
+            field = value;
+            _nebulae?.UpdatePulse(value);
+        }
+    }
     private PlanetaryNebulaRendering? _nebulae;
     internal bool NebulaVolumeVisible(ObjectId id) => !_renderResourcesClosed && _nebulae?.Visible(id) == true;
 

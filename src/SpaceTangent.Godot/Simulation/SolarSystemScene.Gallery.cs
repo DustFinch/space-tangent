@@ -37,7 +37,7 @@ public partial class SolarSystemScene
             () => { CloseGallery(); _workspace.Open("Journeys"); },
             offer => _ = WatchFromGallery(offer)));
         _gallery!.Show(JourneyOffer.Inspect(Session!.World, _surfaceTextures is not null,
-            _views[_active].Renderer.CompactTables is not null));
+            _views[_active].Renderer.CompactTables is not null), Session.World, NebulaIndex(_journeyChoice.Selected));
     }
 
     private void CloseGallery()
@@ -84,7 +84,7 @@ public partial class SolarSystemScene
         {
             JourneyId.Halley => 0, JourneyId.NewHorizons => 1,
             JourneyId.LocalGroup => 2, JourneyId.Evolution => 3,
-            JourneyId.Nebula => _journeyChoice.Selected == 5 ? 5 : 4,
+            JourneyId.Nebula => JourneyIndex(_gallery!.SelectedNebula),
             JourneyId.BlackHole => 6,
             _ => throw new ArgumentOutOfRangeException(nameof(offer))
         });

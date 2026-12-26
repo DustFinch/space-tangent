@@ -14,6 +14,8 @@ internal sealed class JourneyGallery
     private readonly Button _back, _open, _options;
     private readonly Action<JourneyOffer> _select;
     private readonly List<Button> _cards = [];
+    private OptionButton? _nebula;
+    internal int SelectedNebula => _nebula?.Selected ?? 0;
     internal bool Visible => _root.Visible;
 
     internal JourneyGallery(Control parent, SimulatorWorkspace workspace, Action close, Action open, Action options,
@@ -52,12 +54,34 @@ internal sealed class JourneyGallery
         workspace.Views.ItemRectChanged += () => { if (Visible) workspace.PlaceGallery(_root); };
     }
 
-    internal void Show(IReadOnlyList<JourneyOffer> offers)
+    internal void Show(IReadOnlyList<JourneyOffer> offers, SimulationWorld world, int selected)
     {
         foreach (Node old in _list.GetChildren()) { _list.RemoveChild(old); old.QueueFree(); }
         _cards.Clear();
-        foreach (var offer in offers) AddCard(offer);
-        var order = _cards.Concat([_open, _options, _back]).ToArray();
+        _nebula = null;
+        foreach (var offer in offers)
+        {
+            AddCard(offer);
+            if (offer.Id != JourneyId.Nebula || !offer.Available) continue;
+            _nebula = new OptionButton
+            {
+                Name = "GalleryNebula", FitToLongestItem = false, ClipText = true,
+                AccessibilityName = T("JourneyGallery.InsideANebula"), ActionMode = BaseButton.ActionModeEnum.Release
+            };
+            int first = -1;
+            foreach (var id in NebulaExperience.Featured)
+            {
+                int index = _nebula.ItemCount;
+                _nebula.AddItem(T("ObjectName." + id.Value));
+                bool available = NebulaExperience.Available(world, id);
+                _nebula.SetItemDisabled(index, !available);
+                if (available && first < 0) first = index;
+            }
+            _nebula.Select(selected >= 0 && !_nebula.IsItemDisabled(selected) ? selected : first);
+            _list.AddChild(_nebula);
+        }
+        var order = _cards.Concat(_nebula is null ? Array.Empty<Button>() : new Button[] { _nebula })
+            .Concat([_open, _options, _back]).ToArray();
         for (int i = 0; i < order.Length; i++)
         {
             order[i].FocusNext = order[i].GetPathTo(order[(i + 1) % order.Length]);

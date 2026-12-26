@@ -31,7 +31,7 @@ public sealed record JourneyOffer(JourneyId Id, double Seconds, JourneyInput Inp
                 world.DeepSky.Find(new("dso/m31")) is null ? JourneyInput.Galaxy : JourneyInput.Available),
             new(JourneyId.Evolution, SolarEvolutionExperience.DurationSeconds, JourneyInput.Available),
             new(JourneyId.Nebula, NebulaExperience.DurationSeconds,
-                world.DeepSky.Find(new("dso/m57")) is { } ring && PlanetaryNebulaModel.For(ring) is not null
+                NebulaExperience.Featured.Any(id => NebulaExperience.Available(world, id))
                     ? JourneyInput.Available : JourneyInput.Nebula),
             new(JourneyId.BlackHole, BlackHoleExperience.DurationSeconds, !lens ? JourneyInput.Lens :
                 world.BlackHoles.Find(BlackHoleExperience.Featured[0]) is null ? JourneyInput.BlackHole : JourneyInput.Available)

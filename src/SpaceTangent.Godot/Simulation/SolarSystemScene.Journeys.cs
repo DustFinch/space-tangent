@@ -71,6 +71,16 @@ public partial class SolarSystemScene
     private HSlider _journeyProgress = null!;
     private Button _journeyPlay = null!, _journeyPause = null!, _journeySpace = null!, _journeyStart = null!;
 
+    // Retain the existing indices, including the compact-object tour at 6.
+    private static int NebulaIndex(int choice) => choice switch
+    {
+        4 or 5 => choice - 4,
+        >= 7 when choice - 5 < NebulaExperience.Featured.Count => choice - 5,
+        _ => -1
+    };
+
+    private static int JourneyIndex(int nebula) => nebula < 2 ? nebula + 4 : nebula + 5;
+
     private void BuildJourneyControls()
     {
         var page = _workspace.AddPage("Journeys", WorkspaceText.T("Workspace.Journeys"), "Bookmarks");
@@ -82,6 +92,10 @@ public partial class SolarSystemScene
         _journeyChoice.AddItem(WorkspaceText.T("Journeys.RingNebula2Min"));
         _journeyChoice.AddItem(WorkspaceText.T("Journeys.DumbbellNebula2Min"));
         _journeyChoice.AddItem(WorkspaceText.T("Journeys.BlackHoles2Min"));
+        foreach (var id in NebulaExperience.Featured.Skip(2))
+            _journeyChoice.AddItem(WorkspaceText.T("ObjectName." + id.Value) + " · 02:00");
+        _journeyChoice.FitToLongestItem = false;
+        _journeyChoice.ClipText = true;
         page.AddChild(_journeyChoice);
         BuildCompactJourneyControls(page);
         _evolutionView = new() { Name = "EvolutionView", Visible = false };
@@ -140,7 +154,7 @@ public partial class SolarSystemScene
         bool mission = _journeyChoice.Selected == 1;
         bool galactic = _journeyChoice.Selected == 2;
         bool evolution = _journeyChoice.Selected == 3;
-        bool nebula = _journeyChoice.Selected is 4 or 5;
+        bool nebula = NebulaIndex(_journeyChoice.Selected) >= 0;
         UpdateCompactJourneyControls();
         _evolutionView.Visible = evolution;
         _journeyQuality.Visible = galactic || nebula;
@@ -241,8 +255,8 @@ public partial class SolarSystemScene
                 galactic = new(context.World.StellarOrigin, context.World.DeepSky);
             else if (context.Kind == 3)
                 _evolutionJourney = new();
-            else if(context.Kind is 4 or 5)
-                _nebulaJourney = new(context.World.DeepSky.Find(new(context.Kind == 4 ? "dso/m57" : "dso/m27")) ??
+            else if (NebulaIndex(context.Kind) >= 0)
+                _nebulaJourney = new(context.World.DeepSky.Find(NebulaExperience.Featured[NebulaIndex(context.Kind)]) ??
                     throw new OperationUnavailableException(WorkspaceText.T("Journeys.TheSelectedPlanetaryNebulaIsAbsent")), context.World.StellarOrigin);
             else
             {
@@ -280,7 +294,7 @@ public partial class SolarSystemScene
             WorkspaceText.T("Journeys.NewHorizons20062015ImportedTrajectory") :
             _galacticJourney is not null ? WorkspaceText.T("Journeys.MilkyWayAndromedaIllustrativeFlightPhysical") :
             _evolutionJourney is not null ? WorkspaceText.T("Journeys.SolarEvolutionIllustrativeScientificDateAnd") :
-            _nebulaJourney is not null ? (context.Kind == 4 ? WorkspaceText.T("Journeys.RingNebula") : WorkspaceText.T("Journeys.DumbbellNebula")) + WorkspaceText.T("Journeys.IllustrativeVolumePhysicalDateHeld") :
+            _nebulaJourney is not null ? WorkspaceText.T("ObjectName." + _nebulaJourney.Model.Source.Id.Value) + WorkspaceText.T("Journeys.IllustrativeVolumePhysicalDateHeld") :
             _compactObject.GetItemText(_compactObject.Selected) + WorkspaceText.T("Journeys.SupportedCameraTourPhysicalDateHeld");
     }
 
@@ -412,7 +426,7 @@ public partial class SolarSystemScene
         if (!ValidJourney()) return;
         PauseJourney();
         if (_evolutionJourney is not null) { InvalidateJourney(); Refresh(); return; }
-        if (_nebulaJourney is not null) { _journeyPlayback!.Seek(0); ApplyJourneyPosition(); Refresh(); return; }
+        if (_nebulaJourney is not null) { _journeyPlayback!.Seek(_nebulaJourney.PortraitSeconds); ApplyJourneyPosition(); Refresh(); return; }
         if (_compactJourney is not null) { _journeyPlayback!.Seek(0); ApplyJourneyPosition(); Refresh(); return; }
         var session = Session!;
         if (_galacticJourney is not null)

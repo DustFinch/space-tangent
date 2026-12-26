@@ -64,17 +64,28 @@ The illustration owns a separate render world per observer and never requests pl
 
 The inactive-desktop UI/GPU regression uses `SPACETANGENT_EVOLUTION_JOURNEY_SMOKE_ONLY=1`. It compares geometry below the caption region, verifies red-giant/remnant images and lunar separation at a fixed orbital phase, exercises all chapters and view choices, and checks switching observers, transport, return, manual interruption and reload with Jason-1, a full-Moon camera and the retained Delta-T model.
 
-## Inside planetary nebulae
+## Inside a nebula
 
-Choose **Ring Nebula** or **Dumbbell Nebula** for a two-minute tour. Seven chapters circle the cloud, cross its outer envelope, look out from inside and emerge on the opposite side. **Outside view · this view** pauses at the starting viewpoint. All positions share the ordinary catalogue coordinate system; the scientific date stays fixed. Pausing or stopping leaves a normal navigable space camera. Camera, epoch, quality and Delta-T survive scene save and add-on reload.
+Open **Journeys**, choose a field in the selector below **Inside a nebula**, then press the card to start. **Route settings** also lists the individual tours. Each lasts two minutes. Use the chapter markers to seek, **Explore** to steer freely, and resume to rejoin the path. **Wide view** returns to the portrait. The scientific clock stays fixed.
 
-The built-in M57 and M27 entries have published reference centres and approximate distances; see the [core catalogue references](https://github.com/DustFinch/space-tangent-core/blob/main/docs/PLANETARY_NEBULAE.md). An imported DSC record replaces that placement and size. Internal rings, bipolar lobes, shells, emission colours, knots, extinction and the visible remnant marker are procedural illustrations. They are neither observed density reconstructions nor naked-eye photometry. No photographs are used by the volume renderer.
+| Field | What to look for |
+| --- | --- |
+| M57 · Ring | Nested shells, dark knots and the exposed central star |
+| M27 · Dumbbell | Two unequal lobes and a hollow waist |
+| M42 · Orion | Approach from the Solar System, then enter the cavity around the four Trapezium stars |
+| B33 · Horsehead | A dark ridge silhouetted against glowing gas |
+| M16 · Eagle | A passage between the Pillars of Creation |
+| M1 · Crab | Filaments, two jets and a pulsar slowed to one beat per presentation second |
+| NGC 7293 · Helix | Two inclined shells with radial knots |
+| NGC 2237 · Rosette | Illuminated folds around a young stellar group |
 
-The renderer integrates emission and transmission through a three-dimensional density field. An opaque object in front obscures the cloud; an object inside shortens the visible gas column. The camera can cross the soft outer boundary. Fast, Balanced and Detailed volume quality use bounded 32, 64 and 96 samples; distant clouds use 32 samples. Each view has at most four pooled cloud volumes and a bounded deep-sky candidate budget. The quality setting is shared with live galaxies and saved per observer. **Deep-sky objects** hides the cloud even when selected.
+See the [catalogue references](https://github.com/DustFinch/space-tangent-core/blob/main/docs/PLANETARY_NEBULAE.md) for positions and representative sizes. Gas, stellar associations, colours and illumination are original procedural illustrations. The renderer integrates emission and absorption along each ray up to the nearest opaque surface. A short secondary integration toward the light estimates shadows in the star-forming regions. The model makes no prediction about naked-eye brightness or the true density at a particular location.
 
-DSC nebulae can opt into the illustrative profiles with `Type "PlanetaryRing"`, `"PlanetaryBipolar"`, `"PlanetaryShell"` or `"Planetary"`. An explicit orientation is retained. The renderer preserves explicit add-on `Mesh` references and the existing sprite/model path; it does not silently replace an artist's model. A guided volume tour requires a supported procedural planetary profile and reports an unavailable profile explicitly. Ordinary nebulae keep their existing presentation.
+**Fast**, **Balanced** and **Detailed** allow up to 32, 64 and 96 samples per ray. Short paths and distant fields with a small angular extent use fewer samples. Up to four volumes share a lattice in each viewport. Quality is shared with live galaxies and saved per observer. **Deep-sky objects** toggles the cloud even when selected.
 
-The inactive-desktop UI/GPU regression uses `SPACETANGENT_NEBULA_JOURNEY_SMOKE_ONLY=1`. It verifies both complete tours, actual red/cyan geometry from different directions and inside, fixed-orientation boundary crossings, calibrated foreground/embedded/background occlusion, all quality levels, layer visibility, continuous playback, observer binding and reload/save with independent Jason-1. An explicitly authored DSC fixture checks imported shell geometry/orientation and the four-volume limit. A separate authored model regression checks that the original sprite rendering path remains intact; these fixtures are not described as observational data. Pinned HYG, original galaxy DSC, DE440 and spacecraft inputs supply the surrounding workspace.
+An imported DSC record can replace placement, size and orientation. Explicit `Mesh` references retain the model or sprite path. Supported procedural `Type` values include `PlanetaryRing`, `PlanetaryBipolar`, `PlanetaryShell`, `Planetary`, `OrionCloud`, `DarkHorsehead`, `EaglePillars`, `CrabRemnant`, `PlanetaryHelix` and `RosetteCloud`. The gallery disables unavailable profiles. Other fields retain their ordinary catalogue presentation.
+
+Run the GPU input regression with `SPACETANGENT_NEBULA_JOURNEY_SMOKE_ONLY=1`. It covers all eight paths, depth clipping, boundary continuity, pulse timing, the quality controls and independent Jason-1 camera, clock and Delta-T persistence through reload. The authored DSC shell is a test fixture. Set `SPACETANGENT_JOURNEY_CAPTURE` to an output directory for the original frames and reusable single-view portrait scenes.
 
 ## Compact-object encounters
 

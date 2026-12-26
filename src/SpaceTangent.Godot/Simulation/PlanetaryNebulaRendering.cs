@@ -15,6 +15,22 @@ internal sealed class PlanetaryNebulaRendering
     private ImageTexture3D? _noise;
     private readonly Shader _shader = GD.Load<Shader>("res://Shaders/planetary_nebula.gdshader");
     private bool _closed;
+    private readonly List<ShaderMaterial> _pulsars = [];
+
+    // A paused observer can keep the same cached pose across a presentation seek.
+    internal void UpdatePulse(double seconds)
+    {
+        foreach (var material in _pulsars)
+            SetPulse(material, seconds);
+    }
+
+    private static void SetPulse(ShaderMaterial material, double seconds)
+    {
+        // Deliberately slowed to a readable beat on the presentation clock.
+        float pulse = (float)Math.Pow(0.5 + 0.5 * Math.Cos(seconds * Math.Tau), 6);
+        material.SetShaderParameter("pulse", pulse);
+    }
+
     internal PlanetaryNebulaRendering(Node parent) => _parent = parent;
     internal bool Visible(ObjectId id) => !_closed && _visible.ContainsKey(id);
     internal MeshInstance3D? MeshFor(ObjectId id) => !_closed ? _visible.GetValueOrDefault(id) : null;
@@ -22,6 +38,7 @@ internal sealed class PlanetaryNebulaRendering
     internal void BeginFrame()
     {
         if (_closed) return;
+        _pulsars.Clear();
         _visible.Clear(); foreach (var volume in _pool) { volume.Mesh.Hide(); volume.Label.Hide(); }
     }
 
@@ -45,9 +62,8 @@ internal sealed class PlanetaryNebulaRendering
         item.Material.SetShaderParameter("show_stars", stars);
         if (model.Shape == PlanetaryNebulaShape.Crab)
         {
-            // Deliberately slowed to a readable beat on the presentation clock.
-            float pulse = (float)Math.Pow(0.5 + 0.5 * Math.Cos(seconds * Math.Tau), 6);
-            item.Material.SetShaderParameter("pulse", pulse);
+            _pulsars.Add(item.Material);
+            SetPulse(item.Material, seconds);
         }
         item.Material.SetShaderParameter("shape", (int)model.Shape);
         double halfHeight = Math.Tan(camera.Fov * Math.PI / 360);

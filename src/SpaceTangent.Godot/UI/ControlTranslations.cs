@@ -14,7 +14,7 @@ internal sealed class ControlTranslations
     [ThreadStatic] private static bool _building;
     // A catalogue or file name may contain arbitrary text, including private-use characters.
     private static readonly string Prefix = "\uE000" + Guid.NewGuid().ToString("N");
-    private static readonly Regex Key = new(Prefix + @"([\w.-]+)\uE001", RegexOptions.CultureInvariant);
+    private static readonly Regex Key = new(Prefix + @"([\w./-]+)\uE001", RegexOptions.CultureInvariant);
 
     internal static string Caption(string key) => _building ? Prefix + key + "\uE001" : WorkspaceText.Pack.Text(key);
 

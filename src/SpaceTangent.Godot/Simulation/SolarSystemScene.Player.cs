@@ -35,7 +35,9 @@ public partial class SolarSystemScene
     private void DescribePlayer(Visit visit)
     {
         bool eclipse = visit.Offer.Id == JourneyId.Eclipse;
-        var title = JourneyGallery.Description(visit.Offer.Id).Title;
+        var title = visit.Offer.Id == JourneyId.Nebula && _nebulaJourney is { } nebula
+            ? T("ObjectName." + nebula.Model.Source.Id.Value)
+            : JourneyGallery.Description(visit.Offer.Id).Title;
         var angle = visit.Offer.Id switch
         {
             JourneyId.Eclipse when Session!.ViewCount < ObserverLayout.MaximumViews => T("Player.NewYork"),

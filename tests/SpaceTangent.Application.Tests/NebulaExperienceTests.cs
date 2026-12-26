@@ -39,9 +39,9 @@ public sealed class NebulaExperienceTests
     [InlineData(120)]
     public void GuidedSpaceCamerasKeepTheirRollAcrossFramesAndSeeks(int framesPerSecond)
     {
-        foreach (string id in new[] { "dso/m57", "dso/m27" })
+        foreach (ObjectId id in NebulaExperience.Featured)
         {
-            var tour = new NebulaExperience(DeepSkyIndex.Default.Find(new(id))!, default);
+            var tour = new NebulaExperience(DeepSkyIndex.Default.Find(id)!, default);
             Check(tour.Timeline, tour.CameraAt);
         }
         var galaxies = new LocalGroupExperience(default);
@@ -73,6 +73,35 @@ public sealed class NebulaExperienceTests
                 Assert.Equal(at, pose(chapter.Seconds));
             }
         }
+    }
+
+    [Theory]
+    [InlineData("dso/m42", PlanetaryNebulaShape.Orion)]
+    [InlineData("dso/b33", PlanetaryNebulaShape.Horsehead)]
+    [InlineData("dso/m16", PlanetaryNebulaShape.Eagle)]
+    [InlineData("dso/m1", PlanetaryNebulaShape.Crab)]
+    [InlineData("dso/ngc-7293", PlanetaryNebulaShape.Helix)]
+    [InlineData("dso/ngc-2237", PlanetaryNebulaShape.Rosette)]
+    public void EachFieldHasAContinuousPassageAndAnInteriorView(string key, PlanetaryNebulaShape shape)
+    {
+        var source = DeepSkyIndex.Default.Find(new(key))!;
+        var tour = new NebulaExperience(source, default);
+        Assert.Equal(shape, tour.Model.Shape);
+        Assert.Contains(source.Id, NebulaExperience.Featured);
+        Assert.Equal(shape, PlanetaryNebulaModel.For(source with { Morphology = null })!.Shape);
+        Assert.Null(PlanetaryNebulaModel.For(source with { Mesh = "custom.cmod" }));
+        Assert.InRange(tour.CameraAt(82).Placement!.Value.OffsetKilometers.Length / source.RadiusKilometers, 0.01, 0.6);
+        for (int step=0; step<=1200; step++)
+        {
+            double seconds = step / 10d;
+            Assert.True(tour.CameraAt(seconds).IsValid());
+            Assert.InRange(tour.FieldOfViewAt(seconds), 32, 65);
+            if (step > 0) Assert.InRange(Math.Abs(tour.FieldOfViewAt(seconds)-tour.FieldOfViewAt(seconds-0.1)),0,0.2);
+        }
+        var start = tour.CameraAt(0).Placement!.Value;
+        if (shape == PlanetaryNebulaShape.Orion)
+            Assert.True((start.OffsetKilometers + tour.CentreKilometers).Length < source.RadiusKilometers * 1e-8);
+        Assert.InRange(Vector3d.Dot(start.Forward, tour.CameraAt(120).Placement!.Value.Forward),-1.00001,-0.99999);
     }
 
     [Fact]

@@ -166,10 +166,22 @@ public partial class WorkspaceInputSmoke
         foreach (var offer in offers.Where(x => x.Available && x.Id != JourneyId.Eclipse))
         {
             await Click(Find<Button>("ShowJourneys"));
+            if (offer.Id == JourneyId.Nebula)
+            {
+                var menu = Find<OptionButton>("GalleryNebula");
+                Require(menu.ItemCount == NebulaExperience.Featured.Count && !menu.IsItemDisabled(4),
+                    "The gallery must offer all eight fields including the Eagle.");
+                await Click(menu);
+                await ChooseMenuItem(menu.GetPopup(), 4);
+                await CaptureGallery(output, "gallery-eagle");
+            }
             await Click(Find<Button>("Watch" + offer.Id));
             await Until(() => player.Visible && slider.Value > 0, "Opening " + offer.Id, 45);
             await Click(Find<Button>("PlayerToggle"));
             slider.Value = offer.Seconds * .5;
+            if (offer.Id == JourneyId.Nebula)
+                Require(Session[0].Navigation?.Target == new ObjectId("dso/m16"),
+                    "The player must open the field chosen in the gallery.");
             if (offer.Id == JourneyId.Evolution) await DragEvolution(0, MouseButton.Left);
             await CaptureGallery(output, "player-" + offer.Id);
             Require(Session[1] == paired.Views[1] && !Session[0].Playing && slider.Value == offer.Seconds * .5,

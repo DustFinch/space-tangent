@@ -57,6 +57,9 @@ uniform float disk_exposure = 0.4;
 // SceneDiskStyle: 0 physical (optically thick, smooth), 1 cinematic (streaked gas of optical depth DISK_DEPTH).
 uniform float disk_cinematic = 0.0;
 // Optional tour clock freezes plasma motion with presentation pause. Ordinary views retain engine time.
+uniform int environment_id = 0;
+uniform bool resolve_binary = false;
+uniform bool ray_check = false;
 uniform float visual_time = -1.0;
 uniform float corona_scale = 1.0;
 uniform float jet_scale = 1.0;
@@ -234,7 +237,9 @@ float gas_density(float r, float azimuth, float time) {
     float spin = 6.283185307 / INNER_PERIOD * pow(disk_inner() / r, 1.5);
     float s1 = fract(time / FLOW_PERIOD), s2 = fract(time / FLOW_PERIOD + 0.5);
     float d = mix(streaks(r, azimuth - spin * s1 * FLOW_PERIOD, 0.0), streaks(r, azimuth - spin * s2 * FLOW_PERIOD, 31.7), abs(2.0 * s1 - 1.0));
-    return (0.08 + 0.92 * smoothstep(0.32, 0.78, d)) * smoothstep(disk_outer, 0.7 * disk_outer, r);
+    float filaments = sin(log(r)*76.0 + 5.0*azimuth - 0.72*time + d*14.0);
+    float turbulent = d + 0.082*filaments + 0.035*sin(log(r)*149.0 + 7.0*azimuth - time);
+    return (0.045 + 1.17*smoothstep(0.28, 0.79, turbulent)) * (1.0-smoothstep(0.7*disk_outer,disk_outer,r));
 }
 
 // Abramowitz & Stegun 7.1.26 (error below 1.5e-7).
@@ -263,6 +268,19 @@ void cinematic_step(vec3 a, vec3 b, vec3 n, vec3 e1, float g, float time, inout 
         light += pass * opacity * disk_color(rho, g);
         pass *= 1.0 - opacity;
     }
+    if (environment_id == 3 && rho > 7.0 && rho < 75.0) {
+        // The source direction is fixed in the binary frame, even on Kerr steps.
+        vec3 donor = normalize(glare_position-lens_position);
+        vec3 ref_y = cross(disk_normal,disk_reference);
+        float angle = atan(dot(donor,ref_y),dot(donor,disk_reference));
+        float bend = 0.93*exp(-0.063*(rho-7.0));
+        vec3 stream = e1*cos(angle+bend) + cross(n,e1)*sin(angle+bend);
+        float width = 0.48+0.048*rho;
+        vec3 offset = (mid-rho*stream-1.6*n*exp(-rho/30.0))/width;
+        float winding = 0.68+0.32*sin(1.3*rho+3.4*time);
+        light += pass*vec3(0.36,0.68,1.0)*exp(-dot(offset,offset))*winding*
+            smoothstep(7.0,15.0,rho)*(1.0-smoothstep(48.0,75.0,rho))*len*0.16;
+    }
     // The corona: a glow over the inner disk, hotter than the disk, falling off with distance from the hole.
     float r = length(mid);
     vec3 hot = blackbody(3.0 * disk_temperature).rgb * disk_exposure;
@@ -270,8 +288,15 @@ void cinematic_step(vec3 a, vec3 b, vec3 n, vec3 e1, float g, float time, inout 
     // The jets: narrow cones along the axis from above the inner disk, fading out toward the disk's outer radius, the
     // one coming toward the light's path brightened by delta^3 (Doppler factor of gas at JET_SPEED).
     float height = abs(zm), width = 0.3 * inner + JET_OPENING * height;
-    float jet = jet_scale * JET_GLOW * exp(-rho * rho / (width * width)) * smoothstep(inner, 2.0 * inner, height) *
-        (1.0 - smoothstep(0.6 * disk_outer, disk_outer, height)) * inner / max(height, inner);
+    float reach = environment_id == 2 ? 52.0 : disk_outer;
+    float knots = 1.0;
+    if (environment_id == 2) {
+        float flow = height - 3.0*time;
+        float shock = sin(0.77*flow + 1.6*sin(0.31*flow)) + 0.5*sin(1.54*flow);
+        knots = 3.7 + 0.85*shock + 2.4*exp(-rho*rho*7.0/(width*width));
+    }
+    float jet = jet_scale * knots * JET_GLOW * exp(-rho * rho / (width * width)) * smoothstep(inner, 2.0 * inner, height) *
+        (1.0 - smoothstep(0.6 * reach, reach, height)) * inner / max(height, inner);
     if (jet > 1.0e-5) {
         float cosine = dot(sign(zm) * n, (a - b) / len), gamma = inversesqrt(1.0 - JET_SPEED * JET_SPEED);
         float delta = 1.0 / (gamma * (1.0 - JET_SPEED * cosine));
@@ -290,7 +315,8 @@ vec4 disk_trace(vec3 observer, vec3 d, vec3 n, vec3 e1, float time) {
     vec3 momentum = cross(p, v);
     float h2 = dot(momentum, momentum);
     // Rays from outside the disk that never come within its outer radius: b > r_out / sqrt(1 - 1/r_out) or outward.
-    if (r0 > disk_outer && (dot(d, er) > 0.0 || h2 / (1.0 - u0) > disk_outer * disk_outer / (1.0 - 1.0 / disk_outer))) return vec4(0.0, 0.0, 0.0, 1.0);
+    float extent = environment_id == 2 ? 55.0 : disk_outer;
+    if (r0 > extent && (dot(d, er) > 0.0 || h2 / (1.0 - u0) > extent * extent / (1.0 - 1.0 / extent))) return vec4(0.0, 0.0, 0.0, 1.0);
     float lz = -dot(momentum, n) / sqrt(1.0 - u0);
     vec3 e2 = cross(n, e1);
     bool cinematic = disk_cinematic > 0.5;
@@ -300,7 +326,7 @@ vec4 disk_trace(vec3 observer, vec3 d, vec3 n, vec3 e1, float time) {
     float side = dot(p, n);
     for (int step = 0; step < MAX_STEPS; step++) {
         float r = length(p);
-        if (r < 1.0 || (r > disk_outer && dot(p, v) > 0.0)) break;
+        if (r < 1.0 || (r > extent && dot(p, v) > 0.0)) break;
         float dl = STEP_FRACTION * r;
         vec3 k1v = accel(p, h2), k1p = v;
         vec3 k2v = accel(p + k1p * (dl * 0.5), h2), k2p = v + k1v * (dl * 0.5);
@@ -452,7 +478,7 @@ vec4 kerr_trace(float a, vec3 o, vec3 d, float outer, float time, out vec3 sky, 
     return vec4(light, pass);
 }
 // Below this Schwarzschild impact parameter (r_s) rays are traced through the Kerr metric: the disk and a margin.
-float kerr_limit() { return max(20.0, 1.25 * disk_outer); }
+float kerr_limit() { return environment_id == 2 ? 60.0 : max(20.0, 1.25 * disk_outer); }
 
 // The star's glare along the line origin + s dir that bent light left its source by: the same glow as the star's quad,
 // in disc radii of the angle between the line and the star seen from the line's start, outside the disc only.
@@ -472,7 +498,37 @@ vec3 lensed_glare(vec3 origin, vec3 dir) {
     float edge = 1.0 - smoothstep(0.7 * extent, extent, rho);
     return glare_color * clamp(glow * edge * glare_strength, 0.0, 1.0);
 }
-vec3 face_color(vec3 d) {
+// Analytic limb and photosphere. Screen-space depth alone has no sample for a
+// donor outside the viewport. The old glare-only path dropped to zero there.
+vec3 source_light(vec3 origin, vec3 dir, vec3 background) {
+    if (!resolve_binary) return background + lensed_glare(origin, dir);
+    vec3 delta = glare_position - origin;
+    if (dot(delta,dir) <= 0.0) return background;
+    float rho = length(cross(delta,dir)) / glare_radius;
+    float edge = max(0.003, pixel_angle * length(delta)/glare_radius);
+    float cover = 1.0-smoothstep(1.0-edge,1.0+edge,rho);
+    float limb = sqrt(max(0.0,1.0-rho*rho));
+    vec3 glow = glare_color * (0.18*exp(-4.2*max(0.0,rho-1.0)) + 0.034*exp(-rho));
+    return mix(background+glow,glare_color*(0.66+0.42*limb),cover);
+}
+
+// A repeatable stellar cusp around the Galactic Centre, evaluated on the escaped
+// direction. Avoid spherical longitude seams and lock the stars to the sky.
+vec3 nucleus(vec3 d) {
+    vec3 a = abs(d);
+    vec3 cube = d/max(a.x,max(a.y,a.z));
+    vec3 p = cube*104.0;
+    vec3 cell = floor(p+0.5);
+    float seed = hash3(cell);
+    if (seed < 0.963) return vec3(0.0);
+    vec3 jitter = vec3(hash3(cell.yzx+7.0),hash3(cell.zxy+2.0),seed)-0.5;
+    jitter *= (1.0-step(vec3(103.5),abs(cell)));
+    vec3 star = normalize(cell + jitter*0.64);
+    float dist = length(star-d)/max(0.00072,pixel_angle*0.64);
+    return mix(vec3(0.45,0.67,1.0),vec3(1.0,0.66,0.29),jitter.x+0.5)
+        *(exp(-dist*dist)+0.05*exp(-dist*0.4))*smoothstep(0.963,1.0,seed);
+}
+vec3 sky_sample(vec3 d) {
     vec3 a = abs(d);
     // Camera axes of each face: forward F, up U, right F x U (as SceneRenderer orients the face cameras).
     vec3 f, up;
@@ -491,6 +547,10 @@ vec3 face_color(vec3 d) {
     return textureLod(face5, uv, 0.0).rgb;
 }
 
+vec3 face_color(vec3 d) {
+    return sky_sample(d) + (environment_id == 1 ? nucleus(d) : vec3(0.0));
+}
+
 vec3 trace_lens(vec3 d, vec3 h, float u, mat4 projection, vec2 screen_uv, vec2 here_ndc, float flip, float hole_depth) {
     float kerr_weight = 0.0;
     vec3 kerr_color = vec3(0.0);
@@ -502,12 +562,17 @@ vec3 trace_lens(vec3 d, vec3 h, float u, mat4 projection, vec2 screen_uv, vec2 h
             vec3 ez = disk_normal, ex = disk_reference, ey = cross(ez, ex);
             mat3 to_hole = transpose(mat3(ex, ey, ez));
             vec3 sky, origin;
-            vec4 traced = kerr_trace(hole_spin, to_hole * (-lens_position / lens_radius * 2.0), to_hole * d, 2.0 * disk_outer, visual_time >= 0.0 ? visual_time : TIME, sky, origin);
+            vec4 traced = kerr_trace(hole_spin, to_hole * (-lens_position / lens_radius * 2.0), to_hole * d, ray_check ? 0.0 : 2.0 * disk_outer, visual_time >= 0.0 ? visual_time : TIME, sky, origin);
             vec3 sky_dir = ex * sky.x + ey * sky.y + ez * sky.z;
             vec3 line = lens_position + (ex * origin.x + ey * origin.y + ez * origin.z) * (0.5 * lens_radius);
             vec3 seen = dot(sky, sky) > 0.5 ? behind_hole(line, sky_dir, face_color(camera_to_sky * sky_dir), projection, screen_uv,
                 here_ndc, flip, hole_depth) : vec3(0.0);
-            if (dot(sky, sky) > 0.5) seen += lensed_glare(line, sky_dir);
+            if (ray_check) {
+                vec3 delta = glare_position-line;
+                bool hit = dot(delta,sky_dir)>0.0 && length(cross(delta,sky_dir))<glare_radius;
+                return vec3(dot(sky,sky)>0.5 ? 1.0 : 0.0,hit ? 1.0 : 0.0,0.0);
+            }
+            if (dot(sky, sky) > 0.5) seen = source_light(line, sky_dir, seen);
             kerr_color = traced.rgb + traced.a * seen;
             kerr_weight = 1.0 - smoothstep(0.8 * limit, limit, b_rs);
             if (kerr_weight >= 1.0) return kerr_color;
@@ -533,8 +598,8 @@ vec3 trace_lens(vec3 d, vec3 h, float u, mat4 projection, vec2 screen_uv, vec2 h
             // The light's straight path far from the hole passes it at the impact parameter (SchwarzschildLens.SourceLine).
             float b = sin(psi) / (u * sqrt(1.0 - u));
             vec3 line = lens_position + (sin(swept) * er - cos(swept) * t) * (b * lens_radius);
-            behind = behind_hole(line, from, face_color(camera_to_sky * from), projection, screen_uv, here_ndc, flip, hole_depth) +
-                lensed_glare(line, from);
+            behind = source_light(line, from, behind_hole(line, from, face_color(camera_to_sky * from),
+                projection, screen_uv, here_ndc, flip, hole_depth));
         }
     }
     return mix(disk.rgb + disk.a * behind, kerr_color, kerr_weight);
@@ -567,11 +632,15 @@ void fragment() {
         if (i == 4) shift = vec2(-0.125, 0.375);
         vec3 ray = normalize(v_ray + shift.x * dx + shift.y * dy);
         vec3 light = trace_lens(ray, h, u, PROJECTION_MATRIX, SCREEN_UV, here_ndc, flip, hole_depth);
+        if (disk_cinematic > 0.5 && !ray_check && light.x >= 0.0) {
+            // Compress highlights before combining samples. Keep faint plasma visible.
+            light = 1.24*light/(1.0+0.99*light);
+        }
         if (i == 0) {
             vec3 change = fwidth(clamp(light, vec3(0.0), vec3(1.0)));
             if (light.x < 0.0) discard;
-            if (u < pixel_angle || u >= 1.0 || length(cross(d, h)) > 7.0 * u ||
-                    max(change.r, max(change.g, change.b)) < 0.055) {
+            if (ray_check || u < pixel_angle || u >= 1.0 || (length(cross(d, h)) > 7.0 * u && !resolve_binary) ||
+                    max(change.r, max(change.g, change.b)) < 0.033) {
                 total = light;
                 break;
             }

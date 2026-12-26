@@ -12,6 +12,7 @@ internal partial class SimulationViewport
     internal CompactLensTables? CompactTables { get; init; }
     internal bool CinematicCompactLens { get; init; }
     internal bool CompactLensAllowed { get; set; } = true;
+    internal bool CompactRayCheck { get; set; }
     internal bool CompactDiskEmission { get; set; } = true;
     internal bool CompactLensVisible => _renderResourcesClosed ? false : (_compactLens?.Visible == true);
     private CompactLensRenderer? _compactLens;
@@ -97,8 +98,21 @@ internal partial class SimulationViewport
         _compactLens ??= new(this, _compactSky, CompactTables);
         bool cinematic=sky.CompactEmission switch { CompactEmissionMode.Physical=>false, CompactEmissionMode.Illustrative=>true,
             _=>CinematicCompactLens || sky.CinematicBlackHoles };
+        // For close views a bent ray can reach the donor even when the camera
+        // does not see its mesh. Keep its angular radius independent of far clipping.
+        bool binary = strongest.Id == SimulationWorld.CygnusLensId && ratio > .001f &&
+            snapshot.TryState(SimulationWorld.CygnusCompanionId, out star);
+        if (binary && snapshot.TryState(strongest.Id, out var binaryCentre))
+        {
+            var delta = star.PositionKilometers - binaryCentre.PositionKilometers;
+            double scale = physicalRadius / strongest.SchwarzschildRadiusKilometers;
+            companion = location + new Vector3((float)(delta.X * scale), (float)(delta.Z * scale), (float)(-delta.Y * scale));
+            companionRadius = (float)(SimulationWorld.CygnusCompanionRadiusKilometers * scale);
+            _compactCompanion?.Hide();
+            _companionGlare?.Hide();
+        }
         _compactLens.Draw(_navigationCamera, strongest, location, physicalRadius, snapshot.Epoch, sky,
-            _galacticTexture, SpatialStarFieldVisible || sky.CompactEmission.HasValue, cinematic, companion, companionRadius, CompactDiskEmission, animationSeconds:_compactJourneySeconds);
+            _galacticTexture, SpatialStarFieldVisible || sky.CompactEmission.HasValue, cinematic, companion, companionRadius, CompactDiskEmission, animationSeconds:_compactJourneySeconds, binary:binary, rayCheck:CompactRayCheck);
         _compactFocus = (strongest.Id, location, physicalRadius);
     }
 

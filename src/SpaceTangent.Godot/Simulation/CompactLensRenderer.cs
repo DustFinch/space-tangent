@@ -114,7 +114,8 @@ internal sealed class CompactLensRenderer
 
     internal void Draw(Camera3D camera, BlackHole? hole, Vector3 center, float radius,
         JulianInstant epoch, SkyLayerSettings sky, Texture2D? milkyWay, bool spatial, bool cinematic,
-        Vector3? companionCenter, float companionRadius, bool diskEmission, RecordedSceneGeometry? archive = null, double? animationSeconds = null)
+        Vector3? companionCenter, float companionRadius, bool diskEmission, RecordedSceneGeometry? archive = null, double? animationSeconds = null,
+        bool binary = false, bool rayCheck = false)
     {
         if(_closed) return;
         var key = (epoch, sky, milkyWay, spatial);
@@ -157,6 +158,16 @@ internal sealed class CompactLensRenderer
         _material.SetShaderParameter("corona_scale", sky.HideCompactCorona ? 0f : 1f);
         _material.SetShaderParameter("jet_scale", sky.HideCompactJets ? 0f : 1f);
 
+        int profile = !cinematic || archive is not null ? 0 : hole?.Id.Value switch
+        {
+            "black-hole/sgra" when sky.Stars => 1,
+            "black-hole/m87" => 2,
+            "black-hole/cyg-x1" when binary => 3,
+            _ => 0
+        };
+        _material.SetShaderParameter("environment_id", profile);
+        _material.SetShaderParameter("resolve_binary", binary);
+        _material.SetShaderParameter("ray_check", rayCheck);
         Vector3d? diskAxis = hole is null ? null : CompactObjectAppearance.DiskAxis(hole,cinematic);
         bool disk = diskAxis.HasValue;
         Vector3 axis = disk ? SceneAxis(diskAxis.GetValueOrDefault()) : Vector3.Zero;
@@ -169,7 +180,7 @@ internal sealed class CompactLensRenderer
                 reference = axis.Cross(Vector3.Right);
             _material.SetShaderParameter("disk_reference", inverse * reference.Normalized());
             _material.SetShaderParameter("disk_outer", 30f);
-            _material.SetShaderParameter("disk_temperature", cinematic ? 5000f : PeakTemperature(hole!));
+            _material.SetShaderParameter("disk_temperature", cinematic ? (profile == 3 ? 8900f : profile == 2 ? 4100f : 5200f) : PeakTemperature(hole!));
             _material.SetShaderParameter("disk_cinematic", cinematic ? 1f : 0f);
             _material.SetShaderParameter("disk_exposure", diskEmission ? (cinematic ? 1.3f : .4f) : 0);
         }

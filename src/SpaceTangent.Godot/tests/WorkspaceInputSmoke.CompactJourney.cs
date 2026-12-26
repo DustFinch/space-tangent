@@ -81,6 +81,42 @@ public partial class WorkspaceInputSmoke
                 GD.Print($"Compact quality {hole.Id.Value} {index}: 3D scale {scale:F2}, GPU {gpu:F3} ms.");
                 if(gpu>0) Require(gpu<80,"The bounded compact renderer must stay within the acceptance machine's per-view GPU budget.");
             }
+            if (objectIndex == 2)
+            {
+                renderer.CompactRayCheck = true;
+                _scene.Seek(0,epoch);
+                using var mask = await Capture("cyg-kerr-mask.png");
+                var axis = hole.DiskAxis()!.Value;
+                var xAxis = Vector3d.Cross(axis, new(0,0,1)); xAxis /= xAxis.Length;
+                var local = new Basis3d(xAxis,Vector3d.Cross(axis,xAxis),axis).Transpose();
+                var pose = camera!.Value.Placement!.Value;
+                var eye = local.Transform(pose.OffsetKilometers) * (2/hole.SchwarzschildRadiusKilometers);
+                var right = Vector3d.Cross(pose.Forward,pose.Up);
+                var state = Session.World.Graph.Evaluate(epoch,Session.DeltaT);
+                state.TryState(SimulationWorld.CygnusCompanionId,out var star);
+                var donor = local.Transform(star.PositionKilometers-story.AnchorKilometers);
+                double radius = SimulationWorld.CygnusCompanionRadiusKilometers;
+                int matches=0, hit=0, shadow=0, count=0;
+                for(int y=15;y<mask.GetHeight();y+=20)
+                for(int x=15;x<mask.GetWidth();x+=20)
+                {
+                    double pixel=2*Math.Tan(55*Math.PI/360)/mask.GetHeight();
+                    var dir = pose.Forward + right*((x+.5-mask.GetWidth()*.5)*pixel)
+                        - pose.Up*((y+.5-mask.GetHeight()*.5)*pixel);
+                    var ray=KerrLens.Trace(hole.Spin,eye,local.Transform(dir/dir.Length));
+                    bool disc = !ray.Captured && Vector3d.Dot(ray.Direction,donor)>0 &&
+                        Vector3d.Cross(ray.Direction,donor).Length < radius;
+                    if(ray.Captured) shadow++;
+                    if(disc) hit++;
+                    var c=mask.GetPixel(x,y);
+                    if ((c.R<.5)==ray.Captured && (c.G>.5)==disc) matches++;
+                    count++;
+                }
+                GD.Print($"Kerr reference: {matches}/{count} matched, {hit} companion, {shadow} captured.");
+                Require(hit>5 && shadow>10 && matches>0.97*count,"Kerr shadow and companion must match CPU control rays.");
+                renderer.CompactRayCheck=false;
+                _scene.Seek(0,epoch);
+            }
             int captures=renderer.CompactSkyCaptures;
             using var paused=await Capture(hole.Id.Value[11..]+"-paused.png");
             await ToSignal(Tree.CreateTimer(.2),SceneTreeTimer.SignalName.Timeout);

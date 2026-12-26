@@ -41,6 +41,8 @@ public sealed class BlackHoleExperience
     private readonly Basis3d _axes;
     private static readonly double[] Radii = [90,45,12,8,55,45,90];
     private static readonly double[] Inclinations = [65,78,70,65,25,80,50];
+    private static readonly double[] JetPass = [78,63,70,65,21,76,82];
+    private static readonly double[] BinaryPass = [72,82,70,65,25,84,63];
     private static readonly double[] Azimuths = [0,.2,.6,1.2,2.4,Math.PI,Math.Tau];
     public JourneyTimeline Timeline { get; } = new([
         new("bh-approach","Approaching the compact object","Mass and distance come from the installed catalogue. This is a supported illustrative camera path, not free fall. The physical date stays fixed; distances are shown in Schwarzschild radii.",0),
@@ -84,7 +86,13 @@ public sealed class BlackHoleExperience
         while(index+1<Timeline.Chapters.Count && Timeline.Chapters[index+1].Seconds<=seconds) index++;
         int next=Math.Min(index+1,Radii.Length-1); double t=position.Fraction; t=t*t*(3-2*t);
         double radius=Math.Exp(Math.Log(Radii[index])+(Math.Log(Radii[next])-Math.Log(Radii[index]))*t);
-        double inclination=(Inclinations[index]+(Inclinations[next]-Inclinations[index])*t)*Math.PI/180;
+        var angles = Hole.Id.Value switch
+        {
+            "black-hole/m87" => JetPass,
+            "black-hole/cyg-x1" => BinaryPass,
+            _ => Inclinations
+        };
+        double inclination=(angles[index]+(angles[next]-angles[index])*t)*Math.PI/180;
         double azimuth=Azimuths[index]+(Azimuths[next]-Azimuths[index])*t;
         var offset=_axes.Transform(new(Math.Sin(inclination)*Math.Cos(azimuth),Math.Sin(inclination)*Math.Sin(azimuth),Math.Cos(inclination)));
         var forward=offset*-1; var up=_axes.Z-forward*Vector3d.Dot(_axes.Z,forward); up/=up.Length;

@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "Video disimpan tanpa suara.",
   "LocalAudio.Music": "Musik",
   "LocalAudio.Title": "Audio lokal",
+  "Player.CaptureKeys": "Foto tanpa antarmuka Ctrl+F10 · Video tanpa suara Ctrl+Shift+F10",
+  "Player.Controls": "Start membuka perjalanan. A putar atau jeda, B kembali, Y tampilan. LB/RB atau PgUp/PgDn berganti bab. X atau C takarir, ↑ atau Shift+C ukuran.",
   "SolarEvolutionPresentation.ChangingSun": "Matahari berubah",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nSeret · Orbit     Roda · Zoom     Klik ganda · Atur ulang",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "Dalam contoh ini Bumi dan Bulan sudah lenyap.\nPilih usia lebih awal untuk membandingkannya.",

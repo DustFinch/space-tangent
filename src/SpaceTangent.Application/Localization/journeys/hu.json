@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "A videó hang nélkül készül.",
   "LocalAudio.Music": "Zene",
   "LocalAudio.Title": "Helyi hangfájlok",
+  "Player.CaptureKeys": "Fotó kezelőfelület nélkül Ctrl+F10 · Néma videó Ctrl+Shift+F10",
+  "Player.Controls": "Start utazások, A indítás vagy szünet, B vissza, Y nézet. LB/RB vagy PgUp/PgDn fejezetváltás. X vagy C felirat, ↑ vagy Shift+C méret.",
   "SolarEvolutionPresentation.ChangingSun": "A változó Nap",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nHúzás · Keringés     Görgő · Nagyítás     Dupla kattintás · Alaphelyzet",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "Ebben a példában a Föld és a Hold már nem létezik.\nAz összevetéshez válasszon korábbi időt.",

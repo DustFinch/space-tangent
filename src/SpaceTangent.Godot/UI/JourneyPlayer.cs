@@ -19,7 +19,7 @@ internal sealed class JourneyPlayer
     private readonly Button _toggle, _angle, _explore, _resume;
     private readonly Label _caption, _time, _title;
     private readonly HSlider _slider;
-    private readonly OptionButton _chapters;
+    private readonly OptionButton _chapters, _captionSize;
     private readonly CheckButton _subtitles, _gentle;
     private readonly HFlowContainer _commands;
     private double[] _starts = [];
@@ -40,6 +40,7 @@ internal sealed class JourneyPlayer
         _bar = new PanelContainer { Name = "JourneyPlayer", Visible = false, GrowVertical = Control.GrowDirection.Begin };
         parent.AddChild(_bar);
         _bar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        _bar.MinimumSizeChanged += FitBar;
         _bar.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(new Color("0a1422ee"), SimulatorTheme.Border, 18, 10));
         var lines = new VBoxContainer();
         _bar.AddChild(lines);
@@ -78,6 +79,10 @@ internal sealed class JourneyPlayer
         _subtitles = new CheckButton { Name = "PlayerSubtitles", ButtonPressed = true, Text = T("JourneyPlayer.Captions") };
         _subtitles.Toggled += _ => Layout();
         _commands.AddChild(_subtitles);
+        _captionSize = new() { Name = "PlayerCaptionSize", AccessibilityName = T("JourneyPlayer.Captions") };
+        foreach (int percent in new[] { 100, 125, 150 }) _captionSize.AddItem($"{percent}%");
+        _captionSize.ItemSelected += index => CaptionSize((int)index);
+        _commands.AddChild(_captionSize);
         _gentle = new CheckButton { Name = "PlayerGentle", Text = T("JourneyPlayer.Gentle"),
             TooltipText = T("JourneyPlayer.HalfSpeedAndDimmerHighlights") };
         _gentle.Toggled += _ => Layout();
@@ -118,18 +123,42 @@ internal sealed class JourneyPlayer
         _bar.Visible = !Clean;
         _locator.Visible = _route is not null && !Clean && !Exploring;
         _shade.Visible = Reduced && !Exploring;
-        _caption.Visible = _subtitles.ButtonPressed && !Exploring;
+        _captionSize.Visible = _caption.Visible = _subtitles.ButtonPressed && !Exploring;
         _angle.Visible = _angle.Text.Length > 0 && !Exploring;
         _toggle.Visible = _slider.Visible = _chapters.Visible = _subtitles.Visible = _gentle.Visible = _explore.Visible = !Exploring;
         _resume.Visible = Exploring;
         _time.Visible = !Exploring;
-        _bar.OffsetTop = -_bar.GetCombinedMinimumSize().Y;
-        _bar.OffsetBottom = 0;
+        FitBar();
+    }
+
+    internal void ToggleSubtitles() => _subtitles.ButtonPressed = !_subtitles.ButtonPressed;
+    internal void CycleCaptionSize() => CaptionSize((_captionSize.Selected + 1) % _captionSize.ItemCount);
+
+    private void CaptionSize(int index)
+    {
+        _subtitles.ButtonPressed = true;
+        _captionSize.Select(index);
+        _caption.AddThemeFontSizeOverride("font_size", 16 + 4 * index);
+        Layout();
+    }
+
+    internal double StepChapter(int direction)
+    {
+        int current = Math.Max(0, Array.FindLastIndex(_starts, start => _slider.Value >= start));
+        return _starts[Math.Clamp(current + direction, 0, _starts.Length - 1)];
     }
 
     internal void AngleLabel(string text)
     {
         if (_angle.Text != text) _angle.Text = text;
+    }
+
+    private void FitBar()
+    {
+        if (!_bar.Visible) return;
+        // A wrapping label can report one line per glyph until its parent is laid out.
+        _bar.OffsetBottom = 0;
+        _bar.OffsetTop = -_bar.GetCombinedMinimumSize().Y;
     }
 
     internal void EclipseAngle(int angle, bool room)

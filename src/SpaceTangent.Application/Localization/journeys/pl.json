@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "Filmy są zapisywane bez dźwięku.",
   "LocalAudio.Music": "Muzyka",
   "LocalAudio.Title": "Dźwięk lokalny",
+  "Player.CaptureKeys": "Zdjęcie bez interfejsu Ctrl+F10 · Film bez dźwięku Ctrl+Shift+F10",
+  "Player.Controls": "Start otwiera podróże. A start lub pauza, B powrót, Y widok. LB/RB lub PgUp/PgDn zmieniają rozdział. X lub C napisy, ↑ lub Shift+C rozmiar.",
   "SolarEvolutionPresentation.ChangingSun": "Zmienne Słońce",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nPrzeciągnij · Obrót     Kółko · Zoom     Podwójne kliknięcie · Reset",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "W tym przykładzie Ziemia i Księżyc już nie istnieją.\nWybierz wcześniejszy wiek, aby je porównać.",

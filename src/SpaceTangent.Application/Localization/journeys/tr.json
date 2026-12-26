@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "Video sessiz kaydedilir.",
   "LocalAudio.Music": "Müzik",
   "LocalAudio.Title": "Yerel ses",
+  "Player.CaptureKeys": "Arayüzsüz fotoğraf Ctrl+F10 · Sessiz video Ctrl+Shift+F10",
+  "Player.Controls": "Start yolculukları açar. A oynat veya duraklat, B geri, Y görünüm. LB/RB veya PgUp/PgDn bölüm değiştirir. X veya C altyazı, ↑ veya Shift+C boyut.",
   "SolarEvolutionPresentation.ChangingSun": "Değişen Güneş",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nSürükle · Dön     Tekerlek · Yakınlaştır     Çift tık · Sıfırla",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "Bu örnekte Dünya ve Ay artık yok.\nKarşılaştırmak için önceki bir yaş seçin.",

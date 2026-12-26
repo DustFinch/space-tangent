@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "ভিডিও শব্দ ছাড়া সংরক্ষিত হয়।",
   "LocalAudio.Music": "সংগীত",
   "LocalAudio.Title": "স্থানীয় অডিও",
+  "Player.CaptureKeys": "মেনু ছাড়া ছবি Ctrl+F10 · নীরব ভিডিও Ctrl+Shift+F10",
+  "Player.Controls": "Start ভ্রমণ, A চালান বা থামান, B ফিরুন, Y দৃশ্য। LB/RB বা PgUp/PgDn অধ্যায় বদলায়। X বা C সাবটাইটেল, ↑ বা Shift+C আকার।",
   "SolarEvolutionPresentation.ChangingSun": "বদলানো সূর্য",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nটানুন · প্রদক্ষিণ     চাকা · জুম     ডাবল ক্লিক · রিসেট",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "এই উদাহরণে পৃথিবী ও চাঁদ আর নেই।\nতুলনার জন্য আগের বয়স বাছুন।",

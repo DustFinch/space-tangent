@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "동영상은 소리 없이 저장됩니다.",
   "LocalAudio.Music": "음악",
   "LocalAudio.Title": "로컬 오디오",
+  "Player.CaptureKeys": "메뉴 없는 사진 Ctrl+F10 · 무음 동영상 Ctrl+Shift+F10",
+  "Player.Controls": "Start 여행 열기, A 재생과 일시 정지, B 돌아가기, Y 시점 전환. LB/RB 또는 PgUp/PgDn 장 이동. X 또는 C 자막, ↑ 또는 Shift+C 크기.",
   "SolarEvolutionPresentation.ChangingSun": "변화하는 태양",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\n드래그 · 공전     휠 · 확대/축소     두 번 클릭 · 초기화",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "이 예시에서 지구와 달은 이미 사라졌습니다.\n더 이른 시기를 선택해 비교하세요.",

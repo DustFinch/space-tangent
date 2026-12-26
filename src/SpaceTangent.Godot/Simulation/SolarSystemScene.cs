@@ -387,6 +387,8 @@ public partial class SolarSystemScene : Control
         var help = _workspace.AddPage("Help", WorkspaceText.T("Workspace.Controls"), "Settings");
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.F11AltEnterFullScreen")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.F9HideOrShowControls")));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Player.Controls")));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Player.CaptureKeys")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.AltF4ExitOnWindows")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.CtrlUSplitOrCloseThe")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.TabSwitchTheActiveView")));
@@ -773,6 +775,9 @@ public partial class SolarSystemScene : Control
             case Key.C when key.CtrlPressed && key.ShiftPressed:
                 _workspace.Open("Bookmarks");
                 CreateSceneLink(legacy: true);
+                break;
+            case Key.F10 when key.CtrlPressed && !key.AltPressed && !key.MetaPressed:
+                CaptureClean(key.ShiftPressed);
                 break;
             case Key.F10 when key.ShiftPressed && !key.CtrlPressed && !key.AltPressed:
                 ToggleRecording();

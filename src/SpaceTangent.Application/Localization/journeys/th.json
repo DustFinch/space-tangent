@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "วิดีโอจะบันทึกโดยไม่มีเสียง",
   "LocalAudio.Music": "เพลง",
   "LocalAudio.Title": "เสียงในเครื่อง",
+  "Player.CaptureKeys": "ภาพไร้เมนู Ctrl+F10 · วิดีโอไร้เสียง Ctrl+Shift+F10",
+  "Player.Controls": "Start เปิดการเดินทาง A เล่นหรือพัก B กลับ Y เปลี่ยนมุม LB/RB หรือ PgUp/PgDn เปลี่ยนบท X หรือ C คำบรรยาย ↑ หรือ Shift+C ขนาด",
   "SolarEvolutionPresentation.ChangingSun": "ดวงอาทิตย์ที่เปลี่ยนไป",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nลาก · หมุนรอบ     ล้อเมาส์ · ซูม     ดับเบิลคลิก · รีเซ็ต",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "ในตัวอย่างนี้โลกและดวงจันทร์ไม่เหลือแล้ว\nเลือกอายุก่อนหน้าเพื่อเปรียบเทียบ",

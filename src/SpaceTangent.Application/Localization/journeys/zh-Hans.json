@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "视频保存时不含声音。",
   "LocalAudio.Music": "音乐",
   "LocalAudio.Title": "本地音频",
+  "Player.CaptureKeys": "无界面照片 Ctrl+F10 · 静音视频 Ctrl+Shift+F10",
+  "Player.Controls": "Start 打开旅程。A 播放或暂停，B 返回，Y 切换视角。LB/RB 或 PgUp/PgDn 切换章节。X 或 C 开关字幕，↑ 或 Shift+C 调整大小。",
   "SolarEvolutionPresentation.ChangingSun": "变化中的太阳",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\n拖动 · 环绕     滚轮 · 缩放     双击 · 重置",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "在此示例中，地球和月球已不复存在。\n请选择更早的年代进行比较。",

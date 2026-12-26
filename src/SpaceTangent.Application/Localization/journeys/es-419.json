@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "El video se guarda sin sonido.",
   "LocalAudio.Music": "Música",
   "LocalAudio.Title": "Audio local",
+  "Player.CaptureKeys": "Foto sin interfaz Ctrl+F10 · Video sin sonido Ctrl+Shift+F10",
+  "Player.Controls": "Start abre viajes. A reproduce o pausa, B regresa, Y cambia la vista. LB/RB o PgUp/PgDn cambian de capítulo. X o C subtítulos, ↑ o Shift+C tamaño.",
   "SolarEvolutionPresentation.ChangingSun": "El Sol cambia",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nArrastrar · Orbitar     Rueda · Zoom     Doble clic · Restablecer",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "En este ejemplo ya no existen la Tierra ni la Luna.\nElige una edad anterior para compararlas.",

@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "ویڈیو بغیر آواز کے محفوظ ہوتی ہے۔",
   "LocalAudio.Music": "موسیقی",
   "LocalAudio.Title": "مقامی آڈیو",
+  "Player.CaptureKeys": "بغیر مینو تصویر Ctrl+F10 · خاموش ویڈیو Ctrl+Shift+F10",
+  "Player.Controls": "Start سفر، A چلائیں یا روکیں، B واپس، Y منظر۔ LB/RB یا PgUp/PgDn سے باب بدلیں۔ X یا C ذیلی عنوان، ↑ یا Shift+C سائز۔",
   "SolarEvolutionPresentation.ChangingSun": "بدلتا سورج",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nگھسیٹیں · گردش     پہیہ · زوم     دو کلک · بحال کریں",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "اس خاکے میں زمین اور چاند باقی نہیں رہے۔\nموازنے کے لیے پہلے کی عمر چنیں۔",

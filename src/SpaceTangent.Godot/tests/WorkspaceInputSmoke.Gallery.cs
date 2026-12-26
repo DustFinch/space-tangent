@@ -39,6 +39,44 @@ public partial class WorkspaceInputSmoke
         GD.Print("UI: user-selected WAV, independent levels, rejected URL, pause, resume, replacement and stop passed.");
     }
 
+    private async Task Pad(JoyButton button)
+    {
+        foreach (bool pressed in new[] { true, false })
+        {
+            using var input = new InputEventJoypadButton { ButtonIndex = button, Pressed = pressed, Device = 0 };
+            Tree.Root.PushInput(input, inLocalCoords: true);
+        }
+        await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
+    }
+
+    private async Task CleanCaptures(string output)
+    {
+        const string variable = "SPACETANGENT_CAPTURE_OUTPUT";
+        string? previous = System.Environment.GetEnvironmentVariable(variable);
+        string directory = Directory.CreateDirectory(Path.Combine(output, "clean")).FullName;
+        System.Environment.SetEnvironmentVariable(variable, directory);
+        try
+        {
+            var player = Find<PanelContainer>("JourneyPlayer");
+            await KeyPress(Key.F10, ctrl: true);
+            await Until(() => player.Visible && Directory.GetFiles(directory, "*.png").Length > 0, "Restoring controls after PNG");
+            await KeyPress(Key.F10, ctrl: true, shift: true);
+            await Until(() => _scene.RecordedFrames >= 6, "Encoding clean video", 15);
+            Require(!player.Visible && !Find<Control>("Toolbar").IsVisibleInTree(), "Clean video must hide controls.");
+            await KeyPress(Key.F10, ctrl: true, shift: true);
+            await Until(() => player.Visible && Directory.GetFiles(directory, "*.avi").Length > 0, "Finalizing clean video", 15);
+            var file = File.ReadAllBytes(Directory.GetFiles(directory, "*.avi").First());
+            int header = file.AsSpan().IndexOf("avih"u8);
+            Require(header >= 0 && BitConverter.ToInt32(file, header + 32) == 1 && file.AsSpan().IndexOf("vids"u8) >= 0,
+                "Only a video stream may be stored.");
+            using var photo = Image.LoadFromFile(Directory.GetFiles(directory, "*.png").First());
+            Require(BitConverter.ToInt32(file, header + 40) == photo.GetWidth() && BitConverter.ToInt32(file, header + 44) == photo.GetHeight(),
+                "The AVI must retain the clean photo resolution under display scaling.");
+            GD.Print("UI: clean PNG, video-only AVI and restoration of the player passed.");
+        }
+        finally { System.Environment.SetEnvironmentVariable(variable, previous); }
+    }
+
     private async Task ExerciseGallery(string directory)
     {
         string output = System.Environment.GetEnvironmentVariable("SPACETANGENT_JOURNEY_CAPTURE") ?? directory;
@@ -95,6 +133,11 @@ public partial class WorkspaceInputSmoke
         await Click(Find<Button>("SearchTab"));
         await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
         var source = Session.CaptureScenario(0);
+        await Pad(JoyButton.Start);
+        await Pad(JoyButton.DpadDown);
+        Require(Find<Button>("WatchHalley").HasFocus(), "Controller must follow the gallery focus order.");
+        await Pad(JoyButton.DpadUp);
+        await Pad(JoyButton.B);
         await Click(Find<Button>("ShowJourneys"));
         await KeyPress(Key.Enter);
         await Until(() => Session[0].Mode == CameraMode.Surface && Find<HSlider>("EclipseProgress").Value > 0,
@@ -114,6 +157,34 @@ public partial class WorkspaceInputSmoke
         var slider = Find<HSlider>("PlayerProgress");
         slider.Value = 60;
         var peak = Session[0];
+        await Pad(JoyButton.RightShoulder);
+        Require(slider.Value > 60, "Controller advances one chapter.");
+        await KeyPress(Key.Pageup);
+        Require(slider.Value <= 60, "Keyboard returns one chapter.");
+        slider.Value = 60;
+        await Pad(JoyButton.X);
+        Require(!Find<Label>("PlayerCaption").Visible, "Controller toggles captions.");
+        await Pad(JoyButton.DpadUp);
+        Require(Find<Label>("PlayerCaption").Visible && Find<OptionButton>("PlayerCaptionSize").Selected == 1,
+            "Controller enlarges and shows captions.");
+        var music = Find<AudioStreamPlayer>("MusicPlayer");
+        if (music.Stream is not null)
+        {
+            Find<Button>("MusicPlay").EmitSignal(BaseButton.SignalName.Pressed);
+            await Until(() => music.StreamPaused, "Pausing local playback with the presentation");
+        }
+        await Pad(JoyButton.A);
+        await Until(() => slider.Value > 60, "Controller resume");
+        if (music.Stream is not null) await Until(() => !music.StreamPaused, "Resuming local playback");
+        await Pad(JoyButton.A);
+        slider.Value = 60;
+        await CleanCaptures(output);
+        if (music.Stream is not null)
+        {
+            Require(music.StreamPaused, "Paused chapter and clean capture must hold the local track.");
+            Find<Button>("MusicStop").EmitSignal(BaseButton.SignalName.Pressed);
+        }
+        Require(Session[0] == peak, "Clean photo and video must retain the paused camera and epoch.");
         await CaptureGallery(output, "player-peak");
         await KeyPress(Key.F9);
         await CaptureGallery(output, "player-clean");
@@ -164,10 +235,10 @@ public partial class WorkspaceInputSmoke
         await CaptureGallery(output, "restored-pair");
         RequireScenario(paired, Session.CaptureScenario(0), "Restoring the layout after expansion");
         await Click(Find<Button>("ShowJourneys"));
-        await Click(Find<Button>("WatchEclipse"));
+        await Pad(JoyButton.A);
         await Until(() => player.Visible && slider.Value > 0, "Opening Dallas for comparison", 45);
         slider.Value = 60;
-        await Click(Find<Button>("PlayerAngle"));
+        await Pad(JoyButton.Y);
         await CaptureGallery(output, "dallas-new-york");
         Require(Session.ViewCount == 3 && Session[0].Epoch == Session[2].Epoch &&
             Session[0].ObserverCamera.Site == SolarEclipseExperience.Dallas &&

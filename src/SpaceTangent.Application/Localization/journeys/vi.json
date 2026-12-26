@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "Video được lưu không có âm thanh.",
   "LocalAudio.Music": "Nhạc",
   "LocalAudio.Title": "Âm thanh cục bộ",
+  "Player.CaptureKeys": "Ảnh ẩn giao diện Ctrl+F10 · Video không tiếng Ctrl+Shift+F10",
+  "Player.Controls": "Start mở hành trình. A phát hoặc tạm dừng, B quay lại, Y góc nhìn. LB/RB hoặc PgUp/PgDn đổi chương. X hoặc C phụ đề, ↑ hoặc Shift+C cỡ chữ.",
   "SolarEvolutionPresentation.ChangingSun": "Mặt Trời biến đổi",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nKéo · Bay quanh     Con lăn · Thu phóng     Nhấp đúp · Đặt lại",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "Trong ví dụ này Trái Đất và Mặt Trăng đã biến mất.\nChọn tuổi sớm hơn để so sánh.",

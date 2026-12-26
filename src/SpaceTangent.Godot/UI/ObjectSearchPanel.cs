@@ -27,7 +27,7 @@ internal sealed class ObjectSearchPanel
     // Searching scans the whole catalogue. With the star archives installed that is hundreds of thousands of entries,
     // so typing waits for a short pause before searching.
     private const int LargeCatalogue = 20_000;
-    private readonly global::Godot.Timer _debounce = new() { OneShot = true, WaitTime = .15 };
+    private readonly global::Godot.Timer _debounce = new() { Name = "ObjectSearchDelay", OneShot = true, WaitTime = .15 };
 
     internal ObjectSearchPanel(VBoxContainer panel, ObjectCatalogue catalogue, Action<ObjectId> select, Func<string, bool> aimAtMarker,
         Action<ObjectId> navigate, Func<ObjectId, (string Label, bool Enabled)> navigationAction,

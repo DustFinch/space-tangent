@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "動画は音声なしで保存されます。",
   "LocalAudio.Music": "音楽",
   "LocalAudio.Title": "ローカル音声",
+  "Player.CaptureKeys": "画面表示なしの写真 Ctrl+F10 · 無音動画 Ctrl+Shift+F10",
+  "Player.Controls": "Start で旅を開きます。A 再生と一時停止、B 戻る、Y 視点。LB/RB または PgUp/PgDn で章移動。X または C で字幕、↑ または Shift+C でサイズ。",
   "SolarEvolutionPresentation.ChangingSun": "変わりゆく太陽",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nドラッグ · 周回     ホイール · ズーム     ダブルクリック · リセット",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "この例では地球と月はすでに消えています。\n比較するには前の年代を選んでください。",

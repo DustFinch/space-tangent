@@ -675,14 +675,12 @@ public partial class WorkspaceInputSmoke : Node
         Require(query.HasFocus(), "Clicking the search field must give it internal GUI focus.");
         await TypeText("26997");
         Require(query.Text == "26997", "The search field must receive the typed catalogue ID.");
-        var results = Find<Container>("ObjectResults");
-        var jason = results.FindChildren("*", "Button", recursive: true, owned: false).OfType<Button>()
-            .Single(button => button.TooltipText == Jason.Value);
+        // A selection refresh can replace the result controls before a second right-click.
         if (Find<PanelContainer>("ObjectCard").IsVisibleInTree())
             await Click(Find<Button>("CloseObjectCard"));
         var otherViewBeforeFlight = Session[1];
         var menu = Find<PopupMenu>("ObjectActions");
-        await Click(jason, MouseButton.Right);
+        await Click(Result(Jason), MouseButton.Right);
         Require(Session[0].Selection == Jason && menu.Visible, "Right-click must select Jason-1 and open its actions.");
         Require(!Find<PanelContainer>("ObjectCard").IsVisibleInTree(), "The context action must not need the details card.");
         await ChooseMenuItem(menu, 0);
@@ -691,7 +689,7 @@ public partial class WorkspaceInputSmoke : Node
         await KeyPress(Key.Escape);
         Require(!Session.IsFlying(0) && Find<Label>("WorkspaceStatus").Text == UI.WorkspaceText.T("Workspace.FlightStopped"),
             "Escape must cancel the flight and report that it stopped.");
-        await Click(jason, MouseButton.Right);
+        await Click(Result(Jason), MouseButton.Right);
         await ChooseMenuItem(menu, 0);
         Require(Session.IsFlying(0), "The flight must be restartable after cancellation.");
         await Until(() => !Session.IsFlying(0), "Flying to Jason-1");
@@ -840,6 +838,8 @@ public partial class WorkspaceInputSmoke : Node
     {
         foreach (char character in text)
             await KeyPress((Key)char.ToUpperInvariant(character), character);
+        if (GetViewport().GuiGetFocusOwner() is LineEdit field && field.Name == "ObjectQuery")
+            await Until(() => Find<global::Godot.Timer>("ObjectSearchDelay").IsStopped(), "Publishing catalogue search results");
     }
 
     private async Task KeyPress(Key key, uint unicode = 0, bool ctrl = false, bool shift = false, bool alt = false)

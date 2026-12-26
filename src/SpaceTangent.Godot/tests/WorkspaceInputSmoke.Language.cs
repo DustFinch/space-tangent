@@ -53,7 +53,7 @@ public partial class WorkspaceInputSmoke
 
     private async Task ExerciseLocalizedPages(string output, InterfaceLanguage language)
     {
-        string[] pages = ["Search", "Layers", "Location", "Time", "Events", "Eclipses", "Bookmarks", "AddOns", "Settings", "Help"];
+        string[] pages = ["Search", "Layers", "Location", "Time", "Events", "Eclipses", "Bookmarks", "AddOns", "Settings", "Audio", "Help"];
         var sizes = new List<(int Width, int Height, int Percent)> { (1280, 720, 100), (1600, 900, 100), (1920, 1080, 150) };
         if (language.RightToLeft || language.Code is "de" or "ja" or "th" or "hi" or "bn" or "zh-Hans" or "ko")
             sizes.Add((3840, 2160, 200));

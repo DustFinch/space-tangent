@@ -98,9 +98,7 @@ public partial class SolarSystemScene
         }
         var playback = _journeyPlayback!;
         var chapter = WorkspaceText.Chapter(playback.Position.Chapter);
-        int period = chapter.Caption.IndexOfAny(['。', '۔', '।']);
-        if (period < 0) period = chapter.Caption.IndexOf(". ", StringComparison.Ordinal);
-        string subtitle = period < 0 ? chapter.Caption : chapter.Caption[..(period + 1)];
+        string subtitle = chapter.Caption;
         if (visit.Offer.Id == JourneyId.NewHorizons)
         {
             bool onboard = _views[_active].Renderer.JourneyOverviewPathCount == 0;
@@ -251,9 +249,72 @@ public partial class SolarSystemScene
         else _refreshPending = true;
     }
 
+    private bool HandleController(JoyButton button)
+    {
+        if (!InitializationFinished || Session is null) return false;
+        if (_preparing is not null)
+        {
+            if (button == JoyButton.B) CancelGalleryPreparation();
+            return true;
+        }
+        if (_gallery?.Visible == true)
+        {
+            if (button is JoyButton.B or JoyButton.Start) CloseGallery();
+            else if (GetViewport().GuiGetFocusOwner() is Button current)
+            {
+                if (button is JoyButton.DpadUp or JoyButton.DpadDown)
+                {
+                    var path = button == JoyButton.DpadUp ? current.FocusPrevious : current.FocusNext;
+                    current.GetNodeOrNull<Control>(path)?.GrabFocus();
+                }
+                else if (button == JoyButton.A && current is not OptionButton && !current.Disabled)
+                    current.EmitSignal(BaseButton.SignalName.Pressed);
+                else return false;
+            }
+            else return false;
+            return true;
+        }
+        if (_visit is null && button == JoyButton.Start && !_viewHost.CleanFrame)
+        {
+            OpenGallery();
+            return true;
+        }
+        if (!Watching) return false;
+        switch (button)
+        {
+            case JoyButton.A or JoyButton.Start: TogglePlayer(); break;
+            case JoyButton.B: EndVisit(true); break;
+            case JoyButton.X: _player!.ToggleSubtitles(); break;
+            case JoyButton.Y: ChangePlayerAngle(); break;
+            case JoyButton.Back: ToggleCleanFrame(); break;
+            case JoyButton.DpadUp: _player!.CycleCaptionSize(); break;
+            case JoyButton.DpadLeft or JoyButton.LeftShoulder: SeekPlayer(_player!.StepChapter(-1)); break;
+            case JoyButton.DpadRight or JoyButton.RightShoulder: SeekPlayer(_player!.StepChapter(1)); break;
+            default: return false;
+        }
+        return true;
+    }
+
     private bool HandlePlayerKey(InputEvent input)
     {
+        if (input is InputEventJoypadButton { Pressed: true } pad && HandleController(pad.ButtonIndex))
+        {
+            GetViewport().SetInputAsHandled();
+            return true;
+        }
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return false;
+        if (Watching && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed &&
+            key.Keycode is Key.Pageup or Key.Pagedown or Key.C)
+        {
+            if (key.Keycode == Key.C)
+            {
+                if (key.ShiftPressed) _player!.CycleCaptionSize();
+                else _player!.ToggleSubtitles();
+            }
+            else SeekPlayer(_player!.StepChapter(key.Keycode == Key.Pagedown ? 1 : -1));
+            GetViewport().SetInputAsHandled();
+            return true;
+        }
         if (_preparing is not null && key.Keycode == Key.Escape)
         {
             CancelGalleryPreparation();

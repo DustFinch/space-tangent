@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "Video se ukládá bez zvuku.",
   "LocalAudio.Music": "Hudba",
   "LocalAudio.Title": "Místní zvuk",
+  "Player.CaptureKeys": "Fotka bez rozhraní Ctrl+F10 · Video bez zvuku Ctrl+Shift+F10",
+  "Player.Controls": "Start otevře cesty. A přehrát nebo pauza, B návrat, Y pohled. LB/RB nebo PgUp/PgDn mění kapitolu. X nebo C titulky, ↑ nebo Shift+C velikost.",
   "SolarEvolutionPresentation.ChangingSun": "Proměny Slunce",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nTažení · Oběh     Kolečko · Zoom     Dvojklik · Obnovit",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "Země a Měsíc už v této ukázce neexistují.\nPro srovnání zvolte dřívější věk.",

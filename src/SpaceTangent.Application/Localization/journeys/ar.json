@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "يُحفظ الفيديو بدون صوت.",
   "LocalAudio.Music": "الموسيقى",
   "LocalAudio.Title": "صوت محلي",
+  "Player.CaptureKeys": "صورة بلا واجهة Ctrl+F10 · فيديو صامت Ctrl+Shift+F10",
+  "Player.Controls": "Start للرحلات، A للتشغيل والإيقاف، B للعودة، Y للمنظور. LB/RB أو PgUp/PgDn للفصول. X أو C للترجمة، ↑ أو Shift+C للحجم.",
   "SolarEvolutionPresentation.ChangingSun": "الشمس المتغيّرة",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nسحب · دوران     العجلة · تقريب     نقرتان · إعادة ضبط",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "لم يبقَ القمر والأرض في هذا التصوير.\nاختر عمرًا أسبق لمقارنتهما.",

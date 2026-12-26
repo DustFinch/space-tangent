@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "Les vidéos sont enregistrées sans son.",
   "LocalAudio.Music": "Musique",
   "LocalAudio.Title": "Audio local",
+  "Player.CaptureKeys": "Photo sans interface Ctrl+F10 · Vidéo muette Ctrl+Shift+F10",
+  "Player.Controls": "Start ouvre les voyages. A lecture ou pause, B retour, Y vue. LB/RB ou PgUp/PgDn changent de chapitre. X ou C sous-titres, ↑ ou Shift+C taille.",
   "SolarEvolutionPresentation.ChangingSun": "Le Soleil évolue",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nGlisser · Tourner     Molette · Zoom     Double-clic · Réinitialiser",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "Dans ce scénario, la Terre et la Lune ont disparu.\nChoisissez un âge antérieur pour les comparer.",

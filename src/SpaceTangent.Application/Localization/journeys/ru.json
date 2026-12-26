@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "Видео сохраняется без звука.",
   "LocalAudio.Music": "Музыка",
   "LocalAudio.Title": "Локальное аудио",
+  "Player.CaptureKeys": "Фото без интерфейса Ctrl+F10 · Видео без звука Ctrl+Shift+F10",
+  "Player.Controls": "Start открывает путешествия. A — пуск и пауза, B — возврат, Y — ракурс. LB/RB или PgUp/PgDn меняют главу. X или C — субтитры, ↑ или Shift+C — размер.",
   "SolarEvolutionPresentation.ChangingSun": "Эволюция Солнца",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nМышь · Поворот     Колесо · Зум     Двойной щелчок · Сброс",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "В этой модели Земля и Луна уже поглощены.\nДля сравнения выберите более ранний этап.",

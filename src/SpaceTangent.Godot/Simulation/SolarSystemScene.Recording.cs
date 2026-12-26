@@ -11,6 +11,31 @@ public partial class SolarSystemScene
     private int _moviePreviousFps;
     private int? _movieFrameLimit;
     private string? _screenshotPath;
+    private bool _restoreAfterPhoto, _restoreAfterMovie;
+    private int _settleCaptureFrames;
+
+    // Normal F10 capture and script requests retain their original framing.
+    private void CaptureClean(bool video)
+    {
+        if (video && MovieActive) { _ = StopRecording(); return; }
+        if (_screenshotPath is not null || Replaying || _preparing is not null ||
+            (!video && MovieActive && !_viewHost.CleanFrame)) return;
+        bool restore = !_viewHost.CleanFrame;
+        if (restore) ToggleCleanFrame();
+        if (video ? StartRecording() : QueueScreenshot())
+        {
+            if (video) _restoreAfterMovie = restore;
+            else _restoreAfterPhoto = restore;
+            _settleCaptureFrames = restore ? 2 : 0;
+        }
+        else if (restore) ToggleCleanFrame();
+    }
+
+    private void RestoreCaptureUi()
+    {
+        if (_viewHost.CleanFrame && CanStartSceneWork) ToggleCleanFrame();
+    }
+
     private readonly Queue<string> _scriptScreenshots = new();
     private ObserverReplayPlayback? _replay;
     private bool _captureConnected;
@@ -106,7 +131,9 @@ public partial class SolarSystemScene
         }
         try
         {
-            Vector2 size = GetViewport().GetVisibleRect().Size;
+            // UI units can be scaled. Encode the actual drawable pixels at high DPI.
+            using var pixels = GetViewport().GetTexture().GetImage();
+            var size = pixels.GetSize();
             int width = (int)size.X & ~1, height = (int)size.Y & ~1;
             if (width is < 2 or > 8192 || height is < 2 or > 8192)
                 throw new OperationUnavailableException(WorkspaceText.T("Recording.TheViewportSizeIsOutsideThe"));
@@ -131,6 +158,11 @@ public partial class SolarSystemScene
             return null;
         _movie = null;
         _movieFrameLimit = null;
+        if (_restoreAfterMovie)
+        {
+            _restoreAfterMovie = false;
+            RestoreCaptureUi();
+        }
         _encoding = movie.Finish();
         Engine.MaxFps = _moviePreviousFps;
         try
@@ -154,6 +186,8 @@ public partial class SolarSystemScene
 
     private void CaptureDrawnFrame()
     {
+        if (_settleCaptureFrames > 0) { _settleCaptureFrames--; return; }
+        if (_restoreAfterMovie && !_viewHost.CleanFrame) { _ = StopRecording(); return; }
         if (_screenshotPath is { } output)
         {
             _screenshotPath = null;
@@ -170,6 +204,11 @@ public partial class SolarSystemScene
                 _captureFailed = true;
                 _status.Text = WorkspaceText.T("Recording.CouldNotSaveScreenshot") + error.Message;
             }
+        }
+        if (_restoreAfterPhoto)
+        {
+            _restoreAfterPhoto = false;
+            Callable.From(RestoreCaptureUi).CallDeferred();
         }
         if (_scriptScreenshots.Count > 0)
         {

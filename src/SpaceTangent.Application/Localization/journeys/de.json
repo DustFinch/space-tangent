@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "Videos werden ohne Ton gespeichert.",
   "LocalAudio.Music": "Musik",
   "LocalAudio.Title": "Lokale Audiodateien",
+  "Player.CaptureKeys": "Foto ohne Bedienfelder Ctrl+F10 · Stummes Video Ctrl+Shift+F10",
+  "Player.Controls": "Start öffnet Reisen. A startet oder pausiert, B zurück, Y Ansicht. LB/RB oder PgUp/PgDn wechseln Kapitel. X oder C Untertitel, ↑ oder Shift+C Größe.",
   "SolarEvolutionPresentation.ChangingSun": "Sonne im Wandel",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nZiehen · Umkreisen     Mausrad · Zoom     Doppelklick · Zurücksetzen",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "In diesem Modell sind Erde und Mond bereits verschwunden.\nWählen Sie zum Vergleich ein früheres Alter.",

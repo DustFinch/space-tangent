@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "Video is saved without sound.",
   "LocalAudio.Music": "Music",
   "LocalAudio.Title": "Local audio",
+  "Player.CaptureKeys": "Clean photo Ctrl+F10 · Silent video Ctrl+Shift+F10",
+  "Player.Controls": "Start opens journeys. A plays or pauses, B returns, Y switches views. LB/RB or PgUp/PgDn change chapters. X or C toggles captions. ↑ or Shift+C changes size.",
   "SolarEvolutionPresentation.ChangingSun": "Changing Sun",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nDrag · Orbit     Wheel · Zoom     Double-click · Reset",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "Earth and Moon no longer survive in this illustrative case.\nChoose an earlier age to compare them.",

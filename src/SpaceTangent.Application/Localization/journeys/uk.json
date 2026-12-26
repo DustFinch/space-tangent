@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "Відео зберігається без звуку.",
   "LocalAudio.Music": "Музика",
   "LocalAudio.Title": "Локальне аудіо",
+  "Player.CaptureKeys": "Фото без інтерфейсу Ctrl+F10 · Відео без звуку Ctrl+Shift+F10",
+  "Player.Controls": "Start відкриває подорожі. A — пуск і пауза, B — назад, Y — ракурс. LB/RB або PgUp/PgDn — розділи. X або C — субтитри, ↑ або Shift+C — розмір.",
   "SolarEvolutionPresentation.ChangingSun": "Мінливе Сонце",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nПеретягування · обертання     Коліщатко · масштаб     Подвійне клацання · скинути",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "У цьому варіанті Землі та Місяця вже немає.\nВиберіть раніший вік для порівняння.",

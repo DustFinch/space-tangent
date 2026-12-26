@@ -285,6 +285,8 @@
   "LocalAudio.Movie": "वीडियो बिना आवाज़ के सहेजा जाता है।",
   "LocalAudio.Music": "संगीत",
   "LocalAudio.Title": "स्थानीय ऑडियो",
+  "Player.CaptureKeys": "बिना मेनू की तस्वीर Ctrl+F10 · मूक वीडियो Ctrl+Shift+F10",
+  "Player.Controls": "Start यात्राएँ, A चलाएँ या रोकें, B वापस, Y दृश्य। LB/RB या PgUp/PgDn से अध्याय बदलें। X या C उपशीर्षक, ↑ या Shift+C आकार।",
   "SolarEvolutionPresentation.ChangingSun": "बदलता सूर्य",
   "SolarEvolutionPresentation.DragOrbitWheelZoomDoubleClick": "\nखींचें · परिक्रमा     पहिया · ज़ूम     डबल क्लिक · रीसेट",
   "SolarEvolutionPresentation.EarthAndMoonNoLongerSurvive": "इस उदाहरण में पृथ्वी और चंद्रमा अब नहीं बचे।\nतुलना के लिए पहले की उम्र चुनें।",

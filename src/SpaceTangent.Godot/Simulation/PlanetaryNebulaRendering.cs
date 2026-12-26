@@ -26,7 +26,7 @@ internal sealed class PlanetaryNebulaRendering
     }
 
     internal void Draw(PlanetaryNebulaModel model, Vector3d eyeRelativeKilometers, Vector3 centre, float radius,
-        Camera3D camera, GalacticVolumeQuality quality, bool labels)
+        Camera3D camera, GalacticVolumeQuality quality, bool labels, bool stars, double seconds)
     {
         if (_closed || _visible.Count >= 4) return;
         if (_pool.Count == _visible.Count)
@@ -42,6 +42,13 @@ internal sealed class PlanetaryNebulaRendering
         item.Mesh.Transform = transform;
         var eye = axes.Transpose().Transform(eyeRelativeKilometers) / model.Source.RadiusKilometers;
         item.Material.SetShaderParameter("volume_eye", new Vector3((float)eye.X,(float)eye.Y,(float)eye.Z));
+        item.Material.SetShaderParameter("show_stars", stars);
+        if (model.Shape == PlanetaryNebulaShape.Crab)
+        {
+            // Deliberately slowed to a readable beat on the presentation clock.
+            float pulse = (float)Math.Pow(0.5 + 0.5 * Math.Cos(seconds * Math.Tau), 6);
+            item.Material.SetShaderParameter("pulse", pulse);
+        }
         item.Material.SetShaderParameter("shape", (int)model.Shape);
         double halfHeight = Math.Tan(camera.Fov * Math.PI / 360);
         double pixels = camera.GetViewport().GetVisibleRect().Size.Y / (2 * halfHeight * Math.Max(1, eye.Length));

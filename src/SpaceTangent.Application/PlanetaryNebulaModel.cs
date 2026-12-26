@@ -4,7 +4,7 @@ using SpaceTangent.Core.Observing;
 
 namespace SpaceTangent.Application;
 
-public enum PlanetaryNebulaShape { Ring, Bipolar, Shell }
+public enum PlanetaryNebulaShape { Ring, Bipolar, Shell, Orion, Horsehead, Eagle, Crab, Helix, Rosette }
 public sealed record PlanetaryNebulaModel(DeepSkyObject Source, PlanetaryNebulaShape Shape, Basis3d Axes)
 {
     /// <summary>Catalogue placement with an explicitly illustrative internal emission profile.</summary>
@@ -20,7 +20,20 @@ public sealed record PlanetaryNebulaModel(DeepSkyObject Source, PlanetaryNebulaS
             "PlanetaryRing" => PlanetaryNebulaShape.Ring,
             "PlanetaryBipolar" => PlanetaryNebulaShape.Bipolar,
             "Planetary" or "PlanetaryShell" => PlanetaryNebulaShape.Shell,
-            _ => body.Id.Value switch { "dso/m57" => PlanetaryNebulaShape.Ring, "dso/m27" => PlanetaryNebulaShape.Bipolar, _ => null }
+            "OrionCloud" => PlanetaryNebulaShape.Orion,
+            "DarkHorsehead" => PlanetaryNebulaShape.Horsehead,
+            "EaglePillars" => PlanetaryNebulaShape.Eagle,
+            "CrabRemnant" => PlanetaryNebulaShape.Crab,
+            "PlanetaryHelix" => PlanetaryNebulaShape.Helix,
+            "RosetteCloud" => PlanetaryNebulaShape.Rosette,
+            _ => body.Id.Value switch
+            {
+                "dso/m57" => PlanetaryNebulaShape.Ring, "dso/m27" => PlanetaryNebulaShape.Bipolar,
+                "dso/m42" => PlanetaryNebulaShape.Orion, "dso/b33" => PlanetaryNebulaShape.Horsehead,
+                "dso/m16" => PlanetaryNebulaShape.Eagle, "dso/m1" => PlanetaryNebulaShape.Crab,
+                "dso/ngc-7293" => PlanetaryNebulaShape.Helix, "dso/ngc-2237" => PlanetaryNebulaShape.Rosette,
+                _ => null
+            }
         };
         if (shape is null) return null;
         var axes = body.Orientation;
@@ -32,6 +45,8 @@ public sealed record PlanetaryNebulaModel(DeepSkyObject Source, PlanetaryNebulaS
             east /= east.Length;
             var north = Vector3d.Cross(outward, east);
             // Representative view geometry, not an observed 3-D reconstruction or fitted inclination.
+            if (shape >= PlanetaryNebulaShape.Orion)
+                return new(body, shape.Value, new(east * -1, north, outward * -1));
             var axis = shape == PlanetaryNebulaShape.Bipolar ? north : outward * Math.Cos(.25) + north * Math.Sin(.25);
             axes = new(east, Vector3d.Cross(axis, east), axis);
         }

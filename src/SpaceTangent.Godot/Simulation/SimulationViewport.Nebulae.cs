@@ -8,6 +8,7 @@ namespace SpaceTangent.Godot.Simulation;
 
 internal partial class SimulationViewport
 {
+    internal double NebulaSeconds { get; set; }
     private PlanetaryNebulaRendering? _nebulae;
     internal bool NebulaVolumeVisible(ObjectId id) => !_renderResourcesClosed && _nebulae?.Visible(id) == true;
 
@@ -16,7 +17,7 @@ internal partial class SimulationViewport
         if (PlanetaryNebulaModel.For(body) is not { } model) return false;
         _nebulae ??= new(this);
         if (!sky.DeepSky) return true;
-        _nebulae.Draw(model,eyeRelative,centre,radius,_navigationCamera,sky.GalaxyQuality ?? GalacticVolumeQuality.Balanced, sky.Labels && (sky.NebulaLabels ?? true));
+        _nebulae.Draw(model,eyeRelative,centre,radius,_navigationCamera,sky.GalaxyQuality ?? GalacticVolumeQuality.Balanced, sky.Labels && (sky.NebulaLabels ?? true), sky.Stars, NebulaSeconds);
         if (_nebulae.MeshFor(body.Id) is { } mesh) _deepSkyObjects.Add(body.Id,mesh);
         return true;
     }

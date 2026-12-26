@@ -212,7 +212,7 @@ public partial class SolarSystemScene
             Session?.ClearGuidedSky();
             _guidedPlayback = GuidedPlayback.None;
         }
-        _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer = null;
+        _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer?.NebulaSeconds = 0; _journeyRenderer = null;
         _journeySearch.Cancel(); _journeyPlayback?.Pause();
         _journeyPlayback = null; _halleyJourney = null; _missionJourney = null; _galacticJourney = null; _evolutionJourney = null; _nebulaJourney = null; _compactJourney = null; _journeyContext = null; _journeyDistance = ""; _measurement = default;
         foreach (Node child in _journeyChapters.GetChildren()) { _journeyChapters.RemoveChild(child); child.QueueFree(); }
@@ -340,6 +340,7 @@ public partial class SolarSystemScene
             }
             else if (_nebulaJourney is not null)
             {
+                _views[_active].Renderer.NebulaSeconds = _journeyPlayback.Seconds;
                 var camera = _nebulaJourney.CameraAt(_journeyPlayback.Seconds);
                 session.OpenJourneyCamera(_active, epoch, camera, _nebulaJourney.FieldOfViewAt(_journeyPlayback.Seconds));
                 _measurement = new(Measure.Nebula, camera.Placement!.Value.OffsetKilometers.Length / StellarEntry.KilometersPerLightYear);
@@ -455,7 +456,7 @@ public partial class SolarSystemScene
             _journeyPlayback?.Pause();
             if (_journeyContext is { } context && (context.World != Session!.World || context.DeltaT != Session.DeltaT || context.Generation != _loadGeneration ||
                     !Enumerable.Range(0, Session.ViewCount).Any(i => Session.ViewIdentity(i) == context.View)))
-            { _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer = null; }
+            { _journeyRenderer?.SetJourneyOverview(null); _journeyRenderer?.SetEvolution(null); _journeyRenderer?.SetCompactJourneyTime(null); _journeyRenderer?.NebulaSeconds = 0; _journeyRenderer = null; }
         }
         var active = Session![_active];
         var sky = active.Sky;

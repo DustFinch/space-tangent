@@ -93,7 +93,8 @@ public sealed class NebulaExperienceTests
     public void GenericPlanetaryHintsWorkWithoutReplacingOrdinaryNebulae()
     {
         var body=DeepSkyIndex.Default.Find(new("dso/m42"))!;
-        Assert.Null(PlanetaryNebulaModel.For(body));
+        Assert.Equal(PlanetaryNebulaShape.Orion, PlanetaryNebulaModel.For(body)!.Shape);
+        Assert.Null(PlanetaryNebulaModel.For(body with { Id = new("dso/ordinary"), Morphology = null }));
         Assert.Equal(PlanetaryNebulaShape.Shell,PlanetaryNebulaModel.For(body with {Morphology="PlanetaryShell"})!.Shape);
         Assert.Equal(PlanetaryNebulaShape.Shell,PlanetaryNebulaModel.For(body with {Morphology="Planetary"})!.Shape);
         var pole=body with {Morphology="Planetary",DeclinationDegrees=90};

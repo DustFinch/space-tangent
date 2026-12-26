@@ -21,6 +21,24 @@ public partial class WorkspaceInputSmoke
         var other=Session[1]; var renderer=_scene.Renderer(0);
         RenderingServer.ViewportSetMeasureRenderTime(renderer.GetViewport().GetViewportRid(),true);
         await Click(Find<Button>("JourneysTab")); var choice=Find<OptionButton>("JourneyChoice");
+        Session.SetSkyLayers(0, new(true,false,false,false) { DeepSky=true, GalaxyQuality=GalacticVolumeQuality.Detailed });
+        foreach (string key in new[] { "m42","b33","m16","m1","ngc-7293","ngc-2237","m57","m27" })
+        {
+            var id = new ObjectId("dso/"+key);
+            var story = new NebulaExperience(Session.World.DeepSky.Find(id)!,Session.World.StellarOrigin);
+            var camera = story.CameraAt(0);
+            if (story.Model.Shape >= PlanetaryNebulaShape.Orion)
+            {
+                var axes = story.Model.Axes;
+                double range = 4*story.Model.Source.RadiusKilometers;
+                camera = camera with { RangeKilometers = range, Placement = new(axes.Z*range, axes.Z*(-1), axes.Y) };
+            }
+            Session.OpenJourneyCamera(0,epoch,camera,32);
+            _scene.Seek(0,epoch);
+            using var front = await Capture(key+"-portrait.png");
+            Require(renderer.NebulaVolumeVisible(id), "Expected a nebula field for " + key);
+            ScenarioFile.Save(Path.Combine(output,key+".stscene"),new([Session[0]],false,0,0,Session.DeltaT));
+        }
         foreach (int selected in new[]{4,5})
         {
             var id=new ObjectId(selected==4?"dso/m57":"dso/m27");

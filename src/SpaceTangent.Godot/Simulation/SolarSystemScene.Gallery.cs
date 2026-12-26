@@ -88,6 +88,7 @@ public partial class SolarSystemScene
             JourneyId.BlackHole => 6,
             _ => throw new ArgumentOutOfRangeException(nameof(offer))
         });
+        _shortMission.SetPressedNoSignal(offer.Id == JourneyId.NewHorizons && offer.Seconds == NewHorizonsExperience.ShortSeconds);
         if (offer.Id == JourneyId.Halley)
         {
             _journeySite.Select(0);

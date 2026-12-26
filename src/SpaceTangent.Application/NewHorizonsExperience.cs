@@ -7,21 +7,25 @@ using SpaceTangent.Core.Time;
 namespace SpaceTangent.Application;
 
 public readonly record struct MissionJourneyView(JulianInstant Epoch, NavigationCamera Camera,
-    ObjectId LookingAt, double DistanceKilometers, double FieldOfViewDegrees, bool Turning);
+    ObjectId LookingAt, double DistanceKilometers, double FieldOfViewDegrees, bool Turning,
+    double RelativeSpeedKilometersPerSecond, double SecondsToEncounter);
 public sealed record JourneyPath(string Name, IReadOnlyList<Vector3d> PointsKilometers, Vector3d Color);
 
-/// <summary>A fifteen-minute presentation following an installed spacecraft trajectory.</summary>
+/// <summary>A full or condensed presentation following an installed spacecraft trajectory.</summary>
 public sealed class NewHorizonsExperience
 {
     public const double DurationSeconds = 900;
+    public const double ShortSeconds = 90;
     public static ObjectId Jupiter { get; } = new("sol/jupiter");
     public static JulianInstant JupiterEncounter { get; } = Utc(2007, 2, 28, 5, 43, 40);
     public static JulianInstant PlutoEncounter { get; } = Utc(2015, 7, 14, 11, 49, 57);
     public ObjectId Spacecraft { get; }
     public JourneyTimeline Timeline { get; }
+    public Vector3d JupiterPassKilometers { get; private set; }
+    public Vector3d PlutoPassKilometers { get; private set; }
     public IReadOnlyList<JourneyPath> OverviewPaths { get; private set; } = [];
 
-    private NewHorizonsExperience(ObjectId spacecraft)
+    private NewHorizonsExperience(ObjectId spacecraft, bool condensed)
     {
         Spacecraft = spacecraft;
         Timeline = new([
@@ -37,6 +41,7 @@ public sealed class NewHorizonsExperience
             new("nh-pluto-outbound", "Beyond Pluto", "The camera looks back from the departing spacecraft. Its pointing is illustrative; the trajectory remains data driven.", 840, PlutoEncounter.AddSeconds(7200)),
             new("nh-end", "Into the Kuiper Belt", "The first Pluto encounter is complete. Stop here, restart, or compare the wider Solar System view.", DurationSeconds, Utc(2015, 9, 1))
         ]);
+        if (condensed) Timeline = new(Timeline.Chapters.Select(c => c with { Seconds = c.Seconds * ShortSeconds / DurationSeconds }));
     }
 
     internal static CatalogueObject? ImportedMission(SimulationWorld world) =>
@@ -47,7 +52,7 @@ public sealed class NewHorizonsExperience
         PlanetEphemerides.CenterAt(world.Planets, Jupiter, JupiterEncounter)?.RequiredKernel ??
         PlanetEphemerides.CenterAt(world.Planets, NaturalBodyCatalogue.PlutoId, PlutoEncounter)?.RequiredKernel;
 
-    public static NewHorizonsExperience Create(SimulationWorld world, CancellationToken cancellation = default)
+    public static NewHorizonsExperience Create(SimulationWorld world, CancellationToken cancellation = default, bool condensed = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         cancellation.ThrowIfCancellationRequested();
@@ -55,14 +60,16 @@ public sealed class NewHorizonsExperience
             ?? throw new OperationUnavailableException("Install the New Horizons reconstructed SPICE catalogue to start this journey.");
         if (MissingKernel(world) is { } kernel)
             throw new OperationUnavailableException($"Install {kernel} in the planet data directory for a correctly centred flyby.");
-        var journey = new NewHorizonsExperience(target.Id);
+        var journey = new NewHorizonsExperience(target.Id, condensed);
         // Check the whole transfer, including every chapter; unavailable inputs never start playback.
         var missionPoints = new List<Vector3d>();
-        foreach (double seconds in Enumerable.Range(0, 257).Select(i => i * DurationSeconds / 256)
+        foreach (double seconds in Enumerable.Range(0, 257).Select(i => i * journey.Timeline.DurationSeconds / 256)
                      .Concat(journey.Timeline.Chapters.Select(chapter => chapter.Seconds)))
         {
             cancellation.ThrowIfCancellationRequested();
             var view = journey.ViewAt(world, seconds);
+            if (view.Epoch == JupiterEncounter) journey.JupiterPassKilometers = view.Camera.AnchorKilometers;
+            if (view.Epoch == PlutoEncounter) journey.PlutoPassKilometers = view.Camera.AnchorKilometers;
             if (missionPoints.Count < 257) missionPoints.Add(view.Camera.AnchorKilometers);
         }
         var paths = new List<JourneyPath> { new("New Horizons", missionPoints.AsReadOnly(), new(1, .7, .2)) };
@@ -93,6 +100,7 @@ public sealed class NewHorizonsExperience
     {
         ArgumentNullException.ThrowIfNull(world);
         var epoch = Timeline.At(seconds).Epoch!.Value;
+        seconds *= DurationSeconds / Timeline.DurationSeconds;
         if (epoch.CompareTo(world.Ephemeris.Start) < 0 || epoch.CompareTo(world.Ephemeris.End) > 0)
             throw new OperationUnavailableException("The installed ephemeris does not cover this mission interval.");
         var snapshot = world.Graph.Evaluate(epoch);
@@ -132,7 +140,10 @@ public sealed class NewHorizonsExperience
         up /= up.Length;
         var camera = new NavigationCamera(craft.PositionKilometers, .025, 0, 0, Spacecraft, true)
             { Placement = new(offset, forward, up) };
-        return new(epoch, camera, lookingAt, distance, field, turning);
+        var encounter = lookingAt == NaturalBodyCatalogue.PlutoId ? PlutoEncounter : JupiterEncounter;
+        return new(epoch, camera, lookingAt, distance, field, turning,
+            (craft.VelocityKilometersPerSecond - planet.VelocityKilometersPerSecond).Length,
+            (double)encounter.DifferenceNanoseconds(epoch) / JulianInstant.NanosecondsPerSecond);
 
         Vector3d Ray(ObjectId id) => snapshot.TryState(id, out var state)
             ? state.PositionKilometers - craft.PositionKilometers - offset

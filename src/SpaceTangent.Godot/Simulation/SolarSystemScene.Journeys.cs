@@ -48,7 +48,7 @@ public partial class SolarSystemScene
 
     private EarthObserverCamera? _journeyExpectedSurface;
     private readonly record struct JourneyContext(SimulationWorld World, int View, int Generation, DeltaTModel DeltaT, int Kind,
-        DateOnly Date, EarthSite Site, string SiteName, ObjectId? Object = null);
+        DateOnly Date, EarthSite Site, string SiteName, ObjectId? Object = null, bool Condensed = false);
     private readonly ObserverCalculationSlot _journeySearch = new();
     private JourneyContext? _journeyContext;
     private HalleyExperience? _halleyJourney;
@@ -68,6 +68,7 @@ public partial class SolarSystemScene
     private OptionButton _journeySite = null!, _journeyChoice = null!, _journeyQuality = null!;
     private Label _journeySummary = null!, _journeyCaption = null!, _journeyDescription = null!, _journeyNotes = null!;
     private VBoxContainer _journeyChapters = null!;
+    private CheckButton _shortMission = null!;
     private HSlider _journeyProgress = null!;
     private Button _journeyPlay = null!, _journeyPause = null!, _journeySpace = null!, _journeyStart = null!;
 
@@ -86,7 +87,7 @@ public partial class SolarSystemScene
         var page = _workspace.AddPage("Journeys", WorkspaceText.T("Workspace.Journeys"), "Bookmarks");
         _journeyChoice = new() { Name = "JourneyChoice" };
         _journeyChoice.AddItem(WorkspaceText.T("Journeys.HalleyFromEarth2Min"));
-        _journeyChoice.AddItem(WorkspaceText.T("Journeys.NewHorizons15Min"));
+        _journeyChoice.AddItem(WorkspaceText.T("ObjectName.craft/NewHorizons") + " · 15:00 / 01:30");
         _journeyChoice.AddItem(WorkspaceText.T("Journeys.TheLocalGroup4Min"));
         _journeyChoice.AddItem(WorkspaceText.T("Journeys.SolarEvolutionIllustrative3Min"));
         _journeyChoice.AddItem(WorkspaceText.T("Journeys.RingNebula2Min"));
@@ -97,6 +98,9 @@ public partial class SolarSystemScene
         _journeyChoice.FitToLongestItem = false;
         _journeyChoice.ClipText = true;
         page.AddChild(_journeyChoice);
+        _shortMission = new() { Name = "ShortMission", Text = WorkspaceText.T("ObjectName.craft/NewHorizons") + " · 01:30" };
+        _shortMission.Toggled += _ => ChooseJourney();
+        page.AddChild(_shortMission);
         BuildCompactJourneyControls(page);
         _evolutionView = new() { Name = "EvolutionView", Visible = false };
         _evolutionView.AddItem(WorkspaceText.T("Journeys.InnerSolarSystem"));
@@ -156,6 +160,7 @@ public partial class SolarSystemScene
         bool evolution = _journeyChoice.Selected == 3;
         bool nebula = NebulaIndex(_journeyChoice.Selected) >= 0;
         UpdateCompactJourneyControls();
+        _shortMission.Visible = mission;
         _evolutionView.Visible = evolution;
         _journeyQuality.Visible = galactic || nebula;
         _journeyDate.Visible = _journeySite.Visible = _journeyChoice.Selected == 0;
@@ -195,7 +200,9 @@ public partial class SolarSystemScene
             : WorkspaceText.T("Journeys.StartHalleyJourney");
         _journeySpace.Text = mission ? WorkspaceText.T("Journeys.SolarSystemOverviewThisView")
             : WorkspaceText.T("Journeys.CompareInSpaceThisView");
-        _journeyDescription.Text = mission ? WorkspaceText.T("Journeys.RideBesideNewHorizonsFromEarth") : WorkspaceText.T("Journeys.WatchThe1986ApparitionFromA");
+        _journeyDescription.Text = !mission ? WorkspaceText.T("Journeys.WatchThe1986ApparitionFromA") :
+            _shortMission.ButtonPressed ? WorkspaceText.T("JourneyGallery.EarthToPlutoSpice") + " · 01:30" :
+            WorkspaceText.T("Journeys.RideBesideNewHorizonsFromEarth");
         _journeyNotes.Text = mission ? WorkspaceText.T("Journeys.TheInstalledTrajectorySuppliesPositionsCamera") : WorkspaceText.T("Journeys.PositionsFollowTheImportedOrbitTail");
     }
 
@@ -204,7 +211,8 @@ public partial class SolarSystemScene
         if (Session is not { } session) return null;
         if (_journeyChoice.Selected > 0)
             return new(session.World, session.ViewIdentity(_active), _loadGeneration, session.DeltaT, _journeyChoice.Selected, new(2006, 1, 20), default, "",
-                _journeyChoice.Selected==6 ? BlackHoleExperience.Featured[_compactObject.Selected] : null);
+                _journeyChoice.Selected==6 ? BlackHoleExperience.Featured[_compactObject.Selected] : null,
+                _journeyChoice.Selected == 1 && _shortMission.ButtonPressed);
         if (!DateOnly.TryParseExact(WorkspaceText.Digits(_journeyDate.Text), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var date)) return null;
         var observer = session[_active].ObserverCamera;
@@ -250,7 +258,7 @@ public partial class SolarSystemScene
             if (context.Kind == 0)
                 halley = await Task.Run(() => HalleyExperience.Find(context.World, context.Date, context.Site, context.DeltaT, cancellation.Token), cancellation.Token);
             else if (context.Kind == 1)
-                mission = await Task.Run(() => NewHorizonsExperience.Create(context.World, cancellation.Token), cancellation.Token);
+                mission = await Task.Run(() => NewHorizonsExperience.Create(context.World, cancellation.Token, context.Condensed), cancellation.Token);
             else if (context.Kind == 2)
                 galactic = new(context.World.StellarOrigin, context.World.DeepSky);
             else if (context.Kind == 3)
@@ -291,7 +299,8 @@ public partial class SolarSystemScene
     {
         _journeySummary.Text = _halleyJourney is not null ? WorkspaceText.T("Journeys.Halley") + context.SiteName + "\n" +
             FormattableString.Invariant($"{context.Date:yyyy-MM-dd} · UTC · ") + WorkspaceText.Quantity($"{_halleyJourney.PeakAltitudeDegrees:F1}°") : _missionJourney is not null ?
-            WorkspaceText.T("Journeys.NewHorizons20062015ImportedTrajectory") :
+            (context.Condensed ? WorkspaceText.T("JourneyGallery.EarthToPlutoSpice") + " · 01:30" :
+            WorkspaceText.T("Journeys.NewHorizons20062015ImportedTrajectory")) :
             _galacticJourney is not null ? WorkspaceText.T("Journeys.MilkyWayAndromedaIllustrativeFlightPhysical") :
             _evolutionJourney is not null ? WorkspaceText.T("Journeys.SolarEvolutionIllustrativeScientificDateAnd") :
             _nebulaJourney is not null ? WorkspaceText.T("ObjectName." + _nebulaJourney.Model.Source.Id.Value) + WorkspaceText.T("Journeys.IllustrativeVolumePhysicalDateHeld") :
@@ -306,6 +315,13 @@ public partial class SolarSystemScene
     {
         public string Describe()
         {
+            string Countdown(double seconds)
+            {
+                var span = TimeSpan.FromSeconds(Math.Abs(seconds));
+                var days = WorkspaceText.T("Workspace.D");
+                return WorkspaceText.Quantity($"{(seconds >= 0 ? "T−" : "T+")}{span.Days} {days} {span.Hours:00}:{span.Minutes:00}:{span.Seconds:00}");
+            }
+
             string ly = WorkspaceText.T("Journeys.Ly");
             string km = WorkspaceText.T("Journeys.Km");
             return Kind switch
@@ -320,7 +336,8 @@ public partial class SolarSystemScene
                 Measure.Flyby => (Turning ? WorkspaceText.T("Journeys.TurningTowards") : "") +
                     (Body == NewHorizonsExperience.Jupiter ? WorkspaceText.T("Journeys.Jupiter") :
                         Body == SolarSystemSample.EarthId ? WorkspaceText.T("Journeys.Earth") : WorkspaceText.T("Journeys.Pluto")) +
-                    " · " + WorkspaceText.Quantity($"{Value:N0} {km}"),
+                    " · " + WorkspaceText.Quantity($"{Value:N0} {km} · {Second:F2} km/s") +
+                    (Body == SolarSystemSample.EarthId ? "" : " · " + Countdown(Third)),
                 _ => ""
             };
         }
@@ -372,7 +389,8 @@ public partial class SolarSystemScene
             {
                 var view = _missionJourney.ViewAt(session.World, _journeyPlayback.Seconds);
                 session.OpenJourneyCamera(_active, epoch, view.Camera, view.FieldOfViewDegrees);
-                _measurement = new(Measure.Flyby, view.DistanceKilometers, Body: view.LookingAt, Turning: view.Turning);
+                _measurement = new(Measure.Flyby, view.DistanceKilometers, view.RelativeSpeedKilometersPerSecond,
+                    view.SecondsToEncounter, view.LookingAt, view.Turning);
                 _journeyExpectedMode = CameraMode.Solar;
             }
             else
@@ -433,6 +451,8 @@ public partial class SolarSystemScene
         { _journeyPlayback!.Seek(185); ApplyJourneyPosition(); Refresh(); return; }
         if (_missionJourney is not null)
         {
+            if (_views[_active].Renderer.JourneyOverviewPathCount > 0)
+            { ApplyJourneyPosition(); Refresh(); return; }
             var sun = session.World.Ephemeris.Sample(session[_active].Epoch).Sun.PositionKilometers;
             double radius = _missionJourney.OverviewPaths.SelectMany(path => path.PointsKilometers).Max(point => (point - sun).Length);
             var size = _views[_active].Renderer.GetViewport().GetVisibleRect().Size;

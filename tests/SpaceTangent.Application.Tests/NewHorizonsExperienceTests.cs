@@ -11,6 +11,28 @@ namespace SpaceTangent.Application.Tests;
 public sealed class NewHorizonsExperienceTests
 {
     [MissionDataFact]
+    public void ShortRouteKeepsTheSameEpochsPointingAndFlybyTelemetry()
+    {
+        var world = World();
+        var full = NewHorizonsExperience.Create(world);
+        var brief = NewHorizonsExperience.Create(world, condensed: true);
+        Assert.Equal(90, brief.Timeline.DurationSeconds);
+        foreach (var seconds in new[] { 0, 10, 28, 43, 45, 72, 78, 84, 90 })
+        {
+            var sample = brief.ViewAt(world, seconds);
+            Assert.Equal(full.ViewAt(world, seconds * 10), sample);
+            var snapshot = world.Graph.Evaluate(sample.Epoch);
+            Assert.True(snapshot.TryState(brief.Spacecraft, out var craft));
+            Assert.True(snapshot.TryState(sample.LookingAt, out var body));
+            Assert.Equal((craft - body).VelocityKilometersPerSecond.Length, sample.RelativeSpeedKilometersPerSecond, 8);
+        }
+        Assert.Equal(0, brief.ViewAt(world, 28).SecondsToEncounter);
+        Assert.Equal(0, brief.ViewAt(world, 78).SecondsToEncounter);
+        Assert.True(brief.ViewAt(world, 45).SecondsToEncounter > 0);
+        Assert.True(brief.ViewAt(world, 84).SecondsToEncounter < 0);
+    }
+
+    [MissionDataFact]
     public void ImportedMissionMatchesIndependentNativeSpiceReferenceStates()
     {
         var world = World(); var journey = NewHorizonsExperience.Create(world);

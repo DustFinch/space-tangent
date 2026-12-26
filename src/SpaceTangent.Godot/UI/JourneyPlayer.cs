@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Godot;
+using SpaceTangent.Application;
+using SpaceTangent.Contracts;
 using static SpaceTangent.Godot.UI.WorkspaceText;
 
 namespace SpaceTangent.Godot.UI;
@@ -10,6 +12,9 @@ internal sealed record JourneyActions(Action Toggle, Action<double> Seek, Action
 internal sealed class JourneyPlayer
 {
     private readonly PanelContainer _bar;
+    private readonly Panel _locator;
+    private NewHorizonsExperience? _route;
+    private Vector3d _probe;
     private readonly ColorRect _shade;
     private readonly Button _toggle, _angle, _explore, _resume;
     private readonly Label _caption, _time, _title;
@@ -27,6 +32,11 @@ internal sealed class JourneyPlayer
         _shade = new ColorRect { Color = new Color("06122155"), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         parent.AddChild(_shade);
         _shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _locator = new Panel { Name = "MissionLocator", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore,
+            Position = new(18, 18), Size = new(308, 148) };
+        _locator.AddThemeStyleboxOverride("panel", SimulatorTheme.Box(new Color("0a1422dd"), SimulatorTheme.Border, 0, 0));
+        parent.AddChild(_locator);
+        _locator.Draw += DrawLocator;
         _bar = new PanelContainer { Name = "JourneyPlayer", Visible = false, GrowVertical = Control.GrowDirection.Begin };
         parent.AddChild(_bar);
         _bar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
@@ -106,6 +116,7 @@ internal sealed class JourneyPlayer
     private void Layout()
     {
         _bar.Visible = !Clean;
+        _locator.Visible = _route is not null && !Clean && !Exploring;
         _shade.Visible = Reduced && !Exploring;
         _caption.Visible = _subtitles.ButtonPressed && !Exploring;
         _angle.Visible = _angle.Text.Length > 0 && !Exploring;
@@ -145,8 +156,53 @@ internal sealed class JourneyPlayer
         if (_caption.Text != caption) _caption.Text = caption;
     }
 
+    internal void Locate(NewHorizonsExperience? route, Vector3d probe)
+    {
+        if (_route == route && _probe == probe) return;
+        _route = route;
+        _probe = probe;
+        _locator.Visible = route is not null && !Clean && !Exploring;
+        _locator.QueueRedraw();
+    }
+
+    private void DrawLocator()
+    {
+        if (_route is not { } route) return;
+        // Orthographic projection on the plane through the three encounter positions.
+        var points = route.OverviewPaths[0].PointsKilometers;
+        var origin = points[0];
+        var axis = route.PlutoPassKilometers - origin;
+        var jupiter = route.JupiterPassKilometers - origin;
+        if (axis.Length < 1) return;
+        var x = axis / axis.Length;
+        var across = jupiter - x * Vector3d.Dot(jupiter, x);
+        if (across.Length < 1) return;
+        var y = across / across.Length;
+        Vector2 Project(Vector3d point)
+        {
+            var v = (point - origin) / axis.Length;
+            return new(28 + 246*(float)Vector3d.Dot(v,x), 80 - 246*(float)Vector3d.Dot(v,y));
+        }
+        var path = points.Select(Project).ToArray();
+        _locator.DrawPolyline(path, new Color("6c98bf"), 1.5f, true);
+        _locator.DrawCircle(Project(origin), 4, new Color("64b8eb"));
+        _locator.DrawCircle(Project(route.JupiterPassKilometers), 5, new Color("e4b890"));
+        _locator.DrawCircle(Project(route.PlutoPassKilometers), 4, new Color("e8d9cb"));
+        var here = Project(_probe);
+        _locator.DrawCircle(here, 8, new Color("f5bd5777"));
+        _locator.DrawCircle(here, 3, new Color("fff3be"));
+        var font = _title.GetThemeFont("font");
+        _locator.DrawString(font, new(13, 23), T("ObjectName.craft/NewHorizons"), HorizontalAlignment.Left, 270, 15, SimulatorTheme.Ink);
+        void LabelAt(int left, int top, string key) => _locator.DrawString(font, new(left,top), T(key),
+            HorizontalAlignment.Center, 92, 13, SimulatorTheme.Ink);
+        LabelAt(0, 120, "Journeys.Earth");
+        LabelAt(25, 45, "Journeys.Jupiter");
+        LabelAt(211, 120, "Journeys.Pluto");
+    }
+
     internal void Close()
     {
+        Locate(null, default);
         _bar.Hide();
         _shade.Hide();
         Exploring = Clean = false;

@@ -195,6 +195,20 @@ public partial class WorkspaceInputSmoke
             GD.Print($"Gallery: {offer.Id} seek, angle, explore, resume and return passed.");
         }
         await Click(Find<Button>("ShowJourneys"));
+        if (Find<PanelContainer>("JourneyGallery").FindChild("WatchShortMission", true, false) is Button shortRoute)
+        {
+            await Click(shortRoute);
+            await Until(() => player.Visible && slider.MaxValue == 90 && slider.Value > 0, "Opening the short mission", 45);
+            slider.Value = 45;
+            Require(Find<Label>("PlayerTime").Text.Contains("km/s"), "Show relative speed in the player.");
+            await CaptureGallery(output, "mission-90s");
+            Require(Find<Panel>("MissionLocator").Visible, "The empty cruise sky needs a position on the trajectory.");
+            await Click(Find<Button>("PlayerClean"));
+            Require(!Find<Panel>("MissionLocator").Visible, "Hide the locator in clean captures.");
+            await KeyPress(Key.F9);
+            await Click(Find<Button>("PlayerReturn"));
+            await Click(Find<Button>("ShowJourneys"));
+        }
         await Click(Find<Button>("WatchEclipse"));
         await Until(() => player.Visible && slider.Value > 0, "Reopening Dallas", 45);
         slider.Value = 60;

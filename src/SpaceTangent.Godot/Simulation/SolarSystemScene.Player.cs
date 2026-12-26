@@ -101,6 +101,12 @@ public partial class SolarSystemScene
         int period = chapter.Caption.IndexOfAny(['。', '۔', '।']);
         if (period < 0) period = chapter.Caption.IndexOf(". ", StringComparison.Ordinal);
         string subtitle = period < 0 ? chapter.Caption : chapter.Caption[..(period + 1)];
+        if (visit.Offer.Id == JourneyId.NewHorizons)
+        {
+            bool onboard = _views[_active].Renderer.JourneyOverviewPathCount == 0;
+            _player!.Locate(onboard ? _missionJourney : null, view.Navigation?.AnchorKilometers ?? default);
+            clock += " · " + _journeyDistance;
+        }
         if (visit.Offer.Id == JourneyId.Evolution) clock = _journeyDistance;
         _player!.ShowFrame(playback.Playing, playback.Seconds, clock, subtitle);
     }

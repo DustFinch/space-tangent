@@ -117,6 +117,17 @@ public partial class WorkspaceInputSmoke
         Require(Find<Button>("PlayJourney").Disabled, "Reload must retire the old mission playback.");
         Require(_scene.LoadScenario(path), "The onboard camera must reopen from the saved scenario.");
         RequireScenario(saved, Session.CaptureScenario(0), "Mission camera and Delta-T scenario round trip");
+        await Click(Find<CheckButton>("ShortMission"));
+        await Click(Find<Button>("StartJourney"));
+        await Until(() => progress.MaxValue == 90 && !Find<Button>("PauseJourney").Disabled, "Preparing the short mission", 45);
+        progress.Value = 45;
+        var midway = story.ViewAt(Session.World, 450);
+        Require(Session[0].Navigation == midway.Camera && Session[0].Epoch == midway.Epoch &&
+            Find<Label>("JourneyCaption").Text.Contains("T−"), "Short mission midpoint must retain Pluto telemetry.");
+        await Click(Find<Button>("JourneySpace"));
+        using (await Capture("midpoint-overview.png")) { }
+        await Click(Find<Button>("JourneySpace"));
+        Require(Session[0].Navigation == midway.Camera && Session[1] == other, "Second angle press returns onboard.");
         await Click(choice); await ChooseMenuItem(choice.GetPopup(), 0);
         await Click(Find<Button>("StartJourney"));
         await Until(() => Find<VBoxContainer>("JourneyChapters").GetChildCount() == 4, "Switching back to Halley", 45);

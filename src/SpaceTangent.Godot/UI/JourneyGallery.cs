@@ -14,6 +14,7 @@ internal sealed class JourneyGallery
     private readonly Button _back, _open, _options;
     private readonly Action<JourneyOffer> _select;
     private readonly List<Button> _cards = [];
+    private Button? _quick;
     private OptionButton? _nebula;
     internal int SelectedNebula => _nebula?.Selected ?? 0;
     internal bool Visible => _root.Visible;
@@ -58,10 +59,18 @@ internal sealed class JourneyGallery
     {
         foreach (Node old in _list.GetChildren()) { _list.RemoveChild(old); old.QueueFree(); }
         _cards.Clear();
+        _quick = null;
         _nebula = null;
         foreach (var offer in offers)
         {
             AddCard(offer);
+            if (offer.Id == JourneyId.NewHorizons && offer.Available)
+            {
+                var quick = SimulatorButtons.Add(_list, T("ObjectName.craft/NewHorizons") + " · 01:30",
+                    () => _select(offer with { Seconds = NewHorizonsExperience.ShortSeconds }));
+                quick.Name = "WatchShortMission";
+                _quick = quick;
+            }
             if (offer.Id != JourneyId.Nebula || !offer.Available) continue;
             _nebula = new OptionButton
             {
@@ -80,7 +89,7 @@ internal sealed class JourneyGallery
             _nebula.Select(selected >= 0 && !_nebula.IsItemDisabled(selected) ? selected : first);
             _list.AddChild(_nebula);
         }
-        var order = _cards.Concat(_nebula is null ? Array.Empty<Button>() : new Button[] { _nebula })
+        var order = _cards.Concat(_quick is null ? Array.Empty<Button>() : new Button[] { _quick }).Concat(_nebula is null ? Array.Empty<Button>() : new Button[] { _nebula })
             .Concat([_open, _options, _back]).ToArray();
         for (int i = 0; i < order.Length; i++)
         {
@@ -140,7 +149,7 @@ internal sealed class JourneyGallery
     {
         JourneyId.Eclipse => (T("JourneyGallery.SolarEclipse"), T("JourneyGallery.Dallas8Apr2024Calculated")),
         JourneyId.Halley => (T("JourneyGallery.HalleyFromEarth"), T("JourneyGallery.1986ModelledTail")),
-        JourneyId.NewHorizons => ("New Horizons", T("JourneyGallery.EarthToPlutoSpice")),
+        JourneyId.NewHorizons => (T("ObjectName.craft/NewHorizons"), T("JourneyGallery.EarthToPlutoSpice")),
         JourneyId.LocalGroup => (T("JourneyGallery.TheLocalGroup"), T("JourneyGallery.AndromedaIllustrative")),
         JourneyId.Evolution => (T("JourneyGallery.LifeOfTheSun"), T("JourneyGallery.FutureAgesIllustrative")),
         JourneyId.Nebula => (T("JourneyGallery.InsideANebula"), T("JourneyGallery.M57M27VolumeModel")),

@@ -45,9 +45,12 @@ internal partial class SimulationViewport
                     continue;
                 Vector3d offset = center - eye;
                 double distance = offset.Length;
-                if (distance <= radius || radius < distance * .0012 || Vector3d.Dot(offset, direction) < distance * limit || !filter.Allows(body))
+                if (radius < distance * .0012 || !filter.Allows(body)) continue;
+                // A free camera can look away from the centre and still see nearby gas.
+                bool closeVolume = distance < 5 * radius && PlanetaryNebulaModel.For(body) is not null;
+                if (!closeVolume && (distance <= radius || Vector3d.Dot(offset, direction) < distance * limit))
                     continue;
-                _deepSkyCandidates.Add((body, center, radius / distance));
+                _deepSkyCandidates.Add((body, center, radius / Math.Max(1, distance)));
             }
             _deepSkyCandidates.Sort((left, right) => right.Score.CompareTo(left.Score));
         }

@@ -341,7 +341,7 @@ public partial class SolarSystemScene
             else if (_nebulaJourney is not null)
             {
                 var camera = _nebulaJourney.CameraAt(_journeyPlayback.Seconds);
-                session.OpenJourneyCamera(_active, epoch, camera, 65);
+                session.OpenJourneyCamera(_active, epoch, camera, _nebulaJourney.FieldOfViewAt(_journeyPlayback.Seconds));
                 _measurement = new(Measure.Nebula, camera.Placement!.Value.OffsetKilometers.Length / StellarEntry.KilometersPerLightYear);
                 _journeyExpectedMode = CameraMode.Solar;
             }

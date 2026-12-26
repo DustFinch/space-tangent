@@ -28,6 +28,15 @@ public sealed class NebulaExperience
         CentreKilometers = source.PositionKilometers + stellarOrigin;
     }
 
+    public double FieldOfViewAt(double seconds)
+    {
+        double approach = Math.Clamp((seconds - 20) / 40, 0, 1);
+        double departure = Math.Clamp((seconds - 93) / 27, 0, 1);
+        return 32 + 33 * (Smooth(approach) - Smooth(departure));
+
+        static double Smooth(double t) => t * t * (3 - 2 * t);
+    }
+
     public NavigationCamera CameraAt(double seconds)
     {
         var position = Timeline.At(seconds);

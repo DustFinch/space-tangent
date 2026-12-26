@@ -12,7 +12,9 @@ public partial class WorkspaceInputSmoke
         string image = Path.Combine(directory, "icon.png");
         using (var original = GD.Load<Texture2D>("res://UI/space-tangent.png").GetImage())
             Require(original.SavePng(image) == Error.Ok, "Copy the application icon for the media probe.");
-        using (var wave = new BinaryWriter(File.Create(Path.Combine(directory, "silent.wav"))))
+        if (System.Environment.GetEnvironmentVariable("SPACETANGENT_TEST_WAV") is { Length: > 0 } fixture)
+            File.Copy(fixture, Path.Combine(directory, "silent.wav"));
+        else using (var wave = new BinaryWriter(File.Create(Path.Combine(directory, "silent.wav"))))
         {
             wave.Write("RIFF"u8);
             wave.Write(8036);

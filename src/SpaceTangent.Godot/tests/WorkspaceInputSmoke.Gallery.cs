@@ -10,12 +10,43 @@ namespace SpaceTangent.Godot.Tests;
 
 public partial class WorkspaceInputSmoke
 {
+    private async Task ExerciseLocalAudio(string path, string output)
+    {
+        await Click(Find<Button>("SettingsTab"));
+        await Click(Find<Button>("AudioTab"));
+        var music = Find<AudioStreamPlayer>("MusicPlayer");
+        var ambience = Find<AudioStreamPlayer>("AmbiencePlayer");
+        Require(music.Stream is null && ambience.Stream is null, "Local tracks must start empty.");
+        var file = Find<FileDialog>("MusicDialog");
+        file.EmitSignal(FileDialog.SignalName.FileSelected, path);
+        Find<FileDialog>("AmbienceDialog").EmitSignal(FileDialog.SignalName.FileSelected, path);
+        Find<HSlider>("MusicLevel").Value = 15;
+        Find<HSlider>("AmbienceLevel").Value = 75;
+        await Until(() => music.Playing && ambience.Playing && ambience.VolumeDb > music.VolumeDb + 10, "Two independent audio levels");
+        var track = music.Stream;
+        file.EmitSignal(FileDialog.SignalName.FileSelected, "https://example.invalid/sound.wav");
+        Require(Find<Label>("MusicError").Visible && music.Stream == track, "An invalid choice must retain the working player.");
+        await Click(Find<Button>("MusicPause"));
+        await Until(() => music.StreamPaused && !ambience.StreamPaused, "Pausing music alone");
+        await Click(Find<Button>("MusicPlay"));
+        await Until(() => music.Playing && !music.StreamPaused, "Resuming music");
+        file.EmitSignal(FileDialog.SignalName.FileSelected, path);
+        await CaptureGallery(output, "local-audio");
+        await Click(Find<Button>("MusicStop"));
+        await Click(Find<Button>("AmbienceStop"));
+        Require(!music.Playing && !ambience.Playing, "Stopping both tracks");
+        await Click(Find<Button>("SearchTab"));
+        GD.Print("UI: user-selected WAV, independent levels, rejected URL, pause, resume, replacement and stop passed.");
+    }
+
     private async Task ExerciseGallery(string directory)
     {
         string output = System.Environment.GetEnvironmentVariable("SPACETANGENT_JOURNEY_CAPTURE") ?? directory;
         Directory.CreateDirectory(output);
         Require(Session[0].Selection == SolarSystemSample.EarthId && _scene.Renderer(0).NavigationCameraCurrent,
             "The gallery must not replace the first perspective view of Earth.");
+        if (System.Environment.GetEnvironmentVariable("SPACETANGENT_TEST_WAV") is { Length: > 0 } sound)
+            await ExerciseLocalAudio(sound, output);
         foreach (var (w, h, scale) in new[] { (1280, 720, 1f), (1920, 1080, 1f), (1920, 1080, 1.5f) })
         {
             Tree.Root.Size = new(w, h);

@@ -49,7 +49,10 @@ internal sealed class ControlTranslations
     {
         if (node is SubViewport) return;
         if (node is Control control)
+        {
             Bind(control, () => control.TooltipText, value => control.TooltipText = value);
+            Bind(control, () => control.AccessibilityName, value => control.AccessibilityName = value);
+        }
         switch (node)
         {
             case OptionButton menu:

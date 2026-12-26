@@ -51,6 +51,7 @@ public partial class SolarSystemScene : Control
     private Button _spaceMode = null!, _observatoryMode = null!;
     private Button _split = null!;
     private ObserverLayersPanel _layersPanel = null!;
+    private LocalAudioTrack? _music, _ambience;
     private ObserverTimePanel _timePanel = null!;
     private OptionButton _deltaT => _timePanel.Model;
     private Label _status = null!;
@@ -378,6 +379,11 @@ public partial class SolarSystemScene : Control
         AddButton(settings, WorkspaceText.T("Workspace.FollowBodyRotation"), FollowBodyRotation).Name = "FollowBodyRotation";
         AddButton(settings, WorkspaceText.T("Workspace.OpenTimeSettings"), () => _workspace.Open("Time"));
         AddButton(settings, WorkspaceText.T("Workspace.ExitApplication"), () => GetTree().Quit()).Name = "ExitApplication";
+        var audio = _workspace.AddPage("Audio", WorkspaceText.T("LocalAudio.Title"), "Settings");
+        _music = new(this, audio, LocalAudioTrack.Channel.Music);
+        _ambience = new(this, audio, LocalAudioTrack.Channel.Ambience);
+        audio.AddChild(SimulatorTheme.Detail(".ogg / .mp3 / .wav · ≤ 96 MiB"));
+        audio.AddChild(SimulatorTheme.Detail(WorkspaceText.T("LocalAudio.Movie")));
         var help = _workspace.AddPage("Help", WorkspaceText.T("Workspace.Controls"), "Settings");
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.F11AltEnterFullScreen")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.F9HideOrShowControls")));
@@ -855,6 +861,9 @@ public partial class SolarSystemScene : Control
                 _displayCheck = .25;
             }
         }
+        bool hold = Watching && !_eclipseWatching && _journeyPlayback?.Playing != true;
+        _music?.Update(delta, hold);
+        _ambience?.Update(delta, hold);
         AdvanceObserverPlaces(delta);
         if (AdvanceReplay(delta))
             return;

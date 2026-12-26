@@ -32,6 +32,7 @@ internal sealed class WorldOrbitAtmosphere
         _ground.SetShaderParameter("prime_meridian_offset", .25f);
         if (_surface.AlbedoTexture is { } map)
             _ground.SetShaderParameter("globe_map", map);
+        _ground.SetShaderParameter("ground_radius_km", radius);
         Tiles?.Bind(_ground);
         if (!hasAtmosphere)
             return;
@@ -91,6 +92,10 @@ internal sealed class WorldOrbitAtmosphere
         }
     }
 
+    private PlanetActivity? _activity;
+
+    internal void AttachActivity(int body) => _activity = new(body, _globe, _ground);
+
     internal bool Active => _globe.Visible && _shell?.Visible == true;
     internal bool UsesLookup => _lookup is not null;
     internal bool Textured => _surface.AlbedoTexture is not null || Tiles?.Color is not null;
@@ -110,13 +115,14 @@ internal sealed class WorldOrbitAtmosphere
             _clouds.Visible = showDeck;
         if (_shell is not null)
             _shell.Visible = showAir;
-        if (!showAir && !showDeck && Tiles is null)
+        if (!showAir && !showDeck && Tiles is null && _activity is null)
         {
             _globe.MaterialOverride = _surface;
             return;
         }
         Basis bodyFromWorld = _globe.Transform.Basis.Orthonormalized().Inverse();
         Vector3 local = BodyVector(sunward / sunward.Length);
+        _activity?.Update(epoch, radius / Math.Max(distance, 1e-8f), showClouds, local);
         SetOccultation(_ground);
         if (showAir)
             SetOccultation(_limb!);

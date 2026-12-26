@@ -19,26 +19,7 @@ vec2 globe_gradient(vec2 delta, float v) {
     return clamp(vec2(delta.x - round(delta.x), delta.y), vec2(-limit), vec2(limit));
 }
 
-float cloud_hash(vec3 lattice) {
-    lattice = fract(lattice * 0.3183099 + vec3(0.13, 0.27, 0.41));
-    return fract(17.0 * lattice.x * lattice.y * lattice.z * (lattice.x + lattice.y + lattice.z));
-}
-
-float cloud_noise(vec3 position) {
-    vec3 corner = floor(position);
-    vec3 weight = fract(position);
-    weight *= weight * (3.0 - 2.0 * weight);
-    float first = mix(
-        mix(cloud_hash(corner), cloud_hash(corner + vec3(1.0, 0.0, 0.0)), weight.x),
-        mix(cloud_hash(corner + vec3(0.0, 1.0, 0.0)), cloud_hash(corner + vec3(1.0, 1.0, 0.0)), weight.x),
-        weight.y);
-    float second = mix(
-        mix(cloud_hash(corner + vec3(0.0, 0.0, 1.0)), cloud_hash(corner + vec3(1.0, 0.0, 1.0)), weight.x),
-        mix(cloud_hash(corner + vec3(0.0, 1.0, 1.0)), cloud_hash(corner + vec3(1.0, 1.0, 1.0)), weight.x),
-        weight.y);
-    return mix(first, second, weight.z);
-}
-
+#include "res://Shaders/weather_noise.gdshaderinc"
 
 // Night texture is an emission proxy, blurred over the footprint of a cloud base.
 float city_uplight(vec3 normal, float daylight) {

@@ -59,6 +59,7 @@ internal partial class SimulationViewport
 
     // SimulationViewport.Planets.cs
     internal int PlanetOrbitCount => Observe(0, () => _planetOverview?.OrbitCount ?? 0);
+    internal MeshInstance3D ActivityGlobe(ObjectId id) => _planetGlobes[id];
     internal bool PlanetRingsVisible(ObjectId id) => Observe(false, () => _planetRings.GetValueOrDefault(id)?.Visible == true);
     internal bool PlanetGlobeTextured(ObjectId id) => Observe(false, () => _planetGlobes.TryGetValue(id, out var mesh) && mesh.Visible &&
             (mesh.MaterialOverride is StandardMaterial3D { AlbedoTexture: not null } ||

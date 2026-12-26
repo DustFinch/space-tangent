@@ -22,6 +22,8 @@ internal sealed class PlanetRingRendering
     private readonly MeshInstance3D _rings;
     internal MeshInstance3D? Atmosphere { get; }
     private readonly ShaderMaterial _surface, _ring;
+    private readonly PlanetActivity _activity;
+    private readonly bool _saturn;
 
     internal PlanetRingRendering(Node3D scene, MeshInstance3D globe, PlanetRingProfile profile, Texture2D texture,
         double radiusKilometers)
@@ -29,6 +31,8 @@ internal sealed class PlanetRingRendering
         _globe = globe;
         var original = (StandardMaterial3D)globe.MaterialOverride;
         _surface = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/ringed_globe.gdshader") };
+        _activity = new(PlanetActivity.Bodies[profile.Id], globe, _surface);
+        _saturn = profile.Id == PlanetCatalogue.SaturnId;
         _ring = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/planet_rings.gdshader") };
         float inner = profile.InnerKilometers / (float)radiusKilometers;
         float outer = profile.OuterKilometers / (float)radiusKilometers;
@@ -91,10 +95,17 @@ internal sealed class PlanetRingRendering
         Atmosphere?.Hide();
     }
 
-    internal void Update(Vector3 sunDirection, double sunDistanceKilometers, bool bodyFixed, bool showAtmosphere)
+    internal void Update(Vector3 sunDirection, double sunDistanceKilometers, bool bodyFixed, bool showAtmosphere,
+        JulianInstant epoch, float radiusOverDistance, bool showClouds)
     {
         Basis rotation = _globe.Transform.Basis.Orthonormalized();
         Vector3 light = rotation.Inverse() * sunDirection;
+        _activity.Update(epoch, radiusOverDistance, showClouds, light);
+        if (_saturn)
+        {
+            _ring.SetShaderParameter("close_detail", Mathf.SmoothStep(.10f, .36f, radiusOverDistance));
+            _ring.SetShaderParameter("orbit_phase", PlanetActivity.Phase(epoch, .46));
+        }
         float radius = _globe.Scale.X;
         float pole = _globe.Scale.Y / radius;
         bool visible = bodyFixed && radius > .12f;

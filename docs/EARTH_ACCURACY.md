@@ -7,6 +7,15 @@ epoch; replacing add-ons does not reset the model. The pole-of-date overlay uses
 Earth maps use the full terrestrial-to-world basis. A scalar meridian angle cannot represent the historical
 pole. Ground observer positions and the astronomical sky use geodetic latitude and the reference ellipsoid.
 
+The cloud deck samples four layers between 2 and 10 km. Regional coverage comes from the cloud map.
+A night map supplies city uplight. Solar and lunar ocean reflections use a water mask estimated from
+surface colour. The polar curtains are illustrative and do not predict local auroral activity.
+Set `SPACETANGENT_WEATHER_MAPS=1` with day and night maps to include the controlled GPU comparisons.
+
+The Earth observer shows the apparent Moon scale next to the epoch. A factor of ×1 denotes physical
+size. Magnification fades out near the Sun to preserve eclipse contacts. The flight between Earth
+orbit and the observatory is a camera transition. It can be interrupted without advancing the clock.
+
 The ground atmosphere remains a local spherical approximation. Its virtual eye is on the geodetic vertical
 at the actual height above a tangent reference sphere. The physical ellipsoidal eye is retained for sky
 directions. Cloud coordinates use the Earth basis, and eclipse receivers include the translation back to

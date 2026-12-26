@@ -11,6 +11,9 @@ public partial class EarthOrbitProbe
         if (profile is null) return false;
         switch (profile)
         {
+            case "planet-activity":
+                await ExercisePlanetActivity(scene, SurfaceProjection.FullMoonEpoch, directory);
+                break;
             case "planets":
                 await ExercisePlanetAtmospheres(scene, SurfaceProjection.FullMoonEpoch, directory);
                 await ExerciseEclipses(scene, directory);

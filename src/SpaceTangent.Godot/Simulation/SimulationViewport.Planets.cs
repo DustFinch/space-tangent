@@ -75,6 +75,17 @@ internal partial class SimulationViewport
                 globe.MaterialOverride is StandardMaterial3D)
                 _worldAtmospheres.Add(id, new(globe, (float)NavigationCamera.BodyRadiusKilometers(id), null, maps, hasAtmosphere: false));
         }
+        foreach (var (id, body) in PlanetActivity.Bodies)
+        {
+            if (_planetRings.ContainsKey(id) || !_planetGlobes.TryGetValue(id, out var globe) ||
+                globe.MaterialOverride is not StandardMaterial3D) continue;
+            if (!_worldAtmospheres.TryGetValue(id, out var renderer))
+            {
+                renderer = new(globe, (float)NavigationCamera.BodyRadiusKilometers(id), null, null, hasAtmosphere: false);
+                _worldAtmospheres.Add(id, renderer);
+            }
+            renderer.AttachActivity(body);
+        }
     }
 
     internal BodyTileTextures? LocalSurfaceTiles(ObjectId id) => _worldAtmospheres.GetValueOrDefault(id)?.Tiles;
@@ -130,7 +141,8 @@ internal partial class SimulationViewport
             {
                 Vector3d toSun = snapshot.SolarSystem!.Value.Sun.PositionKilometers - state.PositionKilometers;
                 double distance = toSun.Length;
-                rings.Update(ToGodot(toSun / distance, 1), distance, oriented, !sky.HideAtmospheres);
+                rings.Update(ToGodot(toSun / distance, 1), distance, oriented, !sky.HideAtmospheres,
+                    snapshot.Epoch, (float)(planet.RadiusKilometers / Math.Max(1, towardEye.Length)), !sky.HideClouds);
             }
         }
         DrawSmallBodies(snapshot, pose, eyeOffset, units, sky, selection, project);

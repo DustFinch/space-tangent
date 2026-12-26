@@ -128,10 +128,7 @@ vec3 solar_disc(vec3 ray, vec3 background) {
 }
 
 vec3 lunar_disc(vec3 ray, vec3 moon_dir, float moon_distance, vec3 background) {
-    // Display magnification must not manufacture a larger occulting Moon near the Sun.
-    float near_sun = 1.0 - smoothstep(radians(2.0), radians(3.0), length(cross(moon_seen, sun_seen)));
-    near_sun *= step(0.0, dot(moon_seen, sun_seen));
-    float radius = min(mix(moon_disk_scale, 1.0, near_sun) * moon_radius / moon_distance, 0.1);
+    float radius = min(moon_disk_scale * moon_radius / moon_distance, 0.1);
     if (dot(ray, moon_seen) <= 0.0 || length(cross(ray, moon_seen)) >= radius) {
         return background;
     }

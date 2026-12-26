@@ -204,6 +204,42 @@ public partial class WorkspaceInputSmoke
         await CheckEarthViews(directory, output);
     }
 
+    private async Task ExerciseEarthApproach(string output)
+    {
+        Directory.CreateDirectory(output);
+        Session.SetPlaying(0, false);
+        var epoch = Session[0].Epoch;
+        var direction = new Vector3d(1, 0, 0);
+        Require(Simulation.SurfaceProjection.ApparentMoonScale(4, direction, direction) == 1 &&
+            Simulation.SurfaceProjection.ApparentMoonScale(4, direction, direction * -1) == 4 &&
+            Simulation.SurfaceProjection.ApparentMoonScale(4, direction, new(Math.Cos(.044), Math.Sin(.044), 0)) is > 1 and < 4,
+            "Magnification must smoothly fade near conjunction and stay unchanged at opposition.");
+        var canvas = Find<SubViewportContainer>("ViewCanvas0");
+        var label = Find<Label>("ViewEpoch0");
+        bool Active() => canvas.GetNodeOrNull<ColorRect>("ApproachVeil") is { Visible: true };
+        await Click(Find<Button>("ObservatoryMode"));
+        Require(Active() && Session[0].Navigation is null && Session[0].Mode == CameraMode.Surface,
+            "The saved view must be at the destination during the descent.");
+        var saved = Session.CaptureScenario(0);
+        await CaptureGallery(output, "descent");
+        await Until(() => !Active(), "Settling at the Earth site", 12);
+        RequireScenario(saved, Session.CaptureScenario(0), "Descent must not change time, the site or the saved camera");
+        Require(label.Text.Contains("×4", StringComparison.Ordinal) && label.TooltipText.Contains("×4", StringComparison.Ordinal),
+            $"Missing enlarged Moon caption: {label.Text}");
+        await CaptureGallery(output, "observatory");
+        await Click(Find<Button>("SpaceMode"));
+        Require(Active() && Session[0].Navigation?.Target == SolarSystemSample.EarthId, "Return flight must target Earth.");
+        await Until(() => !Active(), "Returning from the Earth site", 12);
+        Require(Session[0].Epoch == epoch && label.TooltipText.Length == 0, "Surface-only scale survived the return flight.");
+        await Click(Find<Button>("ObservatoryMode"));
+        await Click(canvas);
+        Require(!Active(), "Pointer input must dismiss the presentation immediately.");
+        Session.SetEarthObserver(0, Session[0].ObserverCamera with { MoonScale = 1 });
+        _scene.Seek(0, epoch);
+        Require(label.Text.Contains("×1", StringComparison.Ordinal) && label.TooltipText == UI.WorkspaceText.T("ViewHost.TrueMoonSize"),
+            "The physical lunar disc must be identified explicitly.");
+    }
+
     private async Task CheckEarthViews(string directory, string output)
     {
         var path = Path.Combine(directory, "earth-views.stscene");

@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "বস্তু ক্যামেরা",
   "ViewHost.OlympusMons": "অলিম্পাস মন্স",
   "ViewHost.OuterPlanets": "বাইরের গ্রহ",
+  "ViewHost.EnlargedMoon": "চাঁদ {scale} বড় করে দেখানো হচ্ছে",
+  "ViewHost.TrueMoonSize": "চাঁদের প্রকৃত কৌণিক আকার",
   "ViewHost.Surface": "পৃষ্ঠ",
   "ViewHost.VerticalFieldOfView": "উল্লম্ব দৃষ্টিক্ষেত্র"
 }

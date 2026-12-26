@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "Objektumkamera",
   "ViewHost.OlympusMons": "Olympus Mons",
   "ViewHost.OuterPlanets": "Külső bolygók",
+  "ViewHost.EnlargedMoon": "A Hold nagyítása {scale}",
+  "ViewHost.TrueMoonSize": "A Hold valódi szögmérete",
   "ViewHost.Surface": "Felszín",
   "ViewHost.VerticalFieldOfView": "Függőleges látómező"
 }

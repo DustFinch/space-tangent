@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "Máy quay đối tượng",
   "ViewHost.OlympusMons": "Olympus Mons",
   "ViewHost.OuterPlanets": "Hành tinh bên ngoài",
+  "ViewHost.EnlargedMoon": "Mặt Trăng phóng đại {scale}",
+  "ViewHost.TrueMoonSize": "Kích thước góc thực của Mặt Trăng",
   "ViewHost.Surface": "Bề mặt",
   "ViewHost.VerticalFieldOfView": "Trường nhìn dọc"
 }

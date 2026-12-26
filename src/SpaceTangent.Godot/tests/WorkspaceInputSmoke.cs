@@ -61,6 +61,13 @@ public partial class WorkspaceInputSmoke : Node
                 }
             }
             Tree.Root.NotifyMouseEntered();
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_EARTH_APPROACH") is { Length: > 0 } evidence)
+            {
+                await ExerciseEarthApproach(evidence);
+                GD.Print("SpaceTangent orbit and observatory input smoke passed");
+                exitCode = 0;
+                return;
+            }
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_LANGUAGE_SMOKE") is { Length: > 0 } language)
             {
                 await ExerciseLanguage(language, settings);

@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "كاميرا الجرم",
   "ViewHost.OlympusMons": "جبل أوليمبوس",
   "ViewHost.OuterPlanets": "الكواكب الخارجية",
+  "ViewHost.EnlargedMoon": "القمر مكبّر {scale}",
+  "ViewHost.TrueMoonSize": "الحجم الزاوي الحقيقي للقمر",
   "ViewHost.Surface": "السطح",
   "ViewHost.VerticalFieldOfView": "مجال الرؤية الرأسي"
 }

@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "جرم کا کیمرا",
   "ViewHost.OlympusMons": "اولمپس مونس",
   "ViewHost.OuterPlanets": "بیرونی سیارے",
+  "ViewHost.EnlargedMoon": "چاند کو {scale} بڑا دکھایا گیا ہے",
+  "ViewHost.TrueMoonSize": "چاند کا اصل زاویائی حجم",
   "ViewHost.Surface": "سطح",
   "ViewHost.VerticalFieldOfView": "عمودی میدان نظر"
 }

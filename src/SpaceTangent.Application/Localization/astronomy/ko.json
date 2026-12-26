@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "대상 카메라",
   "ViewHost.OlympusMons": "올림푸스산",
   "ViewHost.OuterPlanets": "바깥 행성",
+  "ViewHost.EnlargedMoon": "달 확대 표시 {scale}",
+  "ViewHost.TrueMoonSize": "달의 실제 각지름",
   "ViewHost.Surface": "표면",
   "ViewHost.VerticalFieldOfView": "수직 시야각"
 }

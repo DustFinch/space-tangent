@@ -255,6 +255,8 @@ internal partial class SimulationViewport : Node3D
         return (ray, _bodyObserver?.Frame.Direction(ray));
     }
 
+    internal double DisplayedMoonScale => _surface?.LunarScale ?? 1;
+
     internal void SetSurfaceControls(bool clouds, bool lunarLight)
     {
         if (_renderResourcesClosed) return;

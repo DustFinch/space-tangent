@@ -107,6 +107,18 @@ internal sealed partial class SurfaceProjection
         return (ray, EarthObserving.HorizontalDirection(frame.Light, ray));
     }
 
+    internal double LunarScale { get; private set; } = 1;
+
+    // Apply the same near-Sun safeguard to the HUD and to the occulting disc.
+    internal static double ApparentMoonScale(double requested, Vector3d sun, Vector3d moon)
+    {
+        if (requested == 1 || Vector3d.Dot(sun, moon) <= 0) return requested;
+        double separation = Vector3d.Cross(moon, sun).Length;
+        double t = Math.Clamp((separation - Math.Sin(2 * Degrees)) /
+            (Math.Sin(3 * Degrees) - Math.Sin(2 * Degrees)), 0, 1);
+        return 1 + (requested - 1) * (t * t * (3 - 2 * t));
+    }
+
     internal bool Draw(bool surface, SolarSystemSample sample, DeltaTModel model, EarthObserverCamera? camera = null,
         SkyLayerSettings sky = default, ObjectId? selection = null, double fieldOfView = 10,
         VisualOptics? optics = null, SimulationWorld? world = null, WorldSnapshot? snapshot = null, bool trueAngularScale = false)
@@ -221,15 +233,15 @@ internal sealed partial class SurfaceProjection
             Convert(lighting.EarthToWorld.Y), Convert(lighting.EarthToWorld.Z)).Transposed());
         _material.SetShaderParameter("earth_radius", (float)EarthSurfaceLighting.EarthRadiusKilometers);
         _material.SetShaderParameter("moon_radius", (float)EarthSurfaceLighting.MoonRadiusKilometers);
-        float moonDiskScale = trueAngularScale || optics is not null ? 1 : (float)(observer.MoonScale ?? 4);
-        _material.SetShaderParameter("moon_disk_scale", moonDiskScale);
+        LunarScale = ApparentMoonScale(trueAngularScale || optics is not null ? 1 : observer.MoonScale ?? 4, sunSeen, moonSeen);
+        _material.SetShaderParameter("moon_disk_scale", (float)LunarScale);
         _material.SetShaderParameter("lunar_strength", (float)Math.Clamp(.12 * lighting.RelativeLunarFlux, 0, 1));
         _material.SetShaderParameter("site_north", north);
         _material.SetShaderParameter("site_east", east);
         _material.SetShaderParameter("show_horizon_grid", observer.HorizonGrid);
         float solarAltitudeForStars = (float)(lighting.SolarAltitudeRadians / Degrees);
         float starDarkness = sky.HideAtmospheres ? 1 : 1 - Mathf.SmoothStep(-12, -4, solarAltitudeForStars);
-        float moonRadius = MathF.Asin(MathF.Min(moonDiskScale * (float)(EarthSurfaceLighting.MoonRadiusKilometers / moonOffset.Length), .1f));
+        float moonRadius = MathF.Asin(MathF.Min((float)LunarScale * (float)(EarthSurfaceLighting.MoonRadiusKilometers / moonOffset.Length), .1f));
         if (sky.Starlink == true && world is not null && starDarkness > 0 && DisplayServer.GetName() != "headless")
         {
             if (_starlinkViewport is null)

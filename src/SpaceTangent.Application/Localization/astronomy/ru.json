@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "Камера объекта",
   "ViewHost.OlympusMons": "Олимп",
   "ViewHost.OuterPlanets": "Внешние планеты",
+  "ViewHost.EnlargedMoon": "Луна увеличена {scale}",
+  "ViewHost.TrueMoonSize": "Реальный угловой размер Луны",
   "ViewHost.Surface": "Поверхность",
   "ViewHost.VerticalFieldOfView": "Вертикальное поле зрения"
 }

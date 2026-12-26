@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "Kamera objektu",
   "ViewHost.OlympusMons": "Olympus Mons",
   "ViewHost.OuterPlanets": "Vnější planety",
+  "ViewHost.EnlargedMoon": "Měsíc zvětšen {scale}",
+  "ViewHost.TrueMoonSize": "Skutečná úhlová velikost Měsíce",
   "ViewHost.Surface": "Povrch",
   "ViewHost.VerticalFieldOfView": "Svislé zorné pole"
 }

@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "Kamera obiektu",
   "ViewHost.OlympusMons": "Olympus Mons",
   "ViewHost.OuterPlanets": "Planety zewnętrzne",
+  "ViewHost.EnlargedMoon": "Księżyc powiększony {scale}",
+  "ViewHost.TrueMoonSize": "Rzeczywisty rozmiar kątowy Księżyca",
   "ViewHost.Surface": "Powierzchnia",
   "ViewHost.VerticalFieldOfView": "Pionowe pole widzenia"
 }

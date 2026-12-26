@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "वस्तु कैमरा",
   "ViewHost.OlympusMons": "ओलिंपस मॉन्स",
   "ViewHost.OuterPlanets": "बाहरी ग्रह",
+  "ViewHost.EnlargedMoon": "चंद्रमा को {scale} बड़ा दिखाया गया है",
+  "ViewHost.TrueMoonSize": "चंद्रमा का वास्तविक कोणीय आकार",
   "ViewHost.Surface": "सतह",
   "ViewHost.VerticalFieldOfView": "ऊर्ध्व दृश्य क्षेत्र"
 }

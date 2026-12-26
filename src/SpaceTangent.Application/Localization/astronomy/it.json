@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "Camera dell’oggetto",
   "ViewHost.OlympusMons": "Olympus Mons",
   "ViewHost.OuterPlanets": "Pianeti esterni",
+  "ViewHost.EnlargedMoon": "Luna ingrandita {scale}",
+  "ViewHost.TrueMoonSize": "Dimensione angolare reale della Luna",
   "ViewHost.Surface": "Superficie",
   "ViewHost.VerticalFieldOfView": "Campo visivo verticale"
 }

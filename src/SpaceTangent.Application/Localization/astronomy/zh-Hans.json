@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "对象相机",
   "ViewHost.OlympusMons": "奥林帕斯山",
   "ViewHost.OuterPlanets": "外行星",
+  "ViewHost.EnlargedMoon": "月球已放大 {scale}",
+  "ViewHost.TrueMoonSize": "月球的真实角大小",
   "ViewHost.Surface": "表面",
   "ViewHost.VerticalFieldOfView": "垂直视场"
 }

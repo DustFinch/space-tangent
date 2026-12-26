@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "Kamera objek",
   "ViewHost.OlympusMons": "Olympus Mons",
   "ViewHost.OuterPlanets": "Planet luar",
+  "ViewHost.EnlargedMoon": "Bulan diperbesar {scale}",
+  "ViewHost.TrueMoonSize": "Ukuran sudut Bulan sebenarnya",
   "ViewHost.Surface": "Permukaan",
   "ViewHost.VerticalFieldOfView": "Medan pandang vertikal"
 }

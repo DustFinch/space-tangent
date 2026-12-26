@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "กล้องวัตถุ",
   "ViewHost.OlympusMons": "โอลิมปัสมอนส์",
   "ViewHost.OuterPlanets": "ดาวเคราะห์ชั้นนอก",
+  "ViewHost.EnlargedMoon": "ขยายดวงจันทร์ {scale}",
+  "ViewHost.TrueMoonSize": "ขนาดเชิงมุมจริงของดวงจันทร์",
   "ViewHost.Surface": "พื้นผิว",
   "ViewHost.VerticalFieldOfView": "มุมภาพแนวตั้ง"
 }

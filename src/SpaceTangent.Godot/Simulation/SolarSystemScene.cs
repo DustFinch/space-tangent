@@ -248,7 +248,7 @@ public partial class SolarSystemScene : Control
         Navigation.Initialize(Session, new(ActivateView, SelectObject, ChangeViewMagnification,
             UpdatePointerReadout, text => _status.Text = text, () => Refresh()));
         _viewHost.Initialize(Session, _workspace.Views,
-            new(Advance, TogglePlaying, SetMode, SetViewField, SelectSatelliteItem, SeekTimeline,
+            new(Advance, TogglePlaying, SwitchCamera, SetViewField, SelectSatelliteItem, SeekTimeline,
                 SetLunarTerrainCamera, SeekTerrain, HandleViewInput, () => _refreshPending = true),
             CreateViewRenderer, BindViewRenderer, ReplaceAssets, RemoveViewMedia,
             activeFrame, inactiveFrame, _surfaceTextures is not null);
@@ -283,11 +283,13 @@ public partial class SolarSystemScene : Control
         _galleryButton.AddThemeStyleboxOverride("normal", SimulatorTheme.Box(SimulatorTheme.Raised, SimulatorTheme.Highlight, 10, 5));
         _spaceMode = AddButton(toolbar, WorkspaceText.T("Workspace.Space"), () =>
         {
-            Session!.OpenSpaceView(_active);
+            ObserverView from = Session![_active];
+            Session.OpenSpaceView(_active);
+            EarthApproach.Begin(_views[_active], from, Session[_active]);
             Refresh();
         });
         AddButton(toolbar, WorkspaceText.T("Workspace.FreeFlight"), StartFreeFlight).Name = "FlyFreely";
-        _observatoryMode = AddButton(toolbar, WorkspaceText.T("Workspace.Observatory"), () => SetMode(_active, CameraMode.Surface));
+        _observatoryMode = AddButton(toolbar, WorkspaceText.T("Workspace.Observatory"), () => SwitchCamera(_active, CameraMode.Surface));
         _spaceMode.Name = "SpaceMode";
         _observatoryMode.Name = "ObservatoryMode";
         _spaceMode.ToggleMode = _observatoryMode.ToggleMode = true;
@@ -311,7 +313,7 @@ public partial class SolarSystemScene : Control
 
         _layersPanel = new(_workspace,
             new(_brightSky is not null, _brightSky?.ZodiacalMap is not null, _brightSky?.MinorBodies.Length is > 0),
-            new(mode => SetMode(_active, mode), SetPlanetOrbits, SetSmallBodies, ToggleSkyMark, SetStarlink, SetSkyVisibility));
+            new(mode => SwitchCamera(_active, mode), SetPlanetOrbits, SetSmallBodies, ToggleSkyMark, SetStarlink, SetSkyVisibility));
         var ephemerides = _workspace.AddPage("Ephemerides", WorkspaceText.T("Workspace.Ephemerides"), "Location");
         _earthObserver = new(location, ephemerides, _surfaceTextures is not null, camera =>
         {
@@ -864,6 +866,7 @@ public partial class SolarSystemScene : Control
         changed |= _brightSky?.Surveys.PublishRemote() == true;
         foreach (var view in _views)
         {
+            changed |= view.Approach is not null;
             changed |= view.Renderer.PublishDemoTerrain();
             changed |= view.Renderer.HasPendingPaths;
         }
@@ -900,11 +903,20 @@ public partial class SolarSystemScene : Control
             overlay.DistanceKilometers.HasValue ? overlay.DistanceText : WorkspaceText.T("Workspace.TheTwoPositionsAreUnavailableAt");
     }
 
-    internal void SetMode(int view, CameraMode mode)
+    private void SwitchCamera(int view, CameraMode mode) => SetMode(view, mode, animate: true);
+
+    internal void SetMode(int view, CameraMode mode) => SetMode(view, mode, animate: false);
+
+    private void SetMode(int view, CameraMode mode, bool animate)
     {
+        var from = Session![view];
         _active = view;
         ClearCameraInertia(_views[view]);
-        Session!.SetMode(view, mode);
+        Session.SetMode(view, mode);
+        if (animate && !Watching && _surfaceTextures is not null)
+            EarthApproach.Begin(_views[view], from, Session[view]);
+        else
+            EarthApproach.End(_views[view]);
         Refresh();
     }
 
@@ -1519,6 +1531,11 @@ public partial class SolarSystemScene : Control
 
     private void HandleViewInput(int view, InputEvent input)
     {
+        if (input is InputEventMouseButton { Pressed: true } && _views[view].Approach is not null)
+        {
+            EarthApproach.End(_views[view]);
+            Refresh();
+        }
         var renderer = _views[view].Renderer;
         if (renderer.EvolutionVisible && input is InputEventMouse)
         {
@@ -1788,7 +1805,8 @@ public partial class SolarSystemScene : Control
             bool compactCamera = view.Navigation?.Target is { } compactId && session.World.BlackHoles.Find(compactId) is not null;
             float renderScale = compactCamera || controls.Renderer.CompactLensVisible ? requestedScale : 1;
             if (viewport.Scaling3DScale != renderScale) viewport.Scaling3DScale = renderScale;
-            bool available = controls.Renderer.Draw(view, snapshot, session.DeltaT);
+            var display = controls.Approach?.Render(controls, view, snapshot, session.DeltaT, elapsed) ?? view;
+            bool available = controls.Renderer.Draw(display, snapshot, session.DeltaT);
             if (!controls.Renderer.CompactLensVisible && viewport.Scaling3DScale != 1) viewport.Scaling3DScale = 1;
             UpdatePointerReadout(controls, view.Sky);
             controls.Renderer.DrawShip(ship, view.Navigation);
@@ -1806,6 +1824,19 @@ public partial class SolarSystemScene : Control
                     : "   Δ " + WorkspaceText.Quantity($"{(gap < 0 ? "−" : "+")}{TimeSpan.FromSeconds(Math.Abs(gap)):hh\\:mm\\:ss}");
             }
             controls.Epoch.Text = FormattableString.Invariant($"{WorkspaceText.T("Workspace.View")} {index + 1}{delta}   JD {view.Epoch.ToJulianDate():F6} TDB");
+            if (available && display is { Mode: CameraMode.Surface, Navigation: null } && display.ObserverCamera.IsEarth)
+            {
+                double factor = Math.Round(controls.Renderer.DisplayedMoonScale, 2);
+                var moonId = SolarSystemSample.MoonId;
+                string moon = WorkspaceText.Pack.Label(moonId, session.World.Catalogue.Find(moonId)?.Name ?? moonId.Value);
+                string scale = WorkspaceText.Quantity($"×{factor:0.##}");
+                controls.Epoch.Text += $"   ·   {moon} {scale}";
+                controls.Epoch.TooltipText = factor == 1
+                    ? WorkspaceText.T("ViewHost.TrueMoonSize")
+                    : WorkspaceText.T("ViewHost.EnlargedMoon", ("scale", scale));
+            }
+            else
+                controls.Epoch.TooltipText = "";
             if (view.LightTimeDelayed)
                 controls.Epoch.Text += "   ·   " + WorkspaceText.T("Workspace.ClockOffset") +
                     (view.LightTimeOffsetNanoseconds is { } offset

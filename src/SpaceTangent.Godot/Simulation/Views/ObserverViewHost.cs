@@ -137,7 +137,7 @@ internal sealed class ObserverViewHost
         frame.AddChild(panel);
         var tools = new HFlowContainer();
         panel.AddChild(tools);
-        var epoch = new Label { TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+        var epoch = new Label { Name = $"ViewEpoch{index}", MouseFilter = Control.MouseFilterEnum.Pass, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         panel.AddChild(epoch);
         AddButton(tools, WorkspaceText.T("ViewHost.1H"), () => _actions.Advance(CurrentIndex(), -3600));
         Button play = AddButton(tools, ViewControls.PlaybackButton(false), () => _actions.TogglePlaying(CurrentIndex()));

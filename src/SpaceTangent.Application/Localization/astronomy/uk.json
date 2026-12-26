@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "Камера об’єкта",
   "ViewHost.OlympusMons": "Гора Олімп",
   "ViewHost.OuterPlanets": "Зовнішні планети",
+  "ViewHost.EnlargedMoon": "Місяць збільшено {scale}",
+  "ViewHost.TrueMoonSize": "Справжній кутовий розмір Місяця",
   "ViewHost.Surface": "Поверхня",
   "ViewHost.VerticalFieldOfView": "Вертикальне поле зору"
 }

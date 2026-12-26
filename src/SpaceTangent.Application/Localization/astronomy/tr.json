@@ -282,6 +282,8 @@
   "ViewHost.ObjectCamera": "Nesne kamerası",
   "ViewHost.OlympusMons": "Olympus Mons",
   "ViewHost.OuterPlanets": "Dış gezegenler",
+  "ViewHost.EnlargedMoon": "Ay büyütüldü {scale}",
+  "ViewHost.TrueMoonSize": "Ay’ın gerçek açısal boyutu",
   "ViewHost.Surface": "Yüzey",
   "ViewHost.VerticalFieldOfView": "Dikey görüş alanı"
 }

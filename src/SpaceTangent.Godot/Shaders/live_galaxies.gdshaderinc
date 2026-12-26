@@ -46,15 +46,18 @@ vec4 live_density(vec3 p, int galaxy) {
         float inner = smoothstep(1.5, 4.0, radius);
         float disk = inner * exp(-(radius - 8.178) / 2.6) * exp(-abs(p.z) / 0.3);
         float thick = 0.12 * inner * exp(-(radius - 8.178) / 2.0) * exp(-abs(p.z) / 0.9);
-        float phase = atan(p.y, p.x) - log(max(radius, 0.1) / 8.178) / tan(radians(12.0));
+        float ridges = live_noise(p * .61) - .5;
+        float phase = .21*ridges + .12*sin(radius*.9) + atan(p.y, p.x) - log(max(radius, 0.1) / 8.178) / tan(radians(12.0));
         float arm_distance = abs(fract((phase - PI - PI * 0.25) / (PI * 0.5) + 0.5) - 0.5) * PI * 0.5 * radius * sin(radians(12.0));
         float arms = exp(-arm_distance * arm_distance / (0.55 * 0.55)) * inner;
-        float young = 4.0 * arms * exp(-(radius - 8.178) / 3.5) * exp(-abs(p.z) / 0.1) * (0.4 + 1.2 * live_noise(p * 3.0));
+        float pockets = smoothstep(.44,.8, live_noise(p*2.7) + .23*ridges);
+        float young = (1.8 + 5.0*pockets) * arms * exp(-(radius - 8.178) / 3.5) * exp(-abs(p.z) / 0.1) * (0.4 + 1.2 * live_noise(p * 3.0));
         vec3 q = vec3(p.x * 0.8910065 + p.y * 0.4539905, -p.x * 0.4539905 + p.y * 0.8910065, p.z);
         float bar = 25.0 * exp(-dot(q / vec3(3.5, 1.2, 0.6), q / vec3(3.5, 1.2, 0.6)));
         vec3 light = vec3(1.0, 0.9, 0.78) * (disk * (1.0 + 1.2 * arms) + thick) + vec3(1.0, 0.84, 0.66) * bar;
-        light += vec3(0.62, 0.76, 1.0) * young + vec3(1.0, 0.35, 0.45) * young * max(0.0, live_noise(p * 22.0) - 0.62) * 6.0;
+        light += vec3(0.42, 0.69, 1.0) * young + vec3(1.0, 0.35, 0.45) * young * max(0.0, live_noise(p * 22.0) - 0.62) * 6.0;
         float dust = exp(-(radius - 8.178) / 3.2) * exp(-abs(p.z) / 0.12) * (0.3 + arms * 1.6) * (0.3 + live_noise(p * 3.0));
+        dust *= .45 + 2.8*smoothstep(.35,.68,live_noise(p*1.6)+.25*ridges);
         dust *= smoothstep(0.07, 0.2, length(p - vec3(-8.178, 0.0, 0.0208)));
         return vec4(light, dust);
     }
@@ -62,13 +65,52 @@ vec4 live_density(vec3 p, int galaxy) {
     vec4 disk = live_disks[i];
     vec4 ring = live_rings[i];
     vec4 bar = live_bars[i];
+    float curl = live_noise(p*.76) - .5;
+    // The Clouds have an offset bar and a stretched, patchy wing respectively.
+    if (i == 0) p.y += .38*sin(1.7*p.x) + .4*curl;
+    if (i == 1) p.xy = vec2(p.x*.8, p.y*1.46 - .32*p.x*p.x + .55*curl);
     float radius = length(p.xy);
-    float annulus = exp(-pow((radius - ring.x) / max(ring.y, 0.01), 2.0));
+    float offset = (radius - ring.x + .88*curl) / max(ring.y, 0.01);
+    float annulus = exp(-offset*offset);
+    float arm = i == 2 ? .5+.5*cos(2.0*atan(p.y,p.x) - 8.5*log(max(.2,radius)) + 2.5*curl) : 1.0;
     float clump = 1.0 - disk.w + 2.0 * disk.w * live_noise(p * (3.0 / disk.y));
     float light = disk.x * exp(-radius / disk.y - abs(p.z) / disk.z) * (1.0 + ring.z * annulus) * clump;
     float bulge = bar.w * exp(-dot(p / bar.xyz, p / bar.xyz));
     float dust = ring.w * annulus * exp(-abs(p.z) / (0.4 * disk.z)) * (0.3 + 1.4 * live_noise(p * 2.0));
-    return vec4(live_disk_colors[i] * light + live_bar_colors[i] * bulge, dust);
+    float clouds = live_noise(p*3.1) + .35*curl;
+    float nursery = smoothstep(.49,.81,clouds) * (i == 2 ? .12*arm + annulus : 1.0);
+    vec3 clusters = mix(vec3(.32,.54,1.0), vec3(1.0,.22,.46), smoothstep(.52,.75,live_noise(p*11.0)));
+    vec3 population = live_disk_colors[i]*(.52+.58*arm+.56*curl) + 4.0*nursery*clusters;
+    dust *= .25 + 2.8*smoothstep(.26,.65,clouds + .18*arm);
+    float fade = 1.0-smoothstep(.70,1.0,length(p/live_bounds[i]));
+    return vec4(population * light + live_bar_colors[i] * bulge, dust)*fade;
+}
+
+// Resolve nearby associations into points. Use a fixed lattice in galaxy coordinates
+// with smoothly fading layers so a reverse seek retraces exactly the same parallax.
+vec3 live_association(vec3 eye, vec3 ray) {
+    if (abs(eye.z) > 2.4 || length(eye.xy) > 17.0) return vec3(0.0);
+    vec3 result = vec3(0.0);
+    for (int axis = 0; axis < 3; axis++) {
+        eye = eye.yzx; ray = ray.yzx;
+        if (abs(ray.z) < .25) continue;
+        float plane = floor(eye.z * 7.0);
+        for (int k = -2; k <= 3; k++) {
+            float z = plane + float(k);
+            float t = (z/7.0 - eye.z)/ray.z;
+            if (t <= .035 || t >= .32) continue;
+            vec2 q = (eye.xy + ray.xy*t)*670.0;
+            vec3 cell = vec3(floor(q), z+float(axis)*50.0);
+            float seed = live_hash(cell);
+            if (seed < .955) continue;
+            vec2 d = fract(q)-.18-.64*vec2(live_hash(cell+5.0),live_hash(cell-7.0));
+            float width = min(.14, .02 + .65*t);
+            float w = smoothstep(.035,.09,t)*(1.0-smoothstep(.21,.32,t))*smoothstep(.25,.55,abs(ray.z));
+            result += mix(vec3(.4,.6,1.0),vec3(1.0,.64,.34),live_hash(cell+1.0)) *
+                (w*smoothstep(.955,1.0,seed)*exp(-dot(d,d)/(width*width)));
+        }
+    }
+    return result * (1.0-smoothstep(.4,2.4,abs(eye.z))) * (1.0-smoothstep(12.0,17.0,length(eye.xy)));
 }
 
 vec3 live_galaxy_radiance(vec3 equatorial_ray) {
@@ -120,5 +162,11 @@ vec3 live_galaxy_radiance(vec3 equatorial_ray) {
             transmission *= attenuate;
         }
     }
-    return light * 0.006;
+    vec3 local = vec3(0.0);
+    if (spans[3].y > spans[3].x) local = live_association(origins[3],rays[3]);
+    if (spans[0].y > spans[0].x)
+        local += live_association(live_eye, ray)*smoothstep(.16,.55,length(live_eye-vec3(-8.178,0.0,.0208)));
+    // Display gain for the distant disk as it resolves against the intergalactic sky.
+    float distant = smoothstep(40.0,180.0,length(live_eye));
+    return light * (.006 + .012*distant + .007*smoothstep(8.0,28.0,length(live_eye))*(1.0-distant)) + local;
 }

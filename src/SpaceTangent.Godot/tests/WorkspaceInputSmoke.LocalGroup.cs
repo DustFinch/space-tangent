@@ -25,7 +25,7 @@ public partial class WorkspaceInputSmoke
         await Click(Find<Button>("JourneysTab"));
         var choice = Find<OptionButton>("JourneyChoice"); await Click(choice); await ChooseMenuItem(choice.GetPopup(), 2);
         await Click(Find<Button>("StartJourney"));
-        await Until(() => Find<VBoxContainer>("JourneyChapters").GetChildCount() == 8, "Preparing Local Group flight");
+        await Until(() => Find<VBoxContainer>("JourneyChapters").GetChildCount() == story.Timeline.Chapters.Count, "Preparing Local Group flight");
         await Click(Find<Button>("PauseJourney"));
         var renderer = _scene.Renderer(0);
         RenderingServer.ViewportSetMeasureRenderTime(renderer.GetViewport().GetViewportRid(), true);
@@ -42,7 +42,7 @@ public partial class WorkspaceInputSmoke
                 double mean = MeanLight(image);
                 Require(mean > .004, $"The galaxy volume must be visible at {chapter.Id}, mean {mean:F5}.");
                 if (chapter.Id == "lg-stars") Require(renderer.SpatialStarFieldVisible, "Nearby stars must use spatial parallax, not fixed Earth directions.");
-                if (chapter.Id is "lg-outside" or "lg-group" or "lg-andromeda" or "lg-arrival")
+                if (chapter.Id is "lg-outside" or "lg-group" or "lg-andromeda" or "lg-arrival" or "lg-home")
                 {
                     var navigation = Session[0].Navigation;
                     await Click(Find<Button>("LayersTab"));
@@ -59,6 +59,19 @@ public partial class WorkspaceInputSmoke
                 }
                 GD.Print($"Local Group GPU: {chapter.Id}, mean {mean:F5}, distance {story.ViewAt(chapter.Seconds).SolarDistanceLightYears:F1} ly.");
             }
+            await Click(Find<Button>("JourneyChapter_lg-solar"));
+            Require(Session[0].Navigation == story.ViewAt(0).Camera, "The first chapter must return to the Solar neighbourhood.");
+            var scrub = Find<HSlider>("JourneyProgress");
+            scrub.Value = 235;
+            using var crossing = await Capture("ring-passage.png");
+            scrub.Value = 185;
+            using (await Capture("scrub-away.png")) { }
+            scrub.Value = 235;
+            using var replay = await Capture("ring-replay.png");
+            double error = Difference(crossing, replay);
+            Require(Session[0].Navigation == story.ViewAt(235).Camera && error < .001,
+                $"Revisiting the dust ring changed position or brightness ({error}).");
+            GD.Print($"M31 repeat mean absolute luminance difference {error:F6}.");
             Require(Difference(frames["lg-outside"], frames["lg-andromeda"]) > .01,
                 "Milky Way and Andromeda viewpoints must produce different volume images.");
         }

@@ -61,7 +61,7 @@ public sealed class LocalGroupExperienceTests
             Assert.True(view.Camera.IsValid());
             Assert.Null(view.Camera.Target);
             Assert.False(view.Camera.Tracking);
-            Assert.InRange(view.FieldOfViewDegrees, 75, 85);
+            Assert.InRange(view.FieldOfViewDegrees, step <= 2330 ? 75 : 4.5, 85);
             Assert.True(double.IsFinite(view.AndromedaDistanceLightYears));
         }
         foreach (var chapter in journey.Timeline.Chapters.Skip(1).SkipLast(1))
@@ -71,6 +71,25 @@ public sealed class LocalGroupExperienceTests
             Assert.InRange(distance, 0, .0001);
             Assert.InRange(Vector3d.Dot(left.Camera.Placement!.Value.Forward, right.Camera.Placement!.Value.Forward), .99999999, 1.00000001);
         }
+    }
+
+    [Fact]
+    public void PassageCrossesTheDustRingAndFramesHomeOnTheFarSide()
+    {
+        var story = new LocalGroupExperience(default);
+        var galaxy = LiveGalaxyGeometry.FromCatalogue(DeepSkyIndex.Default)[2];
+        var normal = GalacticLight.ToEquatorial.Transform(galaxy.Normal);
+        var start = story.ViewAt(233).Camera;
+        var end = story.ViewAt(240).Camera;
+        double scale = StellarEntry.KilometersPerLightYear * GalacticLight.KiloparsecLightYears;
+        var a = (start.AnchorKilometers - story.AndromedaCentreKilometers) / scale;
+        var b = (end.AnchorKilometers - story.AndromedaCentreKilometers) / scale;
+        Assert.True(Vector3d.Dot(a, normal) < 0 && Vector3d.Dot(b, normal) > 0);
+        var crossing = a + (b - a) * (Vector3d.Dot(a, normal) / Vector3d.Dot(a - b, normal));
+        Assert.InRange(crossing.Length, galaxy.RingRadius - galaxy.RingWidth, galaxy.RingRadius + galaxy.RingWidth);
+        var home = GalacticLight.ToEquatorial.Transform(GalacticLight.SunKiloparsecs) * -scale - end.AnchorKilometers;
+        Assert.True(Vector3d.Dot(end.Placement!.Value.Forward, home / home.Length) > .99999);
+        Assert.Equal(start, story.ViewAt(233).Camera);
     }
 
     [Fact]

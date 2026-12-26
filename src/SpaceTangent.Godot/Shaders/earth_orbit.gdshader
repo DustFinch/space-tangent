@@ -36,8 +36,12 @@ float sea_glint(vec3 n, vec3 view, vec3 light) {
 
 void fragment() {
     vec3 eye = model_eye * earth_radius_km;
-    vec3 surface = normalize(model_surface) * earth_radius_km;
     vec3 ray = normalize(model_surface - model_eye);
+    // The inscribed triangles can sit kilometres below the optical surface.
+    // End the air column at the spherical intersection, especially at grazing angles.
+    float entry = earth_intersections(eye, ray, earth_radius_km).x;
+    vec3 surface = entry > 0.0 && length(model_eye) < 128.0
+        ? eye + ray * entry : normalize(model_surface) * earth_radius_km;
     vec3 normal = normalize(surface);
     vec2 coordinates = globe_uv(normal);
     float direct = max(0.0, dot(normal, sun_direction)) * earth_solar_visibility(surface);
@@ -62,7 +66,7 @@ void fragment() {
     if (has_night_map) {
         float city = textureGrad(night_map, coordinates, dx, dy).r;
         city = OUTPUT_IS_SRGB ? air_srgb_to_linear(vec3(city)).r : city;
-        color += vec3(1.0, 0.69, 0.35) * (1.1 * city * (1.0 - smoothstep(0.0, 0.16, direct)));
+        color += vec3(1.0, 0.69, 0.35) * (1.1 * city * (1.0 - smoothstep(0.0, 0.16, dot(normal, sun_direction))));
     }
 
     float end = max(0.0, dot(surface - eye, ray));
@@ -80,7 +84,7 @@ void fragment() {
         float moonlight = max(0.0, dot(axis, moon_direction)) * lunar_strength;
         vec3 light = vec3(0.014 + 0.88 * daylight)
             + vec3(0.31, 0.39, 0.54) * moonlight
-            + vec3(0.30, 0.13, 0.045) * city_uplight(axis, daylight);
+            + vec3(0.30, 0.13, 0.045) * city_uplight(axis, dot(axis, sun_direction));
         vec2 uv = globe_uv(axis);
         vec2 cloud_dx = globe_gradient(dFdx(uv), uv.y);
         vec2 cloud_dy = globe_gradient(dFdy(uv), uv.y);

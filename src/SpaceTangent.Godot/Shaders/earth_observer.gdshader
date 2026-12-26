@@ -102,34 +102,66 @@ vec3 local_ground(vec3 ray, vec3 up, vec3 sun, vec3 moon, float pixel_size) {
     return lit;
 }
 
-// The photosphere uses its physical angular radius. The corona is an illustrative
-// visible-light halo, shown only when the physical Moon fully covers the Sun.
-vec3 solar_disc(vec3 ray, vec3 background) {
-    if (sun_seen_distance <= 0.0 || dot(ray, sun_seen) <= 0.0) { return background; }
-    float radius = 695700.0 / sun_seen_distance;
-    float distance = length(cross(ray, sun_seen));
-    float pixel = max(fwidth(distance), 0.000001);
-    float disc = 1.0 - smoothstep(radius - pixel, radius + pixel, distance);
-    float limb = sqrt(max(0.0, 1.0 - pow(distance / radius, 2.0)));
-    float moon_angle = moon_radius / max(moon_seen_distance, 1.0);
-    float moon_distance = length(cross(ray, moon_seen));
-    float covered = dot(ray, moon_seen) > 0.0
-        ? 1.0 - smoothstep(moon_angle - pixel, moon_angle + pixel, moon_distance) : 0.0;
-    vec3 photosphere = vec3(3.0, 2.7, 2.2) * (0.4 + 0.6 * limb) * disc * (1.0 - covered);
-    float separation = length(cross(sun_seen, moon_seen));
-    float totality = moon_angle > radius && dot(sun_seen, moon_seen) > 0.0
-        ? 1.0 - smoothstep(moon_angle - radius - pixel, moon_angle - radius + pixel, separation) : 0.0;
-    float outside = max(0.0, distance / radius - 1.0);
-    float angle = atan(dot(ray, camera_up), dot(ray, right));
-    float streamers = 0.6 + 0.4 * pow(abs(cos(angle * 2.0 + 0.35)), 6.0);
-    vec3 corona = vec3(3.0, 3.2, 3.5) * totality * (1.0 - covered) * streamers *
-        (0.35 * exp(-outside * 5.0) + 0.08 * exp(-outside * 1.4));
-    return background + photosphere + corona;
+// A smooth response to the remaining crescent. Neither zoom nor playback
+// direction affects exposure. An annular event always retains its bright ring.
+float totality_response() {
+    if (!solar_eclipse_active || sun_seen_distance <= 0.0 || moon_seen_distance <= 0.0 ||
+            dot(sun_seen, moon_seen) <= 0.0) { return 0.0; }
+    float radius = OCCULTATION_SUN_RADIUS_KM / sun_seen_distance;
+    float excess = (moon_radius / moon_seen_distance - radius) / radius;
+    float gap = length(cross(sun_seen, moon_seen)) / radius - excess;
+    return smoothstep(0.0, 0.01, excess) * (1.0 - smoothstep(-0.002, 0.045, gap));
 }
 
-vec3 lunar_disc(vec3 ray, vec3 moon_dir, float moon_distance, vec3 background) {
+vec3 solar_disc(vec3 ray, vec3 background, float response, float pixel_y) {
+    if (sun_seen_distance <= 0.0 || dot(ray, sun_seen) <= 0.0) { return background; }
+    float radius = OCCULTATION_SUN_RADIUS_KM / sun_seen_distance;
+    float r = length(cross(ray, sun_seen)) / radius;
+    float px = max(0.00001, 2.0 * tan_half_field * pixel_y / radius);
+    if (r > 1.0 + px + (response > 0.0 ? 6.0 : 0.0)) { return background; }
+    vec3 east = normalize(cross(vec3(0.0, 0.0, 1.0), sun_seen));
+    vec2 plane = vec2(dot(ray, east), dot(ray, cross(sun_seen, east))) / radius;
+    float limb = sqrt(max(0.0, 1.0 - r*r));
+    float disc = 1.0 - smoothstep(1.0 - px * 0.55, 1.0 + px * 0.55, r);
+    // Filter the fine cells before they fall below a pixel. At wide angles
+    // retain a bright solar marker without changing the contact geometry.
+    float grain = (soil_noise(plane * 41.0) - 0.5) * (1.0 - smoothstep(0.012, 0.03, px));
+    grain += (soil_noise(plane * 147.0) - 0.5) * (1.0 - smoothstep(0.003, 0.009, px));
+    vec3 photo = vec3(1.24, 1.04, 0.75) * (0.50 + 0.50 * limb) * (1.0 + 0.24 * grain);
+    vec3 result = mix(background, photo * (1.0 + 1.4 * smoothstep(0.04, 0.3, px)), disc);
+    if (response <= 0.0 || r < 0.9) { return result; }
+
+    // Sample the unit circle instead of an unwrapped angle so the streamers
+    // remain continuous across the meridian and stationary under camera roll.
+    float h = max(0.0, r - 1.0);
+    vec2 axis = plane / r;
+    vec2 arc = axis + vec2(-axis.y, axis.x) * (0.09 * axis.x * log(1.0 + h));
+    float fan = soil_noise(arc * 5.0 + 3.8);
+    float threads = soil_noise(arc * 38.0 + 1.6);
+    threads += (soil_noise(arc * 123.0) - 0.5) * (1.0 - smoothstep(0.005, 0.018, px / r));
+    float rays = 0.27 + fan * (0.42 + 1.65 * threads * threads);
+    float falloff = exp(-h * (3.4 - 2.1 * fan));
+    float light = (0.76 * exp(-h * 8.0) + 0.58 * rays * falloff) *
+        (1.0 - smoothstep(3.0, 6.0, h));
+    float loops = 0.0;
+    for (int i = 0; i < 5; i++) {
+        float a = 0.36 + float(i) * 2.4;
+        float size = 0.042 + 0.033 * cos(2.0 * a);
+        float d = length(plane - vec2(cos(a), sin(a)) * (1.0 + 0.56 * size));
+        d += (soil_noise(plane * 38.0) - 0.5) * 0.016;
+        float width = 0.017 + px;
+        loops += (1.0 - smoothstep(0.0, width, abs(d - size))) * 0.014 / width;
+    }
+    vec3 corona = vec3(0.90, 0.96, 1.06) * light;
+    corona = mix(corona, vec3(1.9, 0.09, 0.20), min(1.0, loops * (1.1 + soil_noise(plane * 27.0)) + 0.7 * exp(-48.0 * h)));
+    return result + response * corona * (1.0 - disc);
+}
+
+vec3 lunar_disc(vec3 ray, vec3 moon_dir, float moon_distance, vec3 background, float pixel_y) {
     float radius = min(moon_disk_scale * moon_radius / moon_distance, 0.1);
-    if (dot(ray, moon_seen) <= 0.0 || length(cross(ray, moon_seen)) >= radius) {
+    float edge = length(cross(ray, moon_seen)) - radius;
+    float half_pixel = min(radius * 0.45, tan_half_field * pixel_y);
+    if (dot(ray, moon_seen) <= 0.0 || edge >= half_pixel) {
         return background;
     }
 
@@ -146,7 +178,8 @@ vec3 lunar_disc(vec3 ray, vec3 moon_dir, float moon_distance, vec3 background) {
     float diffuse = max(0.0, dot(normal, normalize(sun_from_moon))) * solar_visibility(sun_from_moon, -lunar_point, earth_radius);
     vec2 uv = vec2(0.5 + atan(x, depth) / TAU, 0.5 - asin(clamp(y, -1.0, 1.0)) / PI);
     vec3 lunar = texture(moon_texture, uv).rgb;
-    return pow(max(lunar, vec3(0.0)), vec3(0.58)) * (0.035 + 1.35 * diffuse);
+    vec3 surface = pow(max(lunar, vec3(0.0)), vec3(0.58)) * (0.035 + 1.35 * diffuse);
+    return mix(surface, background, smoothstep(-half_pixel, half_pixel, edge));
 }
 
 vec3 ground_ring(vec3 center, vec3 offset, vec4 pole, vec3 rings, vec3 sun,
@@ -286,11 +319,12 @@ void fragment() {
         float dark = show_atmosphere ? 1.0 - smoothstep(-0.208, -0.087, dot(sun_dir, site_up)) : 1.0;
         background += comet_glow(ray) * dark / (1.0 + 64.0 * sky_glow);
     }
+    float response = totality_response();
     if (!ground) {
-        background = solar_disc(ray, background);
+        background = solar_disc(ray, background, response, SCREEN_PIXEL_SIZE.y);
     }
     if (!ground && dot(moon_seen, site_up) > 0.0) {
-        background = lunar_disc(ray, moon_dir, moon_seen_distance > 0.0 ? moon_seen_distance : length(moon_delta), background);
+        background = lunar_disc(ray, moon_dir, moon_seen_distance > 0.0 ? moon_seen_distance : length(moon_delta), background, SCREEN_PIXEL_SIZE.y);
     }
 
     if (!ground && show_starlink) {
@@ -330,7 +364,7 @@ void fragment() {
         float moonlight = lunar_cloud_light ? lunar_strength * night *
             max(0.0, dot(normal, normalize(earth_to_moon - cloud - air_origin_offset))) : 0.0;
         vec3 light = vec3(0.045 + 0.88 * sunlight) + vec3(1.30, 1.57, 1.92) * moonlight
-            + vec3(0.35, 0.16, 0.055) * city_uplight(normal, sunlight);
+            + vec3(0.35, 0.16, 0.055) * city_uplight(normal, solar_incidence);
         float weighted_depth = 0.0;
         for (int i = 0; i < 4; ++i) {
             float t = (float(i) + 0.5) * 0.25;
@@ -364,6 +398,13 @@ void fragment() {
     if (show_atmosphere) {
         air_integrate(atmosphere_observer, ray, sun_dir, earth_radius, start, sky_distance, 20, view_column, air_radiance);
         sky = air_compose(background, view_column, air_radiance);
+    }
+    if (show_atmosphere && response > 0.0) {
+        // Light scattered from beyond the umbra forms a twilight belt in
+        // every azimuth. Fade its ground reflection faster below the horizon.
+        float altitude = dot(ray, site_up);
+        float belt = exp(-abs(altitude) * (ground ? 34.0 : 13.0));
+        sky += response * belt * mix(vec3(0.082, 0.055, 0.10), vec3(0.49, 0.17, 0.036), belt);
     }
     vec3 composite = mix(sky, cloud_radiance, coverage);
     if (!ground && sky_glow > 0.0) {

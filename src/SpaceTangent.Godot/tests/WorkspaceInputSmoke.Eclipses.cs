@@ -44,6 +44,7 @@ public partial class WorkspaceInputSmoke
         using var unocculted = await Capture("solar-before.png");
         foreach (var moment in story.Moments)
         {
+            GD.Print($"Dallas {moment.Kind} at {TimeConversion.ToUtc(moment.Epoch)}.");
             await Click(Find<Button>("Eclipse" + moment.Kind));
             double error = Math.Abs((double)Session[0].Epoch.DifferenceNanoseconds(moment.Epoch) / JulianInstant.NanosecondsPerSecond);
             Require(error < .001 && Session[0].Mode == CameraMode.Surface && Session[0].Navigation is null &&
@@ -60,6 +61,24 @@ public partial class WorkspaceInputSmoke
         using (var frame = _scene.GetViewport().GetTexture().GetImage()) frame.SavePng(Path.Combine(output, "solar-eclipse-workspace.png"));
         GD.Print($"Solar eclipse GPU: photosphere {lit:F4}, occulted {dark:F4}, corona {corona:F4}, outer sky {outerSky:F4}.");
 
+        var peak = Session[0].Epoch;
+        Session.SetEarthObserver(0, Session[0].ObserverCamera with { ElevationDegrees = 0 });
+        Session.SetFieldOfView(0, 90);
+        _scene.Seek(0, peak);
+        using var twilight = await Capture("solar-horizon.png");
+        var belt = twilight.GetPixel(twilight.GetWidth()/2, twilight.GetHeight()/2 - 4);
+        Require(belt.R > belt.B && belt.R > .28, "Totality must leave a warm horizon.");
+        Session.OpenJourneyCamera(0, peak, story.EarthCamera(Session.World.Ephemeris, peak), 36);
+        _scene.Seek(0, peak);
+        using var shadow = await Capture("solar-orbit.png");
+        var earth = (ShaderMaterial)_scene.Renderer(0).EarthOrbitGlobe.MaterialOverride;
+        Require(earth.GetShaderParameter("solar_eclipse_active").AsBool(), "Orbit needs the lunar shadow.");
+        earth.SetShaderParameter("solar_eclipse_active", false);
+        using var control = await Capture("solar-orbit-control.png");
+        earth.SetShaderParameter("solar_eclipse_active", true);
+        GD.Print($"Dallas shadow from orbit {Centre(shadow):F4}, control {Centre(control):F4}.");
+        Require(Centre(shadow) < Centre(control) * .75, "The ground below the Moon must darken from orbit.");
+        await Click(Find<Button>("EclipseMaximum"));
         slider.Value = 0;
         await Click(Find<Button>("PlayEclipse"));
         await Until(() => slider.Value > .15, "Advancing the eclipse tour");

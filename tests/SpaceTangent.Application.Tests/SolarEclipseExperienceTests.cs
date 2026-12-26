@@ -101,9 +101,32 @@ public sealed class SolarEclipseExperienceTests
         Assert.NotNull(story);
         Assert.Equal(EclipseClass.Total, story.Eclipse.Class);
         Assert.InRange(story.Eclipse.Obscuration, .99999, 1);
-        // NASA's city table: Dallas totality 13:40–13:44 CDT, maximum 13:42 CDT.
-        var reference = TimeConversion.FromUtc(new(Date, 18, 42), TimeScale.Tdb);
-        Assert.InRange(Math.Abs(Seconds(story.Eclipse.Partial.Peak, reference)), 0, 100);
+        // NASA city table for Dallas (CDT + 5 h), published to the minute.
+        // https://science.nasa.gov/eclipses/future-eclipses/eclipse-2024/where-when/
+        var times = new[] { (17, 23), (18, 40), (18, 42), (18, 44), (20, 2) };
+        Assert.Equal(times.Length, story.Moments.Count);
+        foreach (var (moment, time) in story.Moments.Zip(times))
+        {
+            var reference = TimeConversion.FromUtc(new(Date, time.Item1, time.Item2), TimeScale.Tdb);
+            Assert.InRange(Math.Abs(Seconds(moment.Epoch, reference)), 0, 60);
+            var sample = ephemeris.Sample(moment.Epoch);
+            var site = EarthSurfaceLighting.Sample(sample, story.Site, DeltaTModel.MorrisonStephenson2004);
+            var sun = ApparentSky.BodyOffset(sample.Sun, sample.Earth, site.PositionKilometers);
+            var moon = ApparentSky.BodyOffset(sample.Moon, sample.Earth, site.PositionKilometers);
+            double solar = Math.Asin(SolarOccultation.SunRadiusKilometers / sun.Length);
+            double lunar = Math.Asin(EarthSurfaceLighting.MoonRadiusKilometers / moon.Length);
+            Assert.InRange(2 * solar * 180 / Math.PI, .52, .54);
+            Assert.InRange(2 * lunar * 180 / Math.PI, .55, .58);
+            double separation = Math.Acos(Vector3d.Dot(sun / sun.Length, moon / moon.Length));
+            if (moment.Kind == EclipseMomentKind.Maximum)
+                Assert.True(separation < lunar - solar);
+            else
+            {
+                double tangent = moment.Kind is EclipseMomentKind.FirstContact or EclipseMomentKind.LastContact
+                    ? solar + lunar : lunar - solar;
+                Assert.InRange(Math.Abs(separation - tangent), 0, 0.00001);
+            }
+        }
         var central = story.Eclipse.Central!.Value;
         Assert.InRange(Seconds(central.Last!.Value, central.First!.Value), 200, 260);
         var camera = story.SunCamera(ephemeris, story.Eclipse.Partial.Peak, "Dallas");

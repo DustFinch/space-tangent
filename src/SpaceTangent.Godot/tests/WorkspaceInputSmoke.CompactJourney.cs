@@ -28,16 +28,33 @@ public partial class WorkspaceInputSmoke
         var quality=Find<OptionButton>("CompactJourneyQuality");
         foreach(int objectIndex in new[]{0,1,2})
         {
-            await Click(objects); await ChooseMenuItem(objects.GetPopup(),objectIndex);
+            // The chapter list can change height after the last seek. Let the scroll
+            // container finish layout before sending the next synthetic click.
+            for (Node? node = objects.GetParent(); node != null; node = node.GetParent())
+                if (node is ScrollContainer scroll) scroll.EnsureControlVisible(objects);
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            await Click(objects);
+            await Until(() => objects.GetPopup().Visible, "Opening the compact object selector");
+            await ChooseMenuItem(objects.GetPopup(),objectIndex);
             await Click(Find<Button>("StartJourney")); await Click(Find<Button>("PauseJourney"));
             var hole=Session.World.BlackHoles.Find(BlackHoleExperience.Featured[objectIndex])!;
             var story=BlackHoleExperience.FromSnapshot(Session.World,Session.World.Graph.Evaluate(epoch,Session.DeltaT),hole.Id);
             foreach(var chapter in story.Timeline.Chapters)
             {
                 await Click(Find<Button>("JourneyChapter_"+chapter.Id));
+                Require(renderer.GetViewport().Msaa3D == Viewport.Msaa.Disabled, "Lens rays must not pay for planet MSAA.");
                 Require(renderer.CompactLensVisible && Session[0].Navigation==story.CameraAt(chapter.Seconds) &&
                     Session[0].Epoch==epoch && Session[1]==other,"Every compact chapter must keep its safe local camera, scientific clock and the independent observer.");
                 using var image=await Capture(hole.Id.Value[11..]+"-"+chapter.Id+".png");
+                if (objectIndex == 2 && chapter.Id is "bh-approach" or "bh-ring" or "bh-close")
+                {
+                    CheckBinaryLimb(image, chapter.Id);
+                    if (System.Environment.GetEnvironmentVariable("SPACETANGENT_PROFILE_COMPACT") == "1")
+                    {
+                        await MeasureViews(output, "profile-" + chapter.Id);
+                        RenderingServer.ViewportSetMeasureRenderTime(renderer.GetViewport().GetViewportRid(), true);
+                    }
+                }
             }
             await Click(Find<Button>("JourneyChapter_bh-ring"));
             await Until(()=>renderer.GalacticSkyVisible,"Publishing the real galactic background at the compact object",90);
@@ -70,6 +87,7 @@ public partial class WorkspaceInputSmoke
             {
                 await Click(quality); await ChooseMenuItem(quality.GetPopup(),index);
                 using var image=await Capture(hole.Id.Value[11..]+"-quality-"+index+".png");
+                if (objectIndex == 2) CheckBinaryLimb(image, "quality-" + index);
                 double scale=renderer.GetViewport().Scaling3DScale;
                 GD.Print($"Compact quality state: requested={index}; scale={scale}; cameraSame={Session[0].Navigation==camera}; otherSame={Session[1]==other}; otherScale={_scene.Renderer(1).GetViewport().Scaling3DScale}; savedQuality={Session[0].Sky.CompactQuality}.");
                 Require(Math.Abs(scale-CompactObjectAppearance.RenderScale((CompactRenderQuality)index))<1e-6 &&
@@ -188,6 +206,34 @@ public partial class WorkspaceInputSmoke
             var image=renderer.GetViewport().GetTexture().GetImage();
             Require(image.SavePng(Path.Combine(output,filename))==Error.Ok,"The compact-object capture must save."); return image;
         }
+        // The bright binary limb used to be dotted with isolated dark pixels.
+        // Look for either polarity, but exclude a real edge with similar neighbours.
+        static void CheckBinaryLimb(Image image, string label)
+        {
+            int width = image.GetWidth(), height = image.GetHeight();
+            var data = image.GetData();
+            int channels = image.GetFormat() switch
+            {
+                Image.Format.Rgb8 => 3,
+                Image.Format.Rgba8 => 4,
+                _ => throw new InvalidOperationException("Expected an 8-bit colour capture.")
+            };
+            int Sum(int i) => data[i] + data[i + 1] + data[i + 2];
+            int stride = width * channels, isolated = 0;
+            for (int y = 1; y < height - 1; y++)
+            for (int x = 1; x < width - 1; x++)
+            {
+                int i = y * stride + x * channels;
+                int center = Sum(i), left = Sum(i - channels), right = Sum(i + channels);
+                int up = Sum(i - stride), down = Sum(i + stride);
+                if (center - Math.Max(Math.Max(left, right), Math.Max(up, down)) > 3 * 64 ||
+                    Math.Min(Math.Min(left, right), Math.Min(up, down)) - center > 3 * 64)
+                    isolated++;
+            }
+            GD.Print($"Binary limb {label}: {isolated} isolated contrast spikes.");
+            Require(isolated == 0, "The companion image must not produce isolated high-contrast pixels.");
+        }
+
         static double Changed(Image a,Image b)
         {
             double sum=0;int count=0;

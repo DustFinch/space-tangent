@@ -111,6 +111,8 @@ internal partial class SimulationViewport : Node3D
         _stars?.Close();
         _recordedStars?.Close();
         _planetOverview?.Close();
+        foreach (var mesh in _globeMeshes.Values) mesh.Dispose();
+        _globeMeshes.Clear();
         _skyPresentation?.Close();
         ReleaseImportedDrawingResources();
         CatalogueWorld = null;

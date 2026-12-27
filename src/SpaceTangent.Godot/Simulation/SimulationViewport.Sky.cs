@@ -46,7 +46,9 @@ internal partial class SimulationViewport
                 Sky = observer.Sky with { Labels = false, Stars = ArchivedGeometry is { StellarView: null, StarPoints.Count: 0 } && observer.Sky.Stars }
             };
         PrepareGalacticSky(observer, snapshot, deltaT);
+        _largestGlobe = 0;
         bool available = DrawScene(observer, snapshot, deltaT);
+        FitGlobeSampling();
         DrawBodyHorizon(snapshot, !observer.Sky.HideTerrain);
         DrawArchivedStars(ArchivedGeometry?.StellarView, observer.Epoch.ToJulianDate());
         DrawArchivedStarPoints(ArchivedGeometry?.StarPoints);

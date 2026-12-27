@@ -7,6 +7,70 @@ namespace SpaceTangent.Godot.Tests;
 
 public partial class WorkspaceInputSmoke
 {
+    private async Task ExerciseGlobeProfile(string directory)
+    {
+        string output = System.Environment.GetEnvironmentVariable("SPACETANGENT_JOURNEY_CAPTURE") ?? directory;
+        Directory.CreateDirectory(output);
+        var epoch = JulianInstant.FromJulianDate(2451545, TimeScale.Tdb);
+        string file = Path.Combine(directory, "globes.stscene");
+        Tree.Root.Size = new(1920, 1080);
+        foreach (var (left, right) in new[] { ("mars", "saturn"), ("mercury", "venus"), ("earth", "jupiter"), ("uranus", "neptune") })
+        {
+            var start = new ObserverView(epoch, CameraMode.Solar, new ObjectId("sol/earth"), false);
+            ScenarioFile.Save(file, new([start, start], true, 0, 0, Session.DeltaT));
+            Require(_scene.LoadScenario(file), "The two planetary views must load.");
+            for (int i = 0; i < 2; i++)
+            {
+                Session.OpenSpaceView(i);
+                Session.SelectObject(i, new ObjectId("sol/" + (i == 0 ? left : right)));
+                Require(Session[i].Navigation?.Target == Session[i].Selection || Session.ToggleTracking(i), "The body must be trackable.");
+                _scene.Seek(i, epoch);
+            }
+            await MeasureViews(output, left, right);
+            for (int i = 0; i < 2; i++)
+            {
+                var renderer = _scene.Renderer(i);
+                var id = Session[i].Selection!.Value;
+                var globe = id == new ObjectId("sol/earth") ? renderer.EarthOrbitGlobe : renderer.ActivityGlobe(id);
+                Require(globe.Visible && globe.Mesh is SphereMesh { RadialSegments: >= 128 } &&
+                    renderer.GetViewport().Msaa3D == Viewport.Msaa.Msaa4X, "Resolve the nearby planet silhouette.");
+                foreach (var layer in globe.GetChildren().OfType<MeshInstance3D>().Where(m => m.Mesh is SphereMesh))
+                    Require(layer.Mesh == globe.Mesh, "Atmosphere and surface must share the same tessellation.");
+            }
+            using var frame = GetViewport().GetTexture().GetImage();
+            Require(frame.SavePng(Path.Combine(output, left + "-" + right + ".png")) == Error.Ok, "Save the comparison.");
+        }
+    }
+
+    private async Task MeasureViews(string output, params string[] labels)
+    {
+        var views = labels.Select((_, i) => _scene.Renderer(i).GetViewport()).ToArray();
+        foreach (var view in views) RenderingServer.ViewportSetMeasureRenderTime(view.GetViewportRid(), true);
+        var times = labels.Select(_ => new List<double>()).ToArray();
+        for (int frame = 0; frame < 110; frame++)
+        {
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            if (frame < 30) continue;
+            for (int i = 0; i < views.Length; i++)
+            {
+                double ms = RenderingServer.ViewportGetMeasuredRenderTimeGpu(views[i].GetViewportRid());
+                if (double.IsFinite(ms) && ms > 0) times[i].Add(ms);
+            }
+        }
+        for (int i = 0; i < views.Length; i++)
+        {
+            var view = views[i];
+            using var image = view.GetTexture().GetImage();
+            string stem = Path.Combine(output, labels[i]);
+            Require(image.SavePng(stem + ".png") == Error.Ok, "Save the measured view.");
+            Require(times[i].Count >= 60, "GPU timing queries unavailable.");
+            File.WriteAllText(stem + ".json", System.Text.Json.JsonSerializer.Serialize(times[i]));
+            times[i].Sort();
+            GD.Print(FormattableString.Invariant($"GPU {labels[i]} {image.GetWidth()}x{image.GetHeight()} p50 {times[i][times[i].Count / 2]:F3} ms"));
+            RenderingServer.ViewportSetMeasureRenderTime(view.GetViewportRid(), false);
+        }
+    }
+
     private async Task ExercisePlanetNavigation(string directory)
     {
         if (Session.ViewCount == 1)

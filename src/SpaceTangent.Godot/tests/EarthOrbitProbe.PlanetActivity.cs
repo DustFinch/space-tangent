@@ -47,6 +47,13 @@ public partial class EarthOrbitProbe
                 viewport.Size = new(960, 540);
                 viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
                 for (int i = 0; i < 4; i++) await Frame();
+                if (body is 499 or 699)
+                {
+                    int segments = ((SphereMesh)globe.Mesh).RadialSegments;
+                    if (name == "near" && (segments < 256 || viewport.Msaa3D != Viewport.Msaa.Msaa4X) ||
+                        name == "far" && (segments > 64 || viewport.Msaa3D != Viewport.Msaa.Disabled))
+                        throw new InvalidOperationException($"Unexpected silhouette quality for {key}: {segments}, {viewport.Msaa3D}.");
+                }
                 using var active = viewport.GetTexture().GetImage();
                 if (active.GetSize() != viewport.Size || active.SavePng(Path.ChangeExtension(path, ".png")) != Error.Ok)
                     throw new IOException($"Could not capture {key}.");

@@ -137,6 +137,7 @@ internal partial class SimulationViewport
                 continue;
             float pole = (float)(planet.PolarRadiusKilometers / planet.RadiusKilometers);
             bool oriented = PlaceWorldGlobe(globe, snapshot, planet.Id, position, new(radius, radius * pole, radius));
+            FitGlobe(globe, radius);
             if (_planetRings.TryGetValue(planet.Id, out PlanetRingRendering? rings))
             {
                 Vector3d toSun = snapshot.SolarSystem!.Value.Sun.PositionKilometers - state.PositionKilometers;

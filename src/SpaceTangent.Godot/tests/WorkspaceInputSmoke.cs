@@ -88,6 +88,13 @@ public partial class WorkspaceInputSmoke : Node
                 exitCode = 0;
                 return;
             }
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_GLOBE_PROFILE_SMOKE_ONLY") == "1")
+            {
+                await ExerciseGlobeProfile(scratch.FullName);
+                GD.Print("SpaceTangent globe profile passed");
+                exitCode = 0;
+                return;
+            }
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_COMPACT_JOURNEY_SMOKE_ONLY") == "1")
             {
                 await ExerciseCompactJourneys(scratch.FullName);

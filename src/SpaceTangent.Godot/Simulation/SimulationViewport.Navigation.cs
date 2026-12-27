@@ -33,6 +33,44 @@ internal partial class SimulationViewport
     internal MeshInstance3D EarthOrbitGlobe => _navigationEarth;
     internal Camera3D NavigationCameraNode => _navigationCamera;
 
+    // One set per observer. Keep the globe, its clouds and its limb on identical
+    // triangles even when the other camera shows the same planet at another scale.
+    private readonly Dictionary<int, SphereMesh> _globeMeshes = new();
+    private float _focalPixels;
+    private float _largestGlobe;
+
+    private void FitGlobe(MeshInstance3D globe, float radius)
+    {
+        if (!globe.Visible || globe.Mesh is not SphereMesh current) return;
+        Vector3 offset = globe.Position - _navigationCamera.Position;
+        float pixels = _focalPixels * radius / MathF.Sqrt(Math.Max(1e-12f, offset.LengthSquared() - radius * radius));
+        if (pixels > 16 && offset.Dot(-_navigationCamera.Basis.Z) > -radius)
+            _largestGlobe = Math.Max(_largestGlobe, pixels);
+
+        // A projected circle loses about r*pi^2/(2*n^2) pixels between vertices.
+        // Leave a margin when zooming out so a small oscillation cannot flip tiers.
+        int segments = current.RadialSegments;
+        while (segments < 512 && pixels > segments * segments / 96f) segments *= 2;
+        while (segments > 64 && pixels < segments * segments / 512f) segments /= 2;
+        if (segments == current.RadialSegments) return;
+        if (!_globeMeshes.TryGetValue(segments, out var next))
+            _globeMeshes.Add(segments, next = new SphereMesh { Radius = 1, Height = 2,
+                RadialSegments = segments, Rings = segments / 2 });
+        globe.Mesh = next;
+        foreach (var child in globe.GetChildren())
+            if (child is MeshInstance3D layer && layer.Mesh == current)
+                layer.Mesh = next;
+    }
+
+    private void FitGlobeSampling()
+    {
+        var viewport = GetViewport();
+        // MSAA only resolves triangle coverage. Lens rays have their own sampling.
+        bool enabled = !CompactLensVisible && _largestGlobe > (viewport.Msaa3D == Viewport.Msaa.Disabled ? 24 : 16);
+        var target = enabled ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled;
+        if (viewport.Msaa3D != target) viewport.Msaa3D = target;
+    }
+
     private void InitializeNavigation()
     {
         _navigationCamera = new Camera3D { Fov = 49, Near = .02f, Far = NavigationFar, KeepAspect = Camera3D.KeepAspectEnum.Height };
@@ -94,6 +132,7 @@ internal partial class SimulationViewport
             (float)Math.Sin(elevation),
             (float)(Math.Cos(elevation) * Math.Cos(azimuth)));
         _navigationCamera.Fov = (float)fieldOfView;
+        _focalPixels = GetViewport().GetVisibleRect().Size.Y / (2 * MathF.Tan(_navigationCamera.Fov * MathF.PI / 360));
         _navigationCamera.Near = .02f;
         if (pose.Placement is not null)
         {
@@ -193,6 +232,7 @@ internal partial class SimulationViewport
             Vector3d towardEye = (pose.AnchorKilometers - position) + placement.OffsetKilometers;
             node.Visible = parentId is not { } parent ||
                 DrawReflectedBody(id, parent, physicalRadius, albedo, new Color(tint), snapshot, towardEye, position, node.Position, radius);
+            FitGlobe(node, radius);
             if (sky.Labels)
             {
                 string name = PlanetCatalogue.Find(id)?.Name ?? (id == SolarSystemSample.SunId ? "Sun" : "Moon");

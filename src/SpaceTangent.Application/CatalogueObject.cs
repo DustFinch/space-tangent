@@ -129,7 +129,7 @@ public sealed class ObjectCatalogue
     }
 
     public CatalogueObject? Find(ObjectId id) => _byId.GetValueOrDefault(id) ??
-        (_distantStars?.Find(id) is { } star ? new(star.Id, star.Name, CatalogueKind.Star) { Aliases = star.Aliases } : null);
+        ((_distantStars?.Find(id) ?? FlightStars.Find(id)) is { } star ? new(star.Id, star.Name, CatalogueKind.Star) { Aliases = star.Aliases } : null);
 
     private static ObjectId? DistantDesignation(string query)
     {

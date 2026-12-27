@@ -7,6 +7,27 @@ namespace SpaceTangent.Application.Tests;
 
 public sealed class FreeFlightScaleTests
 {
+    [Fact]
+    public void StandaloneFlightHasSelectableStarsWithMeasuredParallax()
+    {
+        var session = SharedClockTests.Create();
+        var field = FlightStars.For(session.World);
+        Assert.Equal(17525, field.Stars.Count);
+        foreach (var prefix in new[] { "hip/", "hyg/" })
+        {
+            var row = field.Stars.First(item => item.Id.Value.StartsWith(prefix, StringComparison.Ordinal));
+            Assert.Equal(row.Name, session.World.Catalogue.Find(FlightStars.Target(field, row.Id))?.Name);
+        }
+        var star = field.Stars.MinBy(row => row.DistanceParsecs)!;
+        var id = FlightStars.Target(field, star.Id);
+        Assert.StartsWith("flight/", id.Value);
+        session.SelectObject(0, id);
+        var snapshot = session.World.Graph.Evaluate(session[0].Epoch);
+        Assert.True(session.World.TryNavigationState(id, snapshot, out var state, session.DeltaT));
+        Assert.Equal(star.StateAt(snapshot.Epoch).PositionKilometers + session.World.StellarOrigin, state.PositionKilometers);
+        Assert.Equal(star.RadiusKilometers, session.World.TargetRadiusKilometers(id));
+    }
+
     [Theory]
     [InlineData(30)]
     [InlineData(60)]

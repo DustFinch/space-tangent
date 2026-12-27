@@ -133,7 +133,7 @@ public sealed partial class SimulationWorld
         return false;
     }
 
-    public StellarEntry? FindStellarTarget(ObjectId id) => Stellar.Find(Exoplanets.CanonicalHost(id)) ?? Exoplanets.FindHost(id) ?? DistantStars?.Find(id);
+    public StellarEntry? FindStellarTarget(ObjectId id) => Stellar.Find(Exoplanets.CanonicalHost(id)) ?? Exoplanets.FindHost(id) ?? DistantStars?.Find(id) ?? FlightStars.Find(id);
 
     private CartesianState PlaceStar(StellarEntry star, JulianInstant epoch)
     {

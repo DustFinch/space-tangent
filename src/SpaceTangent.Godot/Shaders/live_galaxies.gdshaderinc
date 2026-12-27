@@ -191,6 +191,12 @@ vec3 live_galaxy_radiance(vec3 equatorial_ray) {
     if (spans[3].y > spans[3].x) local = live_association(origins[3],rays[3]);
     if (spans[0].y > spans[0].x)
         local += live_association(live_eye, ray)*smoothstep(.16,.55,length(live_eye-vec3(-8.178,0.0,.0208)));
+    // A broader, dimmer population in the same disk frame bridges the
+    // observed solar neighbourhood and the unresolved light of the arms.
+    if (arm_detail > .001 && spans[0].y > spans[0].x) {
+        vec3 wide = live_association(live_eye * .24, ray);
+        local += arm_detail * wide * (.025 + .22 * min(1.,light.b));
+    }
     // Display gain for the distant disk as it resolves against the intergalactic sky.
     float distant = smoothstep(40.0,180.0,length(live_eye));
     return light * (.006 + .012*distant + .007*smoothstep(8.0,28.0,length(live_eye))*(1.0-distant)) + local;

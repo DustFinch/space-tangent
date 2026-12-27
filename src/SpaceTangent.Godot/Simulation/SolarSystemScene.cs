@@ -530,6 +530,8 @@ public partial class SolarSystemScene : Control
     private void SetSkyVisibility(ObserverSkyVisibility visible)
     {
         var session = Session!;
+        if (visible.DeepSky != session[_active].Sky.DeepSky)
+            _views[_active].Renderer.SuppressAutomaticSky = !visible.DeepSky;
         session.SetSkyLayers(_active, session[_active].Sky with
         {
             Stars = visible.Stars, Labels = visible.Labels, EquatorialGrid = visible.EquatorialGrid,

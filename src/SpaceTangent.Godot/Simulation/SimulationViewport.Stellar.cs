@@ -64,7 +64,7 @@ internal partial class SimulationViewport
         DrawDeepSky(world, pose, sky, eye, units, project);
         DrawExoplanets(world, pose, snapshot, placementOffset, units, sky.Labels, project);
         DrawDemoWorlds(pose, snapshot, units, sky, project);
-        Stars.DrawFieldIfVisible(eye, snapshot.Epoch, world, pose.Target, sky.Stars);
+        Stars.DrawFieldIfVisible(eye, snapshot.Epoch, world, pose.Target, sky.Stars && _starGain == 0);
     }
 
     private ObjectId? PickDistantStar(Vector2 point) => Stars.Pick(point);

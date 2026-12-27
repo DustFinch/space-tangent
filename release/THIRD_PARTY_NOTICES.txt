@@ -45,6 +45,9 @@ The meteor shower table derives from Stellarium v26.3 MeteorShowers
 under GPL-2.0-or-later. See COPYING.txt and licenses/ATTRIBUTION.txt.
 
 HYG v4.1 by David Nash / Astronexus, filtered and adapted under CC BY-SA 4.0.
+FlightStars.gz also retains stars within 24 parsecs or V <= 7 from that table.
+The subset remains CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+https://github.com/astronexus/HYG-Database/blob/c7f7f883fe678cc7680169a50ccd7dcc49b060ce/hyg/CURRENT/hygdata_v41.csv
 Constellation lines from Olaf Frohn's d3-celestial under BSD-3-Clause.
 See licenses/ATTRIBUTION.txt, licenses/HYG-LICENSE.txt,
 licenses/cc-by-sa-4.0.txt and licenses/LINES-LICENSE.txt.

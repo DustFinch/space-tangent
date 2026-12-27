@@ -20,6 +20,8 @@ public partial class WorkspaceInputSmoke
         var start = original.Navigation!.Value;
         var snapshot = Session.World.Graph.Evaluate(original.Epoch);
         var attitude = start.ResolvePlacement(snapshot, Session.DeltaT);
+        const double ly = SpaceTangent.Core.Observing.StellarEntry.KilometersPerLightYear;
+        const double mpc = UniverseJourney.Megaparsec;
         const double au = 149597870.7;
         await Capture("earth");
         Scroll(1);
@@ -27,13 +29,21 @@ public partial class WorkspaceInputSmoke
         await KeyPress(Key.Escape);
         foreach (var (name, distance) in new (string, double)[]
         {
-            ("moon", 1200000), ("inner", 4.5 * au), ("giants", 25 * au), ("solar", 82 * au)
+            ("moon", 1200000), ("inner", 4.5 * au), ("giants", 25 * au), ("solar", 82 * au),
+            ("belt", .01 * ly), ("near", 1 * ly), ("stars", 32 * ly), ("localstars", 200 * ly),
+            ("arm", 2000 * ly), ("innerdisk", 24000 * ly), ("disk", .043 * mpc),
+            ("group", 1.8 * mpc), ("virgo", 28 * mpc), ("local", 54 * mpc),
+            ("basin", 145 * mpc), ("wall", 435 * mpc), ("web", 885 * mpc)
         })
         {
             var current = Session[0].Navigation!.Value;
             Require(Session.DollyManual(0, distance / current.RangeKilometers), "Cannot position " + name);
             _scene.Advance(0, 0);
             await Capture(name);
+            if (name == "stars")
+                Require(renderer.FieldVisible && renderer.LiveGalacticVolumeVisible, "Missing parallax or spiral disk");
+            if (name == "disk")
+                Require(!renderer.FieldVisible && renderer.LiveGalacticVolumeVisible, "Foreground stars did not fade");
             var camera = Session[0].Navigation!.Value;
             Require((camera.ResolvePlacement(snapshot, Session.DeltaT).Forward - attitude.Forward).Length < 1e-10 &&
                 camera.AnchorKilometers == start.AnchorKilometers && Session[0].Epoch == original.Epoch,

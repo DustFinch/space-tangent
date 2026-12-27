@@ -134,7 +134,17 @@ public partial class WorkspaceInputSmoke
 
         Scroll(90);
         await Traverse(true);
-        await KeyPress(Key.Escape);
+        await Capture("limit");
+        var limit = Session[0].Navigation!.Value;
+        Scroll(12);
+        await Capture("limit-repeat");
+        Require(Session[0].Navigation == limit && Session[0].EffectiveFieldOfView == original.EffectiveFieldOfView &&
+            Math.Abs(limit.RangeKilometers / mpc - 1389.72) < 1e-8, "Extra wheel input changed the survey framing");
+        using (var screen = Tree.Root.GetTexture().GetImage())
+            screen.SavePng(Path.Combine(output, "space-limit-ui.png"));
+        Scroll(-1);
+        await Until(() => Session[0].Navigation!.Value.RangeKilometers < limit.RangeKilometers,
+            "Reversing the wheel from the survey overview");
         Scroll(-90);
         await Traverse(false);
         await KeyPress(Key.Escape);
@@ -167,7 +177,7 @@ public partial class WorkspaceInputSmoke
                     CheckLight(frame, range);
                     samples++;
                 }
-                if (outward ? range >= 435 * mpc : range <= 21100) break;
+                if (outward ? range >= FlightZoom.MaxManualRange * (1 - 1e-12) : range <= 21100) break;
             }
             Require(samples >= 5, "Too few flight samples");
             gpu.Sort();

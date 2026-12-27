@@ -228,8 +228,9 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
             }
             if (Math.Abs(controls.CameraDollyRate) > .001)
             {
-                changed |= session.DollyManual(index, Math.Exp(controls.CameraDollyRate * integrated));
-                controls.CameraDollyRate *= decay;
+                bool moved = session.DollyManual(index, Math.Exp(controls.CameraDollyRate * integrated));
+                changed |= moved;
+                controls.CameraDollyRate = moved ? controls.CameraDollyRate * decay : 0;
             }
         }
         return changed;

@@ -11,6 +11,10 @@ public sealed class FlightZoom
     // Scale both the queued log distance and its speed limit so a wheel
     // gesture travels less without extending the time spent coasting.
     public const double WheelGain = 1d / 3;
+
+    // At the default 49-degree field the two survey caps still fill most of
+    // the viewport height. Keep the larger camera domain for imported poses.
+    public const double MaxManualRange = 1389.72 * UniverseJourney.Megaparsec;
     private const double SeekRate = 7;
     internal const double WheelRate = SeekRate * WheelGain;
     private bool _seeking;
@@ -78,6 +82,13 @@ public sealed partial class SimulationSession
         if (!(factor > 0) || !double.IsFinite(factor) || factor == 1 || InShip(view)) return false;
         var observer = _views[view];
         if (observer.Navigation is not { } camera) return false;
+        if (factor > 1)
+        {
+            // A saved camera beyond the wheel limit can still move back in
+            // gradually. Never pull it inward in response to an outward tick.
+            if (camera.RangeKilometers >= FlightZoom.MaxManualRange) return false;
+            factor = Math.Min(factor, FlightZoom.MaxManualRange / camera.RangeKilometers);
+        }
         if (camera.Target.HasValue || camera.Placement is not { UsesFrame: false } pose)
         {
             AdjustCamera(view, 0, 0, factor);

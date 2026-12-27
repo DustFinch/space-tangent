@@ -9,7 +9,9 @@ footprint has missing directions. Do not interpret every gap as a cosmic void.
 
 Start in Space and roll the wheel down to move away from Earth. A burst of
 wheel ticks accelerates travel. Roll up to turn back, hold Shift for small
-adjustments or press Escape to brake. The field of view stays fixed. Drag
+adjustments or press Escape to brake. Wheel travel stops at 1,389.72 Mpc
+to keep the two survey regions legible at the default 49° field of view.
+An older scene beyond that distance can still zoom back in gradually. Drag
 with the left button to orbit and with the right to look around.
 
 WASD moves in the plane of the camera's forward and right axes. Q and E move

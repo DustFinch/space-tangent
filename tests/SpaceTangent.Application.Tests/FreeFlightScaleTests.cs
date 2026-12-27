@@ -147,6 +147,42 @@ public sealed class FreeFlightScaleTests
             _source.Sample(epoch) with { Earth = new(new(1e7, 0, 0), default) };
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ManualZoomStopsAtTheSurveyOverviewAndImmediatelyReturns(bool detached)
+    {
+        var session = SharedClockTests.Create();
+        session.OpenSpaceView(0);
+        if (detached) session.StartFreeFlight(0);
+        var original = session[0];
+        var snapshot = session.World.Graph.Evaluate(original.Epoch);
+        var forward = original.Navigation!.Value.ResolvePlacement(snapshot, session.DeltaT).Forward;
+        Assert.True(session.DollyManual(0, 1e22));
+        var far = session[0].Navigation!.Value;
+        Assert.Equal(1389.72, far.RangeKilometers / UniverseJourney.Megaparsec, 8);
+        Assert.Equal(forward, far.ResolvePlacement(snapshot, session.DeltaT).Forward);
+        Assert.Equal(original.EffectiveFieldOfView, session[0].EffectiveFieldOfView);
+        Assert.False(session.DollyManual(0, 1.5));
+        Assert.Equal(far, session[0].Navigation);
+        Assert.True(session.DollyManual(0, .98));
+        Assert.Equal(far.RangeKilometers * .98, session[0].Navigation!.Value.RangeKilometers);
+    }
+
+    [Fact]
+    public void OlderViewsOutsideTheWheelLimitKeepTheirRangeUntilZoomingIn()
+    {
+        var session = SharedClockTests.Create();
+        session.OpenSpaceView(0);
+        var view = session[0];
+        var far = view.Navigation!.Value with { RangeKilometers = 2100 * UniverseJourney.Megaparsec };
+        session.RestoreScenario(new([view with { Navigation = far }], false, 0, 0, session.DeltaT));
+        Assert.False(session.DollyManual(0, 1.05));
+        Assert.Equal(far, session[0].Navigation);
+        Assert.True(session.DollyManual(0, .99));
+        Assert.Equal(far.RangeKilometers * .99, session[0].Navigation!.Value.RangeKilometers);
+    }
+
     [Fact]
     public void ManualDollyCannotEnterTheEarthOrAffectAnotherView()
     {

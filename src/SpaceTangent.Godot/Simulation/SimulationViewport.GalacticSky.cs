@@ -20,11 +20,14 @@ internal partial class SimulationViewport
     private Texture2D? _galacticTexture;
     private bool _hasZodiacalMap;
     private int _volumetricNeighbours;
+    private static readonly ObjectId MilkyWayId = new("dso/milky-way");
     private static readonly ObjectId[] NearbyGalaxyIds = [new("dso/lmc"), new("dso/smc"), new("dso/m31")];
 
     internal bool IsVolumetricGalaxy(ObjectId id)
     {
         if (_renderResourcesClosed) return false;
+        // Both sky paths supply the home disk. Keep the catalogue fallback while a map is pending.
+        if (id == MilkyWayId) return _liveGalacticVolume || _galacticTexture is not null;
         int index = Array.IndexOf(NearbyGalaxyIds, id);
         return index >= 0 && (_volumetricNeighbours & (1 << index)) != 0;
     }

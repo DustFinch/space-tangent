@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Interactive illustrative density. Catalogue centres/axes and neighbour profiles come from GalacticLight.
+const vec3 HOME_EXTENT = vec3(22.0, 22.0, 4.0);
 uniform bool live_galaxies = false;
 uniform vec3 live_eye;
 uniform int live_steps = 64;
@@ -40,7 +41,7 @@ float live_noise(vec3 p) {
         mix(live_hash(cell + vec3(0.0, 1.0, 1.0)), live_hash(cell + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
 }
 
-vec4 live_density(vec3 p, int galaxy) {
+vec4 live_density(vec3 p, int galaxy, float outside) {
     if (galaxy == 0) {
         float radius = length(p.xy);
         float inner = smoothstep(1.5, 4.0, radius);
@@ -48,6 +49,8 @@ vec4 live_density(vec3 p, int galaxy) {
         float thick = 0.12 * inner * exp(-(radius - 8.178) / 2.0) * exp(-abs(p.z) / 0.9);
         float ridges = live_noise(p * .61) - .5;
         float phase = .21*ridges + .12*sin(radius*.9) + atan(p.y, p.x) - log(max(radius, 0.1) / 8.178) / tan(radians(12.0));
+        // Uneven pitch and broken spurs keep the four arms distinct at large radii.
+        phase += .12 * sin(2.0 * phase + radius * .42) + .11 * ridges + .08 * sin(p.x * .64 + p.y * .38);
         float arm_distance = abs(fract((phase - PI - PI * 0.25) / (PI * 0.5) + 0.5) - 0.5) * PI * 0.5 * radius * sin(radians(12.0));
         float arms = exp(-arm_distance * arm_distance / (0.55 * 0.55)) * inner;
         float pockets = smoothstep(.44,.8, live_noise(p*2.7) + .23*ridges);
@@ -59,6 +62,27 @@ vec4 live_density(vec3 p, int galaxy) {
         float dust = exp(-(radius - 8.178) / 3.2) * exp(-abs(p.z) / 0.12) * (0.3 + arms * 1.6) * (0.3 + live_noise(p * 3.0));
         dust *= .45 + 2.8*smoothstep(.35,.68,live_noise(p*1.6)+.25*ridges);
         dust *= smoothstep(0.07, 0.2, length(p - vec3(-8.178, 0.0, 0.0208)));
+        // Fade in the unresolved stellar population as the observer leaves the disk.
+        // Sample in galactocentric coordinates so the knots stay anchored during flight.
+        if (outside > 0.0) {
+            float grain = live_noise(vec3(p.xy * 7.5, p.z * 1.8));
+            float wisps = live_noise(vec3(p.xy * 1.8, p.z * .8)) + .44 * (grain - .5);
+            float knots = smoothstep(.5, .85, wisps);
+            float spine = exp(-arm_distance * arm_distance / .12);
+            float lane = smoothstep(.25, .75, wisps + .18 * ridges);
+            float burst = exp(-dot(q / vec3(1.4, .94, .64), q / vec3(1.4, .94, .64)));
+            float band = mix(.49, 1.0, spine) * (1.0 + .68 * cos(2.0 * phase - .5 * PI));
+            float stars = arms * band * exp((8.178 - radius) / 4.2 - abs(p.z) / .23);
+            vec3 tint = mix(vec3(.29, .55, 1.0), vec3(1.0, .35, .43), smoothstep(.70, .92, grain));
+            vec3 resolved = vec3(1.0, .74, .44) * (86.0 * burst + 1.5 * bar);
+            resolved += tint * stars * (5.0 + 70.0 * knots) * (.44 + grain);
+            resolved += vec3(.83, .78, .73) * disk * (1.0 + 3.0 * wisps);
+            resolved += vec3(.45, .54, .77) * disk * (1.25 + 4.0 * knots);
+            // Fade before the integration boundary, including in the inclined view from M31.
+            float rim = 1.0 - smoothstep(.54, .98, length(p / HOME_EXTENT));
+            light = mix(light, (light + resolved) * rim * rim, outside);
+            dust *= mix(1.0, .12 + .64 * lane, outside);
+        }
         return vec4(light, dust);
     }
     int i = galaxy - 1;
@@ -121,7 +145,7 @@ vec3 live_galaxy_radiance(vec3 equatorial_ray) {
     int order[4];
     origins[0] = live_eye;
     rays[0] = ray;
-    spans[0] = live_intersection(live_eye, ray, vec3(22.0, 22.0, 4.0));
+    spans[0] = live_intersection(live_eye, ray, HOME_EXTENT);
     order[0] = 0;
     for (int i = 0; i < 3; i++) {
         vec3 minor = cross(live_normals[i], live_majors[i]);
@@ -140,6 +164,7 @@ vec3 live_galaxy_radiance(vec3 equatorial_ray) {
     }
     vec3 light = vec3(0.0);
     vec3 transmission = vec3(1.0);
+    float outside = smoothstep(1.0, 7.0, max(abs(live_eye.z), length(live_eye.xy) - 16.0));
     int steps = clamp(live_steps, 32, 96);
     for (int volume = 0; volume < 4; volume++) {
         int i = order[volume];
@@ -149,7 +174,7 @@ vec3 live_galaxy_radiance(vec3 equatorial_ray) {
         for (int step = 0; step < 96; step++) {
             if (step >= steps || max(transmission.r, max(transmission.g, transmission.b)) < 0.001) break;
             vec3 p = origins[i] + rays[i] * (span.x + (float(step) + 0.5) * width);
-            vec4 source = live_density(p, i);
+            vec4 source = live_density(p, i, outside);
             vec3 extinction = vec3(0.75, 1.0, 1.32) * (0.921 * source.a);
             vec3 attenuate = exp(-extinction * width);
             vec3 integral = vec3(width);

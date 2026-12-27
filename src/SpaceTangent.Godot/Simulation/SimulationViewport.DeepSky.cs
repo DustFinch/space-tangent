@@ -58,7 +58,10 @@ internal partial class SimulationViewport
         int shown = 0, considered = 0;
         foreach (var (body, center, _) in _deepSkyCandidates)
         {
-            // Volumes have a separate four-slot pool; they must not remove the CPU candidate budget.
+            // A galaxy already supplied by the sky needs a mesh slot only for its label.
+            bool volumetric = body.Kind == DeepSkyKind.Galaxy && IsVolumetricGalaxy(body.Id);
+            if (volumetric && !sky.Labels) continue;
+            // Nebula volumes have a separate four-slot pool. Bound their CPU candidates too.
             if (considered++ == MaximumDeepSkyMeshes) break;
             var (position, scale) = project(center);
             float radius = (float)(body.RadiusKilometers * scale / units);
@@ -87,7 +90,7 @@ internal partial class SimulationViewport
                 profile.SetShaderParameter("elliptical", elliptical);
                 profile.SetShaderParameter("concentration", (float)body.KingConcentration);
             }
-            if (IsVolumetricGalaxy(body.Id))
+            if (volumetric)
                 mesh.Hide();
             else
                 mesh.Show();

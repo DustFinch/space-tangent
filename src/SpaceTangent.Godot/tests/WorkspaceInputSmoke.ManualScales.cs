@@ -44,6 +44,36 @@ public partial class WorkspaceInputSmoke
                 Require(renderer.FieldVisible && renderer.LiveGalacticVolumeVisible, "Missing parallax or spiral disk");
             if (name == "disk")
                 Require(!renderer.FieldVisible && renderer.LiveGalacticVolumeVisible, "Foreground stars did not fade");
+            if (name == "stars" || name == "virgo")
+            {
+                var size = viewport.GetVisibleRect().Size;
+                var basis = viewport.GetCamera3D().GlobalBasis;
+                var pose = Session[0].Navigation!.Value;
+                var eye = pose.AnchorKilometers - Session.World.StellarOrigin + attitude.OffsetKilometers *
+                    (distance / start.RangeKilometers);
+                double focal = size.Y / (2 * Math.Tan(Math.PI * Session[0].EffectiveFieldOfView / 360));
+                bool picked = false;
+                var field = FlightStars.For(Session.World);
+                int count = name == "stars" ? field.Stars.Count : UniverseSurvey.Regional.Count;
+                for (int i = 0; i < count; i++)
+                {
+                    if (name == "stars" && field.Stars[i].VisualMagnitude > 6) continue;
+                    var d = (name == "stars" ? field.Stars[i].StateAt(snapshot.Epoch).PositionKilometers :
+                        UniverseSurvey.Regional[i].Megaparsecs * mpc) - eye;
+                    var ray = basis.Inverse() * new Vector3((float)(d.X / distance), (float)(d.Z / distance), (float)(-d.Y / distance));
+                    if (ray.Z >= 0) continue;
+                    var pixel = size * .5f + new Vector2(ray.X, -ray.Y) * (float)(-focal / ray.Z);
+                    if (!viewport.GetVisibleRect().Grow(-8).HasPoint(pixel)) continue;
+                    var id = name == "stars" ? FlightStars.Target(field, field.Stars[i].Id) : UniverseSurvey.Target(1, i);
+                    if (renderer.PickObject(pixel) != id) continue;
+                    Session.SelectObject(0, id);
+                    GD.Print($"Picked {id.Value} at {pixel}");
+                    picked = true;
+                    break;
+                }
+                Require(picked, "Cannot pick a visible point in " + name);
+                Session.SelectObject(0, original.Selection!.Value);
+            }
             var camera = Session[0].Navigation!.Value;
             Require((camera.ResolvePlacement(snapshot, Session.DeltaT).Forward - attitude.Forward).Length < 1e-10 &&
                 camera.AnchorKilometers == start.AnchorKilometers && Session[0].Epoch == original.Epoch,

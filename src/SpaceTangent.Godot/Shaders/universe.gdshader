@@ -13,6 +13,7 @@ uniform float slice;
 uniform float reveal;
 uniform int style;
 uniform int shell;
+uniform bool manual = false;
 varying vec3 tint;
 varying float strength;
 
@@ -46,6 +47,14 @@ void vertex() {
     if (shell == 2) signal *= mix(.63, .93, slice) * (1.0 + .62 * web);
     if (style == 0) signal *= .62;
     if (style == 2) signal *= .84;
+    // A free view looks through the entire survey instead of a narrow slice.
+    // Fade distant, overlapping populations without discarding either cap.
+    if (manual) {
+        if (shell == 2) signal *= mix(.64,.26,web);
+        if (shell == 1) signal *= .88;
+        float close_up = 1.0 - smoothstep(.06,.32,depth);
+        size = mix(size, min(pixels * .6, 105.), close_up);
+    }
     strength = signal;
     tint = mix(vec3(.24,.56,1.0), vec3(1.0,.62,.27), smoothstep(.26,.9,warm));
     if (style == 2) tint = mix(vec3(.28,.65,.95),vec3(1.0,.58,.21),

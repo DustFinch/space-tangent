@@ -130,6 +130,11 @@ public sealed partial class SimulationWorld
             state = new(deepSky.PositionKilometers + StellarOrigin, default);
             return true;
         }
+        if (UniverseSurvey.Find(id) is { } galaxy)
+        {
+            state = new(galaxy.Position * UniverseJourney.Megaparsec + StellarOrigin, default);
+            return true;
+        }
         return false;
     }
 
@@ -143,6 +148,7 @@ public sealed partial class SimulationWorld
 
     public double TargetRadiusKilometers(ObjectId id) =>
         FindSurfaceSite(id)?.ScaleKilometers ?? StarRadius(FindStellarTarget(id)) ?? DeepSky.Find(id)?.RadiusKilometers ??
+        UniverseSurvey.Find(id)?.Radius * UniverseJourney.Megaparsec ??
         Exoplanets.Find(id)?.RadiusKilometers ?? DemoWorlds.Find(id)?.RadiusKilometers ??
         _sscById.GetValueOrDefault(id)?.Definition.RadiusKilometers ??
         MissionNavigationRadius(id) ?? BlackHoles.Find(id)?.SchwarzschildRadiusKilometers ??

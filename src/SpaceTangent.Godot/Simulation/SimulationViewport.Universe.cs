@@ -33,7 +33,35 @@ internal partial class SimulationViewport
         private UniverseGuide? _guide;
 
         public bool Guided => _enabled;
-        public ObjectId? Pick(Vector2 point) => _guide?.Pick(point);
+        private Vector3d _eye;
+        private Basis _basis;
+        private Vector2 _size;
+        private float _tangent;
+        private double _distance;
+        private bool _canPick;
+
+        public ObjectId? Pick(Vector2 point)
+        {
+            if (_guide?.Pick(point) is { } mark) return mark;
+            if (!_canPick) return null;
+            // Do the screen-space query only on a click. A hidden survey shell
+            // cannot intercept clicks intended for a foreground object.
+            var picker = new PointPicker(point, _basis, _tangent, _size);
+            int shell = -1, row = -1;
+            for (int layer = 0; layer < _layers.Length; layer++)
+            {
+                if (_layers[layer]?.Node.Visible != true) continue;
+                var points = UniverseSurvey.Shell(layer);
+                for (int i = 0; i < points.Count; i++)
+                {
+                    var p = points[i].Megaparsecs;
+                    if (!picker.Near(p - _eye, out double error) || _distance < .105 * p.Length) continue;
+                    picker.Accept(error);
+                    (shell, row) = (layer, i);
+                }
+            }
+            return row < 0 ? null : UniverseSurvey.Target(shell, row);
+        }
 
         public void Set(double seconds, UniverseDisplay mode)
         {
@@ -50,6 +78,7 @@ internal partial class SimulationViewport
 
         public void ClearFrame()
         {
+            _canPick = false;
             _guide?.Hide();
             foreach (var layer in _layers) layer?.Node.Hide();
         }
@@ -63,12 +92,15 @@ internal partial class SimulationViewport
                 ClearFrame();
                 return;
             }
-            double mpc = pose.RangeKilometers / UniverseJourney.Megaparsec;
+            double mpc = manual ? eye.Length : pose.RangeKilometers / UniverseJourney.Megaparsec;
+            // At a distant target the local orbit radius can be tiny while
+            // the observer still sits hundreds of Mpc from the Solar System.
+            mpc = Math.Max(1e-22, mpc);
             // A saved camera or Stay here retains the galaxy layer, but no running tour or guides.
             if (!_enabled)
             {
                 _mode = UniverseDisplay.Cinematic;
-                _seconds = UniverseJourney.TimeAtRadius(pose.RangeKilometers);
+                _seconds = UniverseJourney.TimeAtRadius(mpc * UniverseJourney.Megaparsec);
             }
             var size = owner.GetViewport().GetVisibleRect().Size;
             var basis = camera.GlobalBasis;
@@ -80,7 +112,9 @@ internal partial class SimulationViewport
                 canvas.AddChild(_guide);
                 _guide.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             }
-            if (!_enabled && !manual) _guide?.Hide();
+            _canPick = manual && view.Sky.DeepSky && mpc > .04;
+            (_eye, _basis, _size, _tangent, _distance) = (eye, basis, size, tangent, mpc);
+            if (!_enabled && !manual || manual && !view.Sky.DeepSky && _seconds >= 220) _guide?.Hide();
             else _guide!.UpdatePose(snapshot, owner.CatalogueWorld!.StellarOrigin, eye, basis, tangent,
                 _seconds, _mode, mpc, owner._universeClean, manual, !view.Sky.HideOrbits);
             if (!view.Sky.DeepSky)
@@ -88,7 +122,7 @@ internal partial class SimulationViewport
                 foreach (var layer in _layers) layer?.Node.Hide();
                 return;
             }
-            double slice = _mode == UniverseDisplay.Observed ? 0 :
+            double slice = manual || _mode == UniverseDisplay.Observed ? 0 :
                 UniverseJourney.Blend(_seconds, 565, 630) * (1 - .06 * UniverseJourney.Blend(_seconds, 665, 717));
             for (int i = 0; i < _layers.Length; i++)
             {
@@ -104,12 +138,8 @@ internal partial class SimulationViewport
                     continue;
                 }
                 var (node, shader) = _layers[i] ??= Create(i);
-                shader.SetShaderParameter("eye", new Vector3((float)eye.X, (float)eye.Y, (float)eye.Z));
-                shader.SetShaderParameter("look", Icrs(-basis.Z));
-                shader.SetShaderParameter("east", Icrs(basis.X));
-                shader.SetShaderParameter("north", Icrs(basis.Y));
-                shader.SetShaderParameter("screen_size", size);
-                shader.SetShaderParameter("tangent", tangent);
+                PointCamera(shader, eye, basis, tangent, size);
+                shader.SetShaderParameter("manual", manual);
                 shader.SetShaderParameter("scale_mpc", (float)mpc);
                 shader.SetShaderParameter("reveal", (float)reveal);
                 shader.SetShaderParameter("slice", (float)slice);
@@ -118,18 +148,14 @@ internal partial class SimulationViewport
             }
         }
 
-        private static Vector3 Icrs(Vector3 v) => new(v.X, -v.Z, v.Y);
-
         private (MultiMeshInstance3D, ShaderMaterial) Create(int index)
         {
-            var points = index switch { 0 => UniverseSurvey.Nearby, 1 => UniverseSurvey.Regional, _ => UniverseSurvey.Distant };
-            var shader = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/universe.gdshader") };
+            var points = UniverseSurvey.Shell(index);
+            var node = owner.CreatePointField("universe");
+            var shader = (ShaderMaterial)node.MaterialOverride;
             shader.SetShaderParameter("shell", index);
-            var mesh = new MultiMesh
-            {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true,
-                Mesh = new QuadMesh { Size = Vector2.One }, InstanceCount = points.Count
-            };
+            var mesh = node.Multimesh;
+            mesh.InstanceCount = points.Count;
             // Use one upload per shell. The shader projects the equatorial positions directly,
             // keeping ordinary scene coordinates out of the megaparsec calculations.
             var buffer = new float[points.Count * 16];
@@ -144,12 +170,6 @@ internal partial class SimulationViewport
                 buffer[offset + 15] = point.Warmth + point.Light / 256f;
             }
             mesh.Buffer = buffer;
-            var node = new MultiMeshInstance3D
-            {
-                Multimesh = mesh, MaterialOverride = shader, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                CustomAabb = new Aabb(-Vector3.One * 10000, Vector3.One * 20000)
-            };
-            owner.AddChild(node);
             return (node, shader);
         }
     }

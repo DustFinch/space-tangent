@@ -5,6 +5,34 @@ namespace SpaceTangent.Application.Tests;
 
 public sealed class UniverseSurveyTests
 {
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 26931)]
+    [InlineData(2, 187800)]
+    public void SurveyAddressesResolveForSelectionTrackingAndApproach(int shell, int row)
+    {
+        var session = SharedClockTests.Create();
+        var id = UniverseSurvey.Target(shell, row);
+        var snapshot = session.World.Graph.Evaluate(session[0].Epoch);
+        session.OpenSpaceView(0);
+        session.SelectObject(0, id);
+        Assert.Equal(CatalogueKind.Galaxy, session.World.Catalogue.Find(id)!.Kind);
+        Assert.True(session.World.TryNavigationState(id, snapshot, out var state, session.DeltaT));
+        Assert.Equal(UniverseSurvey.Shell(shell)[row].Megaparsecs * UniverseJourney.Megaparsec +
+            session.World.StellarOrigin, state.PositionKilometers);
+        Assert.True(session.GoToSelection(0));
+        Assert.True(session.World.TargetRadiusKilometers(id) > .009 * UniverseJourney.Megaparsec);
+    }
+
+    [Theory]
+    [InlineData("survey/v1/0/792")]
+    [InlineData("survey/v1/1/01")]
+    [InlineData("survey/v1/2/9999999")]
+    [InlineData("survey/v1/0/b")]
+    [InlineData("survey/v2/0/0")]
+    public void UnknownAddressesDoNotAliasRealObjects(string id) =>
+        Assert.Null(UniverseSurvey.Find(new SpaceTangent.Contracts.ObjectId(id)));
+
     [Fact]
     public void TheThreeShellsCoverTheIntendedDistanceRanges()
     {

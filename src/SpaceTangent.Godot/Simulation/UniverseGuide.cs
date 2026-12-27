@@ -100,12 +100,24 @@ internal partial class UniverseGuide : Control
             Ring(Virgo * .46, 19, Fade(450, 531));
             Ring(Norma * .46, 80, basin);
         }
-        Mark(default, "Chapter.universe-disk.title", disk, Gold, 7);
-        Mark(Andromeda, "ObjectName.dso/m31", group, Ice, 8);
+        if (_manual)
+        {
+            Landmark(UniverseSurvey.HomeCentre, "dso/milky-way", "Chapter.universe-disk.title", disk, Gold);
+            Landmark(Andromeda, "dso/m31", "ObjectName.dso/m31", group, Ice);
+        }
+        else Mark(default, "Chapter.universe-disk.title", disk, Gold, 7);
+        if (!_manual) Mark(Andromeda, "ObjectName.dso/m31", group, Ice, 8);
         Mark(Triangulum, "ObjectName.dso/m33", group, Ice, 5);
         Mark(Virgo, "Chapter.universe-virgo.title", virgo, Gold, 6);
         Mark(Norma, "Universe.Attractor", basin, Gold, 6);
-        if (_structure) Mark(Direction(195, 0, 312), "Chapter.universe-wall.title", wall, Gold, 3);
+        if (_structure || _manual) Mark(Direction(195, 0, 312), "Chapter.universe-wall.title", wall, Gold, 3);
+    }
+
+    private void Landmark(Vector3d point, string id, string label, float alpha, Color colour)
+    {
+        if (alpha <= 0 || Project(point) is not { } center) return;
+        Mark(point, label, alpha, colour, 5, _clean || (point - _eye).Length < .55);
+        if (alpha > .1) _picks.Add((new ObjectId(id), center));
     }
 
     private float Fade(double from, double to) => (float)(UniverseJourney.Blend(_time, from, from + 16) *
@@ -114,13 +126,13 @@ internal partial class UniverseGuide : Control
     private void Mark(Vector3d point, string key, float alpha, Color colour, int size, bool resolved = false)
     {
         if (alpha <= 0 || Project(point) is not { } center || !GetViewportRect().HasPoint(center)) return;
-        if (!resolved)
+        if (!resolved && !(_clean && _manual && _time > 220))
         {
             for (int i = 9; i > 0; i--)
                 DrawCircle(center, size * i * .52f, new Color(colour, .18f * alpha / i), true, -1, true);
             DrawCircle(center, size * .39f, new Color(colour, alpha), true, -1, true);
         }
-        if (_clean || !_structure && _time > 170) return;
+        if (_clean || !_manual && !_structure && _time > 170) return;
         string text = WorkspaceText.T(key);
         var font = GetThemeFont("font", nameof(Label));
         const int px = 15;

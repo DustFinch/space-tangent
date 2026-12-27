@@ -40,7 +40,28 @@ Reloading add-ons ends the visit and keeps its destination. An old return point 
 
 ### Gallery images
 
-The previews are viewport captures from the seven SpaceTangent journey probes. The New Horizons departure uses the cloud-free Earth view. Blue Marble imagery credit goes to NASA Earth Observatory, Reto Stöckli and Robert Simmon. Black Marble uses NASA and NOAA Suomi NPP VIIRS observations. See [planetary data](PLANET_DATA.md). The gallery loads the captures without loading the external maps or mission files.
+The previews are viewport captures from the eight SpaceTangent journey probes. The New Horizons departure uses the cloud-free Earth view. Blue Marble imagery credit goes to NASA Earth Observatory, Reto Stöckli and Robert Simmon. Black Marble uses NASA and NOAA Suomi NPP VIIRS observations. See [planetary data](PLANET_DATA.md). The gallery loads the captures without loading the external maps or mission files.
+
+## Earth to the cosmic web
+
+Start **Earth to the cosmic web** to follow a twelve-minute flight with eleven stops.
+The presentation clock controls the distance while the physical clock stays fixed.
+Scroll down to travel outwards or up to return. A burst of 23 wheel detents spans
+the route. Hold Shift to make small adjustments. Drag with either mouse button to
+orbit the current pivot and double-click the left button to reset the angle.
+Manual zoom pauses playback. Press Space to resume at the new scale.
+
+Use the camera button to cycle through three views. **Observed** shows the full
+catalogue sample without flow guides or equatorial emphasis. **Cinematic** adds
+glow, illustrates converging flows around the Great Attractor and brings out an
+equatorial slice through both survey caps. **Structure** names landmarks and
+highlights the redshift range near the Sloan Great Wall. The dashed circles are
+scale guides. The orange region includes unrelated galaxies at similar distances.
+
+**Stay here** leaves the camera with the cinematic galaxy field. Saving the view
+keeps the pose and galaxy layer. The chapter, flow guides and display choice
+belong to the player. See the [survey notes](UNIVERSE.md) for the selection,
+distance estimates, coverage gaps and attribution.
 
 ## Milky Way to Andromeda
 

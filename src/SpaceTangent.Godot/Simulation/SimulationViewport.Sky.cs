@@ -64,6 +64,14 @@ internal partial class SimulationViewport
             float tangent = display.Tangent;
             bool catalogue = display.Catalogue;
             DrawGalacticSky(display.Orbital, camera, tangent, observer, snapshot, deltaT, SpaceSurveyCanvas!.HasSurvey);
+            if (camera is not null && display.Orbital && observer.Navigation is { } flight && CatalogueWorld is { } catalogueWorld &&
+                (_universe is not null || observer.Sky.LiveGalaxies && flight.RangeKilometers > .04 * UniverseJourney.Megaparsec))
+            {
+                var origin = flight.AnchorKilometers - catalogueWorld.StellarOrigin;
+                (_universe ??= new UniverseField(this)).Draw(observer, (origin + flight.ResolvePlacement(snapshot, deltaT).OffsetKilometers) /
+                    UniverseJourney.Megaparsec, camera, tangent, snapshot);
+            }
+            else _universe?.ClearFrame();
             bool render = _skyPresentation.UpdateVisibility(frame, display, GalacticSkyVisible);
             if (render && camera is not null)
             {

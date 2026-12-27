@@ -1559,6 +1559,11 @@ public partial class SolarSystemScene : Control
             Refresh();
         }
         var renderer = _views[view].Renderer;
+        if (HandleUniverseInput(view, input))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (renderer.EvolutionVisible && input is InputEventMouse)
         {
             if (input is InputEventMouseButton { Pressed: true }) ActivateView(view);

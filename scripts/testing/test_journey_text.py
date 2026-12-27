@@ -20,7 +20,13 @@ class JourneyTextTests(unittest.TestCase):
                 self.assertNotIn(key, chapters)
                 self.assertTrue(title.strip() and caption.strip(), key)
                 chapters[key] = (title, caption)
-        self.assertGreaterEqual(len(chapters), 45)
+        route = (SRC / "SpaceTangent.Application/UniverseJourney.cs").read_text(encoding="utf-8")
+        stops = re.findall(r'^\s*\((?:Duration|\d+), [^,]+, "([\w-]+)", "([^"]+)", "([^"]+)"\)', route, re.M)
+        self.assertEqual(len(stops), 11)
+        for key, title, caption in stops:
+            self.assertNotIn(f"universe-{key}", chapters)
+            chapters[f"universe-{key}"] = title, caption
+        self.assertGreaterEqual(len(chapters), 56)
         catalogues = SRC / "SpaceTangent.Application/Localization/journeys"
         for path in catalogues.glob("*.json"):
             messages = json.loads(path.read_text(encoding="utf-8"))

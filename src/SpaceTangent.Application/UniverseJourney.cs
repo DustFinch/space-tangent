@@ -92,7 +92,9 @@ public sealed class UniverseJourney
         var rotated = orientation.Turn(yaw, pitch, false);
         // Keep local coordinates precise until the Solar System is subpixel. Shift the pivot
         // towards the northern survey cap when approaching the equatorial wall.
-        var centre = _earth + new Vector3d(-238, -12, 0) * (Megaparsec * Blend(seconds, 560, 650));
+        double regional = Blend(seconds, 378, 430) * (1 - Blend(seconds, 480, 550));
+        var centre = _earth + new Vector3d(-8, -1, 0) * (Megaparsec * regional)
+            + new Vector3d(-238, -12, 0) * (Megaparsec * Blend(seconds, 560, 650) * (1 - Blend(seconds, 655, 720)));
         return new(centre, range, 0, 0, null, false)
         {
             Placement = rotated with { OffsetKilometers = rotated.Forward * -range }

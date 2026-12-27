@@ -7,6 +7,26 @@ namespace SpaceTangent.Application.Tests;
 
 public sealed class LocalizationTests
 {
+    [Fact]
+    public void EveryUniverseChapterAndModeHasALocalizedLabel()
+    {
+        foreach (var language in InterfaceLanguage.Supported)
+        {
+            var pack = LanguagePack.Load(language.Code);
+            foreach (var chapter in UniverseJourney.Story.Chapters)
+                foreach (string part in new[] { "title", "caption" })
+                    Check($"Chapter.{chapter.Id}.{part}");
+            foreach (string name in new[] { "Title", "Controls", "Attractor", "Model", "Mpc", "Observed", "Cinematic", "Structure" })
+                Check($"Universe.{name}");
+
+            void Check(string key)
+            {
+                string text = pack.Text(key);
+                Assert.False(string.IsNullOrWhiteSpace(text) || text == key, $"{language.Code} {key}");
+            }
+        }
+    }
+
     [Theory]
     [InlineData("zh_Hans_HK", "zh-Hans")]
     [InlineData("zh-Hant-CN", "zh-Hant")]

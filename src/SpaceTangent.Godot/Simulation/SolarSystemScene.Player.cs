@@ -43,6 +43,7 @@ public partial class SolarSystemScene
             JourneyId.Eclipse when Session!.ViewCount < ObserverLayout.MaximumViews => T("Player.NewYork"),
             JourneyId.Halley or JourneyId.NewHorizons => T("Player.Overview"),
             JourneyId.Evolution => T("Player.NextScale"),
+            JourneyId.Universe => UniverseStyleName(),
             JourneyId.LocalGroup => T("Player.GroupView"),
             JourneyId.Nebula or JourneyId.BlackHole => T("Player.WideView"),
             _ => ""
@@ -70,6 +71,7 @@ public partial class SolarSystemScene
             controls.Measurements.Visible = explore && !clean;
             if (controls.PointerReadout is { } pointer) pointer.Hide();
             controls.Renderer.SetEvolutionLabels(!clean);
+            controls.Renderer.SetUniverseClean(clean);
         }
         GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
         ResetPerspectiveScale();
@@ -111,7 +113,8 @@ public partial class SolarSystemScene
             _player!.AngleLabel(_cometAngle switch { 2 => T("Workspace.Observatory"), 1 => T("Journeys.HalleyTails"), _ => T("Player.Overview") });
             if (_cometAngle != 0) subtitle = T("Journeys.TailKey");
         }
-        if (visit.Offer.Id == JourneyId.Evolution) clock = _journeyDistance;
+        if (visit.Offer.Id == JourneyId.Universe) _player!.AngleLabel(UniverseStyleName());
+        if (visit.Offer.Id is JourneyId.Universe or JourneyId.Evolution) clock = _journeyDistance;
         _player!.ShowFrame(playback.Playing, playback.Seconds, clock, subtitle);
     }
 
@@ -128,6 +131,7 @@ public partial class SolarSystemScene
         if (_visit!.Offer.Id == JourneyId.Eclipse) OpenEclipseAt(seconds);
         else if (ValidJourney())
         {
+            _universeZoom.Stop();
             _journeyPlayback!.Seek(seconds);
             ApplyJourneyPosition();
             Refresh();
@@ -138,6 +142,12 @@ public partial class SolarSystemScene
     {
         if (!Watching) return;
         if (_visit!.Offer.Id == JourneyId.Eclipse) CycleEclipseComparison();
+        else if (_visit.Offer.Id == JourneyId.Universe)
+        {
+            _universeStyle.Select((_universeStyle.Selected + 1) % _universeStyle.ItemCount);
+            ApplyJourneyPosition();
+            Refresh();
+        }
         else if (_visit.Offer.Id == JourneyId.Evolution)
         {
             _evolutionView.Select((_evolutionView.Selected + 1) % _evolutionView.ItemCount);

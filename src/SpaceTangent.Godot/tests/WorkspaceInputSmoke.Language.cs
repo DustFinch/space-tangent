@@ -104,7 +104,7 @@ public partial class WorkspaceInputSmoke
     private async Task ExerciseLocalizedJourneys(string output, InterfaceLanguage language, string settings)
     {
         var offers = JourneyOffer.Inspect(Session.World, true, _scene.Renderer(0).CompactTables is not null);
-        Require(offers.Count == 7 && offers.All(x => x.Available), "The locale matrix needs all seven journeys.");
+        Require(offers.Count == Enum.GetValues<JourneyId>().Length && offers.All(x => x.Available), "The locale matrix needs all journeys.");
         foreach (var offer in offers)
         {
             await Click(Find<Button>("ShowJourneys"));

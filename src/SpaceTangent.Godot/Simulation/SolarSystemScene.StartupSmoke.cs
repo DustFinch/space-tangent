@@ -9,6 +9,7 @@ public partial class SolarSystemScene
 {
     private async Task RunStartupSmoke()
     {
+        AddChild(new SmokeControllerFilter());
         try
         {
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_SMOKE_PORTABLE_ADDONS") is { Length: > 0 } portableCount)
@@ -110,6 +111,14 @@ public partial class SolarSystemScene
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             if (!Watching || _visit?.Offer.Id != offer.Id)
                 throw new InvalidDataException($"Could not start {offer.Id}: {_journeySummary.Text} {_eclipseSummary.Text}");
+            if (offer.Id == JourneyId.Universe)
+            {
+                SeekPlayer(650);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                if (Session[_active].Navigation?.RangeKilometers != UniverseJourney.RadiusAt(650))
+                    throw new InvalidDataException("The packaged wall view did not render.");
+            }
             GD.Print($"SpaceTangent package journey rendered: {offer.Id}");
             EndVisit(restore: true);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -162,5 +171,18 @@ public partial class SolarSystemScene
         }
         GD.Print(FormattableString.Invariant(
             $"SpaceTangent soak completed {timer.Elapsed.TotalSeconds:F1} s, {reloads} reloads, {Engine.GetFramesDrawn() - firstFrame} rendered frames."));
+    }
+}
+
+// Physical controllers can deliver events across Windows desktops. Install last so that
+// smoke runs accept only their own injected pad events, even when the player is paused.
+internal sealed partial class SmokeControllerFilter : Node
+{
+    internal const int TestPad = 1000;
+
+    public override void _Input(InputEvent input)
+    {
+        if (input is InputEventJoypadButton or InputEventJoypadMotion && input.Device != TestPad)
+            GetViewport().SetInputAsHandled();
     }
 }

@@ -12,7 +12,7 @@ public sealed class JourneyCatalogueTests
         var before = session[0];
         var offers = JourneyOffer.Inspect(session.World, surface: true, lens: true);
         Assert.Equal(Enum.GetValues<JourneyId>(), offers.Select(x => x.Id));
-        Assert.Equal(new double[] { 120, 120, 900, 240, 180, 120, 150 }, offers.Select(x => x.Seconds));
+        Assert.Equal(new double[] { 120, 120, 900, 240, 180, 120, 150, 720 }, offers.Select(x => x.Seconds));
         Assert.Equal(JourneyInput.Comet, offers.Single(x => x.Id == JourneyId.Halley).Input);
         Assert.Equal(JourneyInput.Mission, offers.Single(x => x.Id == JourneyId.NewHorizons).Input);
         Assert.True(offers.Single(x => x.Id == JourneyId.Eclipse).Available);

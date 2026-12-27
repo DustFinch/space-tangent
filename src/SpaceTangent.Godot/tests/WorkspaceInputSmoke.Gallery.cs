@@ -43,7 +43,7 @@ public partial class WorkspaceInputSmoke
     {
         foreach (bool pressed in new[] { true, false })
         {
-            using var input = new InputEventJoypadButton { ButtonIndex = button, Pressed = pressed, Device = 0 };
+            using var input = new InputEventJoypadButton { ButtonIndex = button, Pressed = pressed, Device = Simulation.SmokeControllerFilter.TestPad };
             Tree.Root.PushInput(input, inLocalCoords: true);
         }
         await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
@@ -115,8 +115,8 @@ public partial class WorkspaceInputSmoke
             }
             await KeyPress(Key.Tab);
             Require(Find<Button>("WatchHalley").HasFocus(), "Tab must move between cards.");
-            for (int i = 0; i < 5; i++) await KeyPress(Key.Tab);
-            var last = Find<Button>("WatchBlackHole");
+            for (int i = 2; i < Enum.GetValues<JourneyId>().Length; i++) await KeyPress(Key.Tab);
+            var last = Find<Button>("WatchUniverse");
             Require(last.HasFocus() && bounds.Encloses(last.GetGlobalRect()), "Keyboard focus must reveal the final card.");
             await KeyPress(Key.Escape);
             Require(!active.Visible && Find<Button>("ShowJourneys").HasFocus(), "Escape must return to the opener.");

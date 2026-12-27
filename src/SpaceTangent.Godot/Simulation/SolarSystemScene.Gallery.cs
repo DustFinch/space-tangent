@@ -83,6 +83,7 @@ public partial class SolarSystemScene
         _journeyChoice.Select(offer.Id switch
         {
             JourneyId.Halley => 0, JourneyId.NewHorizons => 1,
+            JourneyId.Universe => UniverseIndex,
             JourneyId.LocalGroup => 2, JourneyId.Evolution => 3,
             JourneyId.Nebula => JourneyIndex(_gallery!.SelectedNebula),
             JourneyId.BlackHole => 6,

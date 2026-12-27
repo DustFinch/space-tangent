@@ -150,6 +150,7 @@ internal sealed class JourneyGallery
         JourneyId.Eclipse => (T("JourneyGallery.SolarEclipse"), T("JourneyGallery.Dallas8Apr2024Calculated")),
         JourneyId.Halley => (T("JourneyGallery.HalleyFromEarth"), T("JourneyGallery.1986ModelledTail")),
         JourneyId.NewHorizons => (T("ObjectName.craft/NewHorizons"), T("JourneyGallery.EarthToPlutoSpice")),
+        JourneyId.Universe => (T("Universe.Title"), T("Universe.Model")),
         JourneyId.LocalGroup => (T("JourneyGallery.TheLocalGroup"), T("JourneyGallery.AndromedaIllustrative")),
         JourneyId.Evolution => (T("JourneyGallery.LifeOfTheSun"), T("JourneyGallery.FutureAgesIllustrative")),
         JourneyId.Nebula => (T("JourneyGallery.InsideANebula"), T("JourneyGallery.M57M27VolumeModel")),

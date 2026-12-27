@@ -46,6 +46,7 @@ public partial class WorkspaceInputSmoke : Node
             Tree.Root.GuiEmbedSubwindows = true;
             _scene = GD.Load<PackedScene>("res://Main.tscn").Instantiate<SolarSystemScene>();
             AddChild(_scene);
+            AddChild(new SmokeControllerFilter());
             await Until(() => _scene.InitializationFinished, "Simulation startup", 25);
             Require(_scene.Session is not null && Session.World.Satellites.Any(satellite => satellite.Id == Jason),
                 "DE440 and the original Jason-1 add-on must load.");
@@ -113,6 +114,13 @@ public partial class WorkspaceInputSmoke : Node
             {
                 await ExerciseSolarEvolution(scratch.FullName);
                 GD.Print("SpaceTangent Solar evolution input smoke passed");
+                exitCode = 0;
+                return;
+            }
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_UNIVERSE_JOURNEY_SMOKE_ONLY") == "1")
+            {
+                await ExerciseUniverse(scratch.FullName);
+                GD.Print("SpaceTangent universe input smoke passed");
                 exitCode = 0;
                 return;
             }
@@ -756,22 +764,32 @@ public partial class WorkspaceInputSmoke : Node
             await Click(tab);
         var menu = Find<MenuButton>("ScenarioMenu");
         var dialog = _scene.GetNode<FileDialog>(dialogName);
+        IsolateController(dialog);
         // Supply the fixture directory without depending on a machine's default path.
         dialog.CurrentDir = directory;
         await Click(menu);
         await ChooseMenuItem(menu.GetPopup(), menuIndex);
         await Until(() => dialog.Visible, $"Opening {dialogName}");
+        // Wait for the embedded window to settle before sending the filename.
+        await Until(() => dialog.GetLineEdit().IsVisibleInTree(), "Displaying the scenario filename");
         var name = dialog.GetLineEdit();
         await Click(name);
         Require(name.HasFocus(), $"The {dialogName} filename field must receive focus.");
         await KeyPress(Key.A, ctrl: true);
         await TypeText(filename);
-        Require(name.Text == filename, $"The {dialogName} filename field must receive the full filename.");
+        Require(name.Text == filename, $"Expected {filename} in {dialogName}, received {name.Text}. Visible {dialog.Visible}, focus {dialog.GuiGetFocusOwner()?.Name}.");
         await KeyPress(Key.Enter);
+    }
+
+    private static void IsolateController(Window window)
+    {
+        if (!window.GetChildren().OfType<SmokeControllerFilter>().Any())
+            window.AddChild(new SmokeControllerFilter());
     }
 
     private async Task ChooseMenuItem(PopupMenu menu, int index)
     {
+        IsolateController(menu);
         Require(menu.Visible && index >= 0, "The requested popup item must be visible.");
         for (int attempt = 0; menu.GetFocusedItem() != index && attempt < menu.ItemCount; attempt++)
             await KeyPress(Key.Down);
@@ -803,7 +821,7 @@ public partial class WorkspaceInputSmoke : Node
                 scroll.EnsureControlVisible(control);
         await ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
         Require(control.IsVisibleInTree() && control.Size.X > 0 && control.Size.Y > 0,
-            $"Cannot click hidden or empty control {control.Name}.");
+            $"Cannot click hidden or empty control {control.Name} ({control.Size} {control.IsVisibleInTree()}).");
         Window root = Tree.Root;
         Vector2 point = control.GetViewport() == root
             ? control.GetGlobalTransformWithCanvas() * (control.Size / 2)

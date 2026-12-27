@@ -4,7 +4,7 @@ using SpaceTangent.Core.Time;
 
 namespace SpaceTangent.Application;
 
-public enum JourneyId { Eclipse, Halley, NewHorizons, LocalGroup, Evolution, Nebula, BlackHole }
+public enum JourneyId { Eclipse, Halley, NewHorizons, LocalGroup, Evolution, Nebula, BlackHole, Universe }
 public enum JourneyInput { Available, Surface, Ephemeris, Comet, Mission, PlanetCentre, Galaxy, Nebula, Lens, BlackHole }
 
 /// <summary>Lightweight inventory. Preparing a route still checks the full trajectory at its actual dates.</summary>
@@ -34,7 +34,8 @@ public sealed record JourneyOffer(JourneyId Id, double Seconds, JourneyInput Inp
                 NebulaExperience.Featured.Any(id => NebulaExperience.Available(world, id))
                     ? JourneyInput.Available : JourneyInput.Nebula),
             new(JourneyId.BlackHole, BlackHoleExperience.DurationSeconds, !lens ? JourneyInput.Lens :
-                world.BlackHoles.Find(BlackHoleExperience.Featured[0]) is null ? JourneyInput.BlackHole : JourneyInput.Available)
+                world.BlackHoles.Find(BlackHoleExperience.Featured[0]) is null ? JourneyInput.BlackHole : JourneyInput.Available),
+            new(JourneyId.Universe, UniverseJourney.Duration, JourneyInput.Available)
         };
 
         JourneyInput Ground(DateOnly day)

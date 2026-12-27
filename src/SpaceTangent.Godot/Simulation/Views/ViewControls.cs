@@ -13,6 +13,7 @@ internal sealed record ViewControls(PanelContainer Panel, SimulationViewport Ren
     Button Play, OptionButton Mode, OptionButton Selection, LineEdit TimelineEpoch, HBoxContainer TerrainTools,
     LineEdit TerrainCoordinates, SpinBox FieldOfView, Button AdvanceHour, SubViewportContainer Canvas, MeasurementOverlay Measurements)
 {
+    internal SolarSystemScene.FlightScale? Scale { get; set; }
     internal EarthApproach? Approach { get; set; }
     internal Label? PointerReadout { get; set; }
     internal Vector2? PointerPosition { get; set; }

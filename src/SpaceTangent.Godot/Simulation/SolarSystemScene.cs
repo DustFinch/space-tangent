@@ -891,6 +891,7 @@ public partial class SolarSystemScene : Control
         changed |= _brightSky?.Surveys.PublishRemote() == true;
         foreach (var view in _views)
         {
+            view.Scale?.ExpireSpeed();
             changed |= view.Approach is not null;
             changed |= view.Renderer.PublishDemoTerrain();
             changed |= view.Renderer.HasPendingPaths;
@@ -1921,6 +1922,9 @@ public partial class SolarSystemScene : Control
             _viewHost.SetFieldValue(controls, view.EffectiveFieldOfView);
             controls.Selection.Visible = preset && view.Mode == CameraMode.Satellites;
             bool showTools = !Watching && !_viewHost.CleanFrame;
+            if (view.Navigation is not null && showTools) controls.Scale ??= new FlightScale(this, controls);
+            controls.Scale?.Update(showTools && ship is null && !compactCamera && _replay is null &&
+                view.Mode != CameraMode.Surface, view.Navigation, snapshot, session, index, controls.Renderer.ManualFlight);
             controls.TimelineEpoch.Visible = showTools && preset && view.Mode is CameraMode.Timeline or CameraMode.Probe;
             controls.TerrainTools.Visible = showTools && preset && view.Mode == CameraMode.LunarTerrain;
             if (controls.TerrainTools.Visible && !controls.TerrainCoordinates.HasFocus())

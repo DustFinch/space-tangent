@@ -40,6 +40,14 @@ public partial class WorkspaceInputSmoke
             Require(Session.DollyManual(0, distance / current.RangeKilometers), "Cannot position " + name);
             _scene.Advance(0, 0);
             await Capture(name);
+            if (name is "moon" or "inner" or "giants" or "solar" or "near" or "group" or "virgo" or "local" or "basin" or "wall")
+            {
+                renderer.SetUniverseClean(true);
+                _scene.Advance(0, 0);
+                await Capture(name + "-clean");
+                renderer.SetUniverseClean(false);
+                _scene.Advance(0, 0);
+            }
             if (name == "stars")
                 Require(renderer.FieldVisible && renderer.LiveGalacticVolumeVisible, "Missing parallax or spiral disk");
             if (name == "disk")
@@ -78,6 +86,80 @@ public partial class WorkspaceInputSmoke
             Require((camera.ResolvePlacement(snapshot, Session.DeltaT).Forward - attitude.Forward).Length < 1e-10 &&
                 camera.AnchorKilometers == start.AnchorKilometers && Session[0].Epoch == original.Epoch,
                 "Manual travel changed direction, pivot or clock at " + name);
+        }
+
+        var rectangle = viewport.GetVisibleRect();
+        var toggle = Find<Button>("FlightScaleToggle");
+        await Click(toggle);
+        var earth = Find<Button>("Flight_universe-earth");
+        await Until(() => earth.IsVisibleInTree(), "Opening the distance scale");
+        await ToSignal(Tree.CreateTimer(.3), SceneTreeTimer.SignalName.Timeout);
+        Require(!Find<Label>("FlightDistance").Text.Contains("/s"), "Speed persists after stopping");
+        await Capture("scale");
+        using (var screen = Tree.Root.GetTexture().GetImage())
+            screen.SavePng(Path.Combine(output, "space-panel.png"));
+        await Click(earth);
+        await Traverse(false);
+        await Capture("home");
+        Require(ReferenceEquals(viewport, renderer.GetViewport()) && rectangle == viewport.GetVisibleRect() &&
+            !earth.IsVisibleInTree(), "Scale changed viewport geometry or stayed open");
+        await KeyPress(Key.F9);
+        await Until(() => !toggle.IsVisibleInTree(), "Hiding the scale in clean frame");
+        await KeyPress(Key.F9);
+        await Until(() => toggle.IsVisibleInTree(), "Restoring the scale");
+
+        Scroll(30);
+        await Traverse(true);
+        await KeyPress(Key.Escape);
+        Scroll(-30);
+        await Traverse(false);
+        await KeyPress(Key.Escape);
+        await Capture("return");
+        Require(Session[0].Epoch == original.Epoch && Session[0].Selection == original.Selection,
+            "Wheel travel changed selection or epoch");
+
+        async Task Traverse(bool outward)
+        {
+            int samples = 0, frames = 0;
+            double previous = Session[0].Navigation!.Value.RangeKilometers;
+            ulong began = Time.GetTicksMsec();
+            var gpu = new List<double>();
+            for (;;)
+            {
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                var pose = Session[0].Navigation!.Value;
+                double range = pose.RangeKilometers;
+                Require(Time.GetTicksMsec() - began < 50000, $"Travel stalled at {range:G4}");
+                Require(outward ? range >= previous : range <= previous, "Direction reversed unexpectedly");
+                Require(renderer.NavigationCameraCurrent && renderer.GetViewport() == viewport &&
+                    (pose.ResolvePlacement(snapshot, Session.DeltaT).Forward - attitude.Forward).Length < 1e-8,
+                    "Viewport or attitude changed during travel");
+                previous = range;
+                double ms = RenderingServer.ViewportGetMeasuredRenderTimeGpu(rid);
+                if (ms > 0) gpu.Add(ms);
+                if (frames++ % 6 == 0)
+                {
+                    using var frame = viewport.GetTexture().GetImage();
+                    CheckLight(frame, range);
+                    samples++;
+                }
+                if (outward ? range >= 435 * mpc : range <= 21100) break;
+            }
+            Require(samples >= 5, "Too few flight samples");
+            gpu.Sort();
+            GD.Print($"Flight outward={outward} frames={frames} samples={samples} ms={Time.GetTicksMsec() - began} " +
+                $"GPU p50={gpu.ElementAtOrDefault(gpu.Count / 2):F2} p95={gpu.ElementAtOrDefault(gpu.Count * 95 / 100):F2}");
+        }
+
+        static void CheckLight(Image image, double range)
+        {
+            image.Convert(Image.Format.Rgb8);
+            var bytes = image.GetData();
+            int lit = 0;
+            for (int i = 0; i < bytes.Length; i += 3)
+                if (bytes[i] > 45 || bytes[i + 1] > 45 || bytes[i + 2] > 45)
+                    if (++lit >= 24) return;
+            Require(false, $"Empty frame at {range:G4} km, {lit} lit pixels");
         }
 
         void Scroll(int ticks, bool fine = false)

@@ -117,6 +117,13 @@ public partial class WorkspaceInputSmoke : Node
                 exitCode = 0;
                 return;
             }
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_MANUAL_SCALE_SMOKE_ONLY") == "1")
+            {
+                await ExerciseManualScales(scratch.FullName);
+                GD.Print("SpaceTangent manual scale smoke passed");
+                exitCode = 0;
+                return;
+            }
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_UNIVERSE_JOURNEY_SMOKE_ONLY") == "1")
             {
                 await ExerciseUniverse(scratch.FullName);

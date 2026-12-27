@@ -68,6 +68,7 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
             return false;
         if (!_session.CanMoveFreeFlight(_active) || _session[_active].Navigation?.Target is not null)
             _session.StartFreeFlight(_active);
+        _views[_active].Renderer.ManualRequested = true;
         _views[_active].Zoom.Stop();
         _views[_active].CameraDollyRate = 0;
         if (!key.Echo)
@@ -295,6 +296,7 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
     {
         if (_session[view].Navigation is not { } camera || _session.InShip(view)) return;
         StopCameraMotion(view, out _);
+        _views[view].Renderer.ManualRequested = true;
         _views[view].Zoom.Seek(camera.RangeKilometers, kilometres);
     }
 
@@ -315,6 +317,7 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
 
         session.CancelFlight(view);
         var controls = _views[view];
+        controls.Renderer.ManualRequested = true;
         double ticks = wheel.Factor > 0 && float.IsFinite(wheel.Factor) ? wheel.Factor : 1;
         if (observer.CameraInertia && !wheel.ShiftPressed && !controls.Zoom.Moving &&
             Math.Abs(controls.CameraDollyRate) < .001 && ticks <= 1)

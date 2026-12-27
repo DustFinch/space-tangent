@@ -1055,6 +1055,7 @@ public partial class SolarSystemScene : Control
     private void StartFreeFlight()
     {
         ClearCameraInertia(_views[_active]);
+        _views[_active].Renderer.ManualRequested = true;
         Session!.StartFreeFlight(_active);
         _status.Text = WorkspaceText.T("Workspace.FreeFlightWasdToMoveQ");
         Refresh();
@@ -1849,6 +1850,8 @@ public partial class SolarSystemScene : Control
             float renderScale = compactCamera || controls.Renderer.CompactLensVisible ? requestedScale : 1;
             if (viewport.Scaling3DScale != renderScale) viewport.Scaling3DScale = renderScale;
             var display = controls.Approach?.Render(controls, view, snapshot, session.DeltaT, elapsed) ?? view;
+            controls.Renderer.ManualFlight = controls.Renderer.ManualRequested && !Watching && !compactCamera &&
+                ship is null && _replay is null && view.Mode != CameraMode.Surface && view.Navigation is not null;
             bool available = controls.Renderer.Draw(display, snapshot, session.DeltaT);
             if (!controls.Renderer.CompactLensVisible && viewport.Scaling3DScale != 1) viewport.Scaling3DScale = 1;
             UpdatePointerReadout(controls, view.Sky);

@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using Godot;
+using SpaceTangent.Application;
+
+namespace SpaceTangent.Godot.Tests;
+
+public partial class WorkspaceInputSmoke
+{
+    private async Task ExerciseManualScales(string scratch)
+    {
+        string output = System.Environment.GetEnvironmentVariable("SPACETANGENT_JOURNEY_CAPTURE") ?? scratch;
+        Directory.CreateDirectory(output);
+        var original = Session[0];
+        var renderer = _scene.Renderer(0);
+        var viewport = renderer.GetViewport();
+        var rid = viewport.GetViewportRid();
+        RenderingServer.ViewportSetMeasureRenderTime(rid, true);
+        var canvas = Find<Control>("ViewCanvas0");
+        var point = canvas.GetGlobalTransformWithCanvas() * (canvas.Size * .47f);
+        var start = original.Navigation!.Value;
+        var snapshot = Session.World.Graph.Evaluate(original.Epoch);
+        var attitude = start.ResolvePlacement(snapshot, Session.DeltaT);
+        const double au = 149597870.7;
+        await Capture("earth");
+        Scroll(1);
+        await Until(() => Session[0].Navigation!.Value.RangeKilometers > start.RangeKilometers, "Starting wheel travel");
+        await KeyPress(Key.Escape);
+        foreach (var (name, distance) in new (string, double)[]
+        {
+            ("moon", 1200000), ("inner", 4.5 * au), ("giants", 25 * au), ("solar", 82 * au)
+        })
+        {
+            var current = Session[0].Navigation!.Value;
+            Require(Session.DollyManual(0, distance / current.RangeKilometers), "Cannot position " + name);
+            _scene.Advance(0, 0);
+            await Capture(name);
+            var camera = Session[0].Navigation!.Value;
+            Require((camera.ResolvePlacement(snapshot, Session.DeltaT).Forward - attitude.Forward).Length < 1e-10 &&
+                camera.AnchorKilometers == start.AnchorKilometers && Session[0].Epoch == original.Epoch,
+                "Manual travel changed direction, pivot or clock at " + name);
+        }
+
+        void Scroll(int ticks, bool fine = false)
+        {
+            var button = ticks < 0 ? MouseButton.WheelUp : MouseButton.WheelDown;
+            for (int i = 0; i < Math.Abs(ticks); i++)
+            {
+                using var down = MouseButtonAt(point, true, button);
+                down.Factor = 1;
+                down.ShiftPressed = fine;
+                down.ButtonMask = 0;
+                Tree.Root.PushInput(down, true);
+                using var up = MouseButtonAt(point, false, button);
+                Tree.Root.PushInput(up, true);
+            }
+        }
+
+        async Task Capture(string name)
+        {
+            for (int i = 0; i < 6; i++)
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            Require(viewport == renderer.GetViewport() && renderer.NavigationCameraCurrent, "Changed viewport at " + name);
+            using var image = viewport.GetTexture().GetImage();
+            Require(image.SavePng(Path.Combine(output, "space-" + name + ".png")) == Error.Ok, "Cannot save " + name);
+            GD.Print($"Manual {name} km={Session[0].Navigation!.Value.RangeKilometers:G5} GPU={RenderingServer.ViewportGetMeasuredRenderTimeGpu(rid):F3}");
+        }
+    }
+}

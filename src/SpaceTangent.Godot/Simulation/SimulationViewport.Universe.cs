@@ -9,6 +9,8 @@ namespace SpaceTangent.Godot.Simulation;
 internal partial class SimulationViewport
 {
     private UniverseField? _universe;
+    internal bool ManualRequested { get; set; }
+    internal bool ManualFlight { get; set; }
     private bool _universeClean;
     internal void SetUniverseClean(bool clean) => _universeClean = clean;
     internal void SetUniverse(UniverseJourney? route, double seconds = 0, UniverseDisplay display = UniverseDisplay.Cinematic)
@@ -29,6 +31,9 @@ internal partial class SimulationViewport
         private UniverseDisplay _mode;
         private bool _enabled;
         private UniverseGuide? _guide;
+
+        public bool Guided => _enabled;
+        public ObjectId? Pick(Vector2 point) => _guide?.Pick(point);
 
         public void Set(double seconds, UniverseDisplay mode)
         {
@@ -51,8 +56,9 @@ internal partial class SimulationViewport
 
         public void Draw(ObserverView view, Vector3d eye, Camera3D camera, float tangent, WorldSnapshot snapshot)
         {
-            if (!view.Sky.DeepSky || view.Navigation is not { } pose ||
-                !_enabled && (!view.Sky.LiveGalaxies || pose.RangeKilometers <= .04 * UniverseJourney.Megaparsec))
+            bool manual = !_enabled && owner.ManualFlight;
+            if (view.Navigation is not { } pose || (!manual && !view.Sky.DeepSky) ||
+                !_enabled && !manual && (!view.Sky.LiveGalaxies || pose.RangeKilometers <= .04 * UniverseJourney.Megaparsec))
             {
                 ClearFrame();
                 return;
@@ -66,7 +72,7 @@ internal partial class SimulationViewport
             }
             var size = owner.GetViewport().GetVisibleRect().Size;
             var basis = camera.GlobalBasis;
-            if (_enabled && _guide is null)
+            if ((_enabled || manual) && _guide is null)
             {
                 var canvas = new CanvasLayer { Layer = 4 };
                 owner.AddChild(canvas);
@@ -74,9 +80,14 @@ internal partial class SimulationViewport
                 canvas.AddChild(_guide);
                 _guide.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             }
-            if (!_enabled) _guide?.Hide();
+            if (!_enabled && !manual) _guide?.Hide();
             else _guide!.UpdatePose(snapshot, owner.CatalogueWorld!.StellarOrigin, eye, basis, tangent,
-                _seconds, _mode, mpc, owner._universeClean);
+                _seconds, _mode, mpc, owner._universeClean, manual, !view.Sky.HideOrbits);
+            if (!view.Sky.DeepSky)
+            {
+                foreach (var layer in _layers) layer?.Node.Hide();
+                return;
+            }
             double slice = _mode == UniverseDisplay.Observed ? 0 :
                 UniverseJourney.Blend(_seconds, 565, 630) * (1 - .06 * UniverseJourney.Blend(_seconds, 665, 717));
             for (int i = 0; i < _layers.Length; i++)

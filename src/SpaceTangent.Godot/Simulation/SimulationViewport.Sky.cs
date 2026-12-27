@@ -65,7 +65,7 @@ internal partial class SimulationViewport
             bool catalogue = display.Catalogue;
             DrawGalacticSky(display.Orbital, camera, tangent, observer, snapshot, deltaT, SpaceSurveyCanvas!.HasSurvey);
             if (camera is not null && display.Orbital && observer.Navigation is { } flight && CatalogueWorld is { } catalogueWorld &&
-                (_universe is not null || observer.Sky.LiveGalaxies && flight.RangeKilometers > .04 * UniverseJourney.Megaparsec))
+                (ManualFlight || _universe is not null || observer.Sky.LiveGalaxies && flight.RangeKilometers > .04 * UniverseJourney.Megaparsec))
             {
                 var origin = flight.AnchorKilometers - catalogueWorld.StellarOrigin;
                 (_universe ??= new UniverseField(this)).Draw(observer, (origin + flight.ResolvePlacement(snapshot, deltaT).OffsetKilometers) /
@@ -100,5 +100,5 @@ internal partial class SimulationViewport
     internal BrightSkyOverlay? SpaceCultureOverlay => _spaceSky is { Visible: true } ? _spaceSky : null;
 
     internal ObjectId? PickObject(Vector2 position) =>
-        !_renderResourcesClosed && InsideEyepiece(position) ? PickNavigationBody(position) ?? _surface?.PickStar(position) ?? _spaceSky?.Pick(position) : null;
+        !_renderResourcesClosed && InsideEyepiece(position) ? PickNavigationBody(position) ?? _universe?.Pick(position) ?? _surface?.PickStar(position) ?? _spaceSky?.Pick(position) : null;
 }

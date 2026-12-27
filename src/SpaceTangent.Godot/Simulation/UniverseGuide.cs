@@ -30,10 +30,12 @@ internal partial class UniverseGuide : Control
     }
 
     internal void UpdatePose(WorldSnapshot snapshot, Vector3d origin, Vector3d eye, Basis camera, float tangent,
-        double seconds, UniverseDisplay display, double scale, bool clean)
+        double seconds, UniverseDisplay display, double scale, bool clean, bool manual = false, bool orbits = true)
     {
         Visible = display != UniverseDisplay.Observed;
         if (!Visible) return;
+        _manual = manual;
+        _orbits = orbits;
         _time = seconds;
         _structure = display == UniverseDisplay.Structure;
         _clean = clean;
@@ -45,7 +47,8 @@ internal partial class UniverseGuide : Control
         _center = GetViewportRect().Size * .5f;
         _focal = _center.Y / tangent;
         _solar.Clear();
-        if (seconds < 170)
+        if (manual && seconds < 220) PrepareSystem(snapshot, origin);
+        else if (seconds < 170)
             foreach (string body in Bodies)
                 if (snapshot.TryState(new ObjectId("sol/" + body), out var state))
                     _solar.Add(((state.PositionKilometers - origin) / UniverseJourney.Megaparsec, body));
@@ -66,6 +69,12 @@ internal partial class UniverseGuide : Control
     public override void _Draw()
     {
         _occupied.Clear();
+        _picks.Clear();
+        if (_manual && _time < 220)
+        {
+            DrawSystem();
+            return;
+        }
         if (_time < 170)
         {
             foreach (var (position, name) in _solar)
@@ -82,7 +91,7 @@ internal partial class UniverseGuide : Control
         float virgo = Fade(396, 578);
         float basin = Fade(493, 613);
         float wall = Fade(591, 714);
-        if (basin > 0) Flows(basin);
+        if (!_manual && basin > 0) Flows(basin);
         if (_structure)
         {
             // Scale guides, not membership boundaries.

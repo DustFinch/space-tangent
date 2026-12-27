@@ -132,10 +132,10 @@ public partial class WorkspaceInputSmoke
         await KeyPress(Key.F9);
         await Until(() => toggle.IsVisibleInTree(), "Restoring the scale");
 
-        Scroll(30);
+        Scroll(90);
         await Traverse(true);
         await KeyPress(Key.Escape);
-        Scroll(-30);
+        Scroll(-90);
         await Traverse(false);
         await KeyPress(Key.Escape);
         await Capture("return");

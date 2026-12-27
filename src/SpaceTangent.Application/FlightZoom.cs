@@ -8,6 +8,12 @@ namespace SpaceTangent.Application;
 /// <summary>Wheel and scale-bar travel in natural log distance, independent of the presentation clock.</summary>
 public sealed class FlightZoom
 {
+    // Scale both the queued log distance and its speed limit so a wheel
+    // gesture travels less without extending the time spent coasting.
+    public const double WheelGain = 1d / 3;
+    private const double SeekRate = 7;
+    internal const double WheelRate = SeekRate * WheelGain;
+    private bool _seeking;
     private double _remaining;
     private double _burst;
     private bool _fine;
@@ -19,6 +25,7 @@ public sealed class FlightZoom
     {
         if (!(range > 0 && destination > 0) || !double.IsFinite(range) || !double.IsFinite(destination))
             throw new ArgumentOutOfRangeException(nameof(destination));
+        _seeking = true;
         _burst = 0;
         _remaining = Math.Log(Math.Clamp(destination, NavigationCamera.MinRange, NavigationCamera.MaxRange) / range);
     }
@@ -26,7 +33,8 @@ public sealed class FlightZoom
     public void Scroll(double notches, bool fine)
     {
         if (!double.IsFinite(notches) || notches == 0) return;
-        if (fine != _fine || Math.Sign(notches) != Math.Sign(_remaining)) Stop();
+        if (_seeking || fine != _fine || Math.Sign(notches) != Math.Sign(_remaining)) Stop();
+        _seeking = false;
         _fine = fine;
         // Keep individual ticks useful near a planet. Integrating a linear ramp gives the same
         // travel for a single high resolution event and the equivalent burst of discrete ticks.
@@ -34,14 +42,15 @@ public sealed class FlightZoom
         double count = Math.Min(40, Math.Abs(notches));
         double travel = fine ? count * .045 : Ramp(_burst + count) - Ramp(_burst);
         _burst = Math.Min(5, _burst + count);
-        _remaining = Math.Clamp(_remaining + Math.CopySign(travel, notches), -65, 65);
+        _remaining = Math.Clamp(_remaining + Math.CopySign(travel * WheelGain, notches), -65, 65);
     }
 
     public double Step(double elapsed)
     {
         if (!Moving || !(elapsed > 0) || !double.IsFinite(elapsed)) return 1;
         double dt = Math.Min(.1, elapsed);
-        double step = Math.Clamp(_remaining * (1 - Math.Exp(-12 * dt)), -7 * dt, 7 * dt);
+        double limit = (_seeking ? SeekRate : WheelRate) * dt;
+        double step = Math.Clamp(_remaining * (1 - Math.Exp(-12 * dt)), -limit, limit);
         _remaining -= step;
         _burst *= Math.Exp(-3 * dt);
         if (Math.Abs(_remaining) < .00005)

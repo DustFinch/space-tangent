@@ -65,6 +65,41 @@ public sealed class FreeFlightScaleTests
         }
     }
 
+    [Theory]
+    [InlineData(1, false, .388)]
+    [InlineData(-1, false, -.388)]
+    [InlineData(1, true, .045)]
+    [InlineData(-.5, true, -.0225)]
+    [InlineData(6, false, 7.2)]
+    public void WheelTravelAndPeakRateAreOneThirdOfTheOriginal(double ticks, bool fine, double original)
+    {
+        var zoom = new FlightZoom();
+        zoom.Scroll(ticks, fine);
+        double total = 0;
+        for (int i = 0; i < 180 && zoom.Moving; i++)
+        {
+            double step = Math.Log(zoom.Step(1d / 60));
+            Assert.InRange(Math.Abs(step), 0, 7.01 / 180);
+            total += step;
+        }
+        Assert.False(zoom.Moving);
+        Assert.Equal(original / 3, total, 10);
+    }
+
+    [Fact]
+    public void WheelTakesOverFromAFullSpeedScaleButtonEvenInTheSameDirection()
+    {
+        var zoom = new FlightZoom();
+        zoom.Seek(21000, 435 * UniverseJourney.Megaparsec);
+        Assert.Equal(.35, Math.Log(zoom.Step(.05)), 10);
+        zoom.Scroll(1, false);
+        double total = 0;
+        for (int i = 0; i < 120 && zoom.Moving; i++)
+            total += Math.Log(zoom.Step(1d / 60));
+        Assert.False(zoom.Moving);
+        Assert.Equal(.388 / 3, total, 10);
+    }
+
     [Fact]
     public void WheelBurstsAreBoundedAndReverseWithoutCoastingTheWrongWay()
     {

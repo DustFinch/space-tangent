@@ -227,8 +227,8 @@ public partial class BootstrapSmoke
             "An inertial wheel notch must start a push instead of jumping the range.");
         scene._Process(.05);
         double zoomed = session[0].Navigation!.Value.RangeKilometers;
-        Require(Math.Abs(zoomed / secondCoast.RangeKilometers - Math.Pow(.85, 1 - Math.Exp(-.05 / .3))) < 1e-12 &&
-                session[1] == lunar, "The wheel push must use the archived exponential range and leave the other view intact.");
+        Require(Math.Abs(zoomed / secondCoast.RangeKilometers - Math.Pow(.85, (1 - Math.Exp(-.05 / .3)) / 3)) < 1e-12 &&
+                session[1] == lunar, "The wheel push must apply the reduced exponential range and leave the other view intact.");
         scene._Notification((int)Node.NotificationApplicationFocusOut);
         scene._Process(.05);
         Require(session[0].Navigation!.Value.RangeKilometers == zoomed, "Focus loss must clear the pending wheel push.");

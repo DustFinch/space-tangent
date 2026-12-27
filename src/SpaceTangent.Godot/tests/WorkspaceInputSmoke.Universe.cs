@@ -67,10 +67,10 @@ public partial class WorkspaceInputSmoke
         using (var frame = Tree.Root.GetTexture().GetImage()) frame.SavePng(Path.Combine(output, "ui.png"));
         slider.Value = 0;
         var start = Time.GetTicksMsec();
-        Scroll(MouseButton.WheelDown, 23);
+        Scroll(MouseButton.WheelDown, 69);
         await Until(() => slider.Value >= 650, "Reaching the Sloan Great Wall with one wheel burst", 45);
         GD.Print($"Universe wheel Earth to wall: {Time.GetTicksMsec() - start} ms.");
-        Scroll(MouseButton.WheelUp, 23);
+        Scroll(MouseButton.WheelUp, 69);
         await Until(() => slider.Value == 0, "Returning to Earth by wheel", 45);
         Require(Session[0].Epoch == original.Views[0].Epoch, "Wheel flight must keep the original epoch.");
         await Click(Find<Button>("PlayerReturn"));

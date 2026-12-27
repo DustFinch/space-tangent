@@ -121,7 +121,7 @@ public sealed class UniverseZoom
         double current = Math.Log(UniverseJourney.RadiusAt(seconds));
         double start = _target ?? current;
         if (Math.Sign(start-current) != Math.Sign(notches)) start = current;
-        _target = Math.Clamp(start + notches * (fine ? .14 : 1.9),
+        _target = Math.Clamp(start + notches * FlightZoom.WheelGain * (fine ? .14 : 1.9),
             Math.Log(UniverseJourney.InitialRadius), Math.Log(UniverseJourney.RadiusAt(UniverseJourney.Duration)));
     }
 
@@ -130,7 +130,7 @@ public sealed class UniverseZoom
         if (_target is not { } target || elapsed <= 0) return seconds;
         double current = Math.Log(UniverseJourney.RadiusAt(seconds));
         double delta = target - current;
-        double maxStep = 7 * Math.Min(.1, elapsed);
+        double maxStep = FlightZoom.WheelRate * Math.Min(.1, elapsed);
         double step = Math.Clamp(delta * (1 - Math.Exp(-9 * elapsed)), -maxStep, maxStep);
         if (Math.Abs(delta-step) < .0005)
         {

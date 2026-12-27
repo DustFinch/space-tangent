@@ -322,7 +322,7 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
         if (observer.CameraInertia && !wheel.ShiftPressed && !controls.Zoom.Moving &&
             Math.Abs(controls.CameraDollyRate) < .001 && ticks <= 1)
         {
-            controls.CameraDollyRate = (inward ? 1 : -1) * ticks * Math.Log(.85) / CameraInertiaSeconds;
+            controls.CameraDollyRate = (inward ? 1 : -1) * ticks * FlightZoom.WheelGain * Math.Log(.85) / CameraInertiaSeconds;
             return true;
         }
         controls.CameraDollyRate = 0;

@@ -22,6 +22,7 @@ internal partial class SimulationViewport
         private ObjectId? _target;
         private int _excluded;
         private readonly List<StellarEntry> _stars = [];
+        private readonly List<Vector3d> _positions = [];
         private Vector3d _eye;
         private Basis _basis;
         private Vector2 _size;
@@ -41,6 +42,7 @@ internal partial class SimulationViewport
                 _source = source;
                 _epoch = epoch;
                 _stars.Clear();
+                _positions.Clear();
                 foreach (var star in source.Stars)
                     if (!star.IsBarycenter && star.RadiusKilometers > 0 &&
                         (star.VisualMagnitude <= 8 || star.DistanceParsecs <= 24))
@@ -52,6 +54,7 @@ internal partial class SimulationViewport
                 {
                     var star = _stars[i];
                     var p = star.StateAt(epoch).PositionKilometers / StellarEntry.KilometersPerParsec;
+                    _positions.Add(p);
                     int offset = 16 * i;
                     buffer[offset] = buffer[offset + 5] = buffer[offset + 10] = 1;
                     buffer[offset + 12] = (float)p.X;
@@ -68,7 +71,12 @@ internal partial class SimulationViewport
             if (_target != target)
             {
                 _target = target;
-                _excluded = target is null ? -1 : _stars.FindIndex(s => FlightStars.Target(source, s.Id) == target);
+                // Resolve the target once. Constructing a prefixed identifier for
+                // every star on each selection produced thousands of allocations.
+                var id = target?.Value;
+                if (id?.StartsWith("flight/", StringComparison.Ordinal) == true)
+                    id = id[7..];
+                _excluded = id is null ? -1 : _stars.FindIndex(s => s.Id.Value == id);
             }
             _eye = eye / StellarEntry.KilometersPerParsec;
             _basis = camera.GlobalBasis;
@@ -90,7 +98,7 @@ internal partial class SimulationViewport
             {
                 if (i == _excluded) continue;
                 var star = _stars[i];
-                var d = star.StateAt(_epoch).PositionKilometers / StellarEntry.KilometersPerParsec - _eye;
+                var d = _positions[i] - _eye;
                 if (picker.Near(d, out var error) &&
                     star.VisualMagnitude + 5 * Math.Log10(d.Length / star.DistanceParsecs) < 9.5)
                 {

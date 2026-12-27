@@ -9,6 +9,7 @@ namespace SpaceTangent.Godot.Simulation;
 internal partial class SimulationViewport
 {
     private UniverseField? _universe;
+    internal bool SurveyVisible => _universe?.SurveyVisible == true;
     internal bool ManualRequested { get; set; }
     internal bool ManualFlight { get; set; }
     private bool _universeClean;
@@ -32,6 +33,7 @@ internal partial class SimulationViewport
         private bool _enabled;
         private UniverseGuide? _guide;
 
+        public bool SurveyVisible => _layers[2]?.Node.Visible == true;
         public bool Guided => _enabled;
         private Vector3d _eye;
         private Basis _basis;

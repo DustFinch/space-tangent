@@ -74,12 +74,36 @@ public partial class WorkspaceInputSmoke
                     if (!viewport.GetVisibleRect().Grow(-8).HasPoint(pixel)) continue;
                     var id = name == "stars" ? FlightStars.Target(field, field.Stars[i].Id) : UniverseSurvey.Target(1, i);
                     if (renderer.PickObject(pixel) != id) continue;
-                    Session.SelectObject(0, id);
+                    if (pixel.Y < 65) continue;
+                    var click = canvas.GetGlobalTransformWithCanvas() * pixel;
+                    using var motion = new InputEventMouseMotion { Position = click, GlobalPosition = click };
+                    Tree.Root.PushInput(motion, true);
+                    using var down = MouseButtonAt(click, true);
+                    using var up = MouseButtonAt(click, false);
+                    Tree.Root.PushInput(down, true);
+                    Tree.Root.PushInput(up, true);
+                    await Until(() => Session[0].Selection == id, "Selecting projected " + id.Value);
                     GD.Print($"Picked {id.Value} at {pixel}");
                     picked = true;
                     break;
                 }
                 Require(picked, "Cannot pick a visible point in " + name);
+                if (name == "virgo")
+                {
+                    var previous = Session[0].Selection;
+                    await KeyPress(Key.G);
+                    await Until(() => !Session.IsFlying(0) && Session[0].Navigation?.Target == previous,
+                        "Approaching a survey galaxy", 10);
+                    await Capture("target");
+                    await KeyPress(Key.F);
+                    Require(Session[0].Navigation?.Tracking == true, "F did not track the galaxy");
+                    await KeyPress(Key.Home);
+                    await Until(() => !Session.IsFlying(0) && Session[0].Navigation?.Target == original.Selection,
+                        "Home from another galaxy", 10);
+                    Require(Session[0].Selection == original.Selection, "Home did not select Earth");
+                    Require(Session.DollyManual(0, distance / Session[0].Navigation!.Value.RangeKilometers),
+                        "Returning to the previous distance");
+                }
                 Session.SelectObject(0, original.Selection!.Value);
             }
             var camera = Session[0].Navigation!.Value;

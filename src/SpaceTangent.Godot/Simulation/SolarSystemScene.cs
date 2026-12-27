@@ -1351,7 +1351,14 @@ public partial class SolarSystemScene : Control
         else returnPoint.Restore();
         Navigation.ClearKeys();
         foreach (var view in _views)
+        {
             ClearCameraInertia(view);
+            if (returnPoint is null)
+            {
+                view.Renderer.ManualRequested = false;
+                view.Renderer.SuppressAutomaticSky = false;
+            }
+        }
         ResetPerspectiveScale();
         if (_scriptPlayer?.Current is not null)
             StopScript();
@@ -1853,7 +1860,13 @@ public partial class SolarSystemScene : Control
             float renderScale = compactCamera || controls.Renderer.CompactLensVisible ? requestedScale : 1;
             if (viewport.Scaling3DScale != renderScale) viewport.Scaling3DScale = renderScale;
             var display = controls.Approach?.Render(controls, view, snapshot, session.DeltaT, elapsed) ?? view;
-            controls.Renderer.ManualFlight = controls.Renderer.ManualRequested && !Watching && !compactCamera &&
+            // Restore the context of a saved remote eye even in a fresh viewport.
+            // Guided and explicitly configured sky views keep their own presentation.
+            bool distantPose = view.Navigation is { } saved && !view.Sky.DeepSky && !view.Sky.LiveGalaxies &&
+                (saved.RangeKilometers > 1e10 && saved.Target == SolarSystemSample.EarthId || saved.Target?.Value.StartsWith("flight/", StringComparison.Ordinal) == true ||
+                 saved.Target?.Value.StartsWith("survey/", StringComparison.Ordinal) == true ||
+                 saved.Target is null && (saved.AnchorKilometers - session.World.StellarOrigin).Length > 1e10);
+            controls.Renderer.ManualFlight = (controls.Renderer.ManualRequested || distantPose) && !Watching && !compactCamera &&
                 ship is null && _replay is null && view.Mode != CameraMode.Surface && view.Navigation is not null;
             bool available = controls.Renderer.Draw(display, snapshot, session.DeltaT);
             if (!controls.Renderer.CompactLensVisible && viewport.Scaling3DScale != 1) viewport.Scaling3DScale = 1;

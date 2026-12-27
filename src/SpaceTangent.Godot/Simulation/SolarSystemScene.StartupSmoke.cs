@@ -84,12 +84,43 @@ public partial class SolarSystemScene
             }
             if (System.Environment.GetEnvironmentVariable("SPACETANGENT_SMOKE_JOURNEYS") == "1")
                 await CheckPackagedJourneys();
+            if (System.Environment.GetEnvironmentVariable("SPACETANGENT_SMOKE_FLIGHT") == "1")
+                await CheckPackagedFlight();
             GetTree().Quit();
         }
         catch (Exception error) when (IsLoadError(error))
         {
             GD.PushError(error.Message);
             GetTree().Quit(1);
+        }
+    }
+
+    private async Task CheckPackagedFlight()
+    {
+        if (DisplayServer.GetName() == "headless")
+            throw new InvalidDataException("A graphics device is required to exercise flight.");
+        var session = Session!;
+        session.OpenSpaceView(_active);
+        var renderer = _views[_active].Renderer;
+        renderer.ManualRequested = true;
+        var viewport = renderer.GetViewport();
+        foreach (var seconds in new[] { 195, 295, 435, 650, 0 })
+        {
+            double km = UniverseJourney.RadiusAt(seconds);
+            if (!session.DollyManual(_active, km / session[_active].Navigation!.Value.RangeKilometers))
+                throw new InvalidDataException($"Cannot reach {km} km in the exported application.");
+            Refresh();
+            for (int i = 0; i < 3; i++)
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            if (renderer.GetViewport() != viewport || viewport.GetCamera3D() is not { Current: true } ||
+                seconds == 195 && !renderer.FieldVisible || seconds == 295 && !renderer.LiveGalacticVolumeVisible ||
+                seconds == 650 && !renderer.SurveyVisible)
+                throw new InvalidDataException($"Missing packaged flight layer at {km} km.");
+            using var image = viewport.GetTexture().GetImage();
+            image.Convert(Image.Format.Rgb8);
+            if (!image.GetData().Any(value => value > 65))
+                throw new InvalidDataException($"Blank packaged frame at {km} km.");
+            GD.Print($"SpaceTangent package flight rendered: {km:G5} km");
         }
     }
 

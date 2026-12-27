@@ -37,15 +37,27 @@ public sealed partial class SimulationSession
         ObserverView observer = _views[view];
         if (observer.Navigation is not { Tracking: false, Placement: { BodyFixed: false } placement } camera)
             return false;
-        double distance = camera.RangeKilometers;
-        if (observer.Selection is { } target &&
-            World.TryNavigationState(target, World.Graph.Evaluate(observer.Epoch, DeltaT), out var state, DeltaT))
-            distance = ((state.PositionKilometers - camera.AnchorKilometers) - placement.OffsetKilometers).Length;
-        double speed = Math.Clamp(distance * .2, 1, 1e12);
-        Vector3d axisRight = Vector3d.Cross(placement.Forward, placement.Up);
-        Vector3d displacement = (axisRight * right + placement.Up * up + placement.Forward * forward) *
-            (speed * Math.Min(elapsed, .25) * (boost ? 5 : 1) / length);
-        NavigationCamera next = camera with { AnchorKilometers = camera.AnchorKilometers + displacement };
+        var snapshot = World.Graph.Evaluate(observer.Epoch, DeltaT);
+        var eye = camera.AnchorKilometers + placement.OffsetKilometers;
+        var axisRight = Vector3d.Cross(placement.Forward, placement.Up);
+        var direction = (axisRight * right + placement.Up * up + placement.Forward * forward) / length;
+        double remaining = Math.Min(elapsed, .25);
+        double rate = boost ? 6 : .85;
+        // Bound each substep by the local clearance, including during a slow frame.
+        while (remaining > 0)
+        {
+            double dt = Math.Min(remaining, 1.0 / 90);
+            var proximity = FlightProximity(observer, eye, snapshot);
+            eye += direction * (proximity.Clearance * rate * dt);
+            remaining -= dt;
+        }
+        var range = FlightProximity(observer, eye, snapshot).Distance;
+        NavigationCamera next = camera with
+        {
+            AnchorKilometers = eye,
+            Placement = placement with { OffsetKilometers = default },
+            RangeKilometers = Math.Clamp(range, NavigationCamera.MinRange, NavigationCamera.MaxRange)
+        };
         if (!next.IsValid())
             return false;
         _views[view] = observer with { Navigation = next };

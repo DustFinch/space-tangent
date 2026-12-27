@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using SpaceTangent.Contracts;
+using SpaceTangent.Core.Ephemerides;
+using Xunit;
+
+namespace SpaceTangent.Application.Tests;
+
+public sealed class FreeFlightScaleTests
+{
+    [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(144)]
+    public void CrossingTheSurveyAndReturningKeepsThePivotAndOrientation(int hz)
+    {
+        var session = SharedClockTests.Create();
+        session.OpenSpaceView(0);
+        session.StartFreeFlight(0);
+        var original = session[0];
+        var start = original.Navigation!.Value;
+        var zoom = new FlightZoom();
+        Fly(435 * UniverseJourney.Megaparsec);
+        var far = session[0].Navigation!.Value;
+        Assert.True(far.Placement!.Value.OffsetKilometers.Length > 1e22);
+        Fly(start.RangeKilometers);
+        var end = session[0].Navigation!.Value;
+        Assert.InRange((end.AnchorKilometers + end.Placement!.Value.OffsetKilometers - start.AnchorKilometers).Length, 0, .001);
+        Assert.Equal(start.Placement!.Value.Forward, end.Placement.Value.Forward);
+        Assert.Equal(original, session[0] with { Navigation = start });
+
+        void Fly(double to)
+        {
+            zoom.Seek(session[0].Navigation!.Value.RangeKilometers, to);
+            int steps = 0;
+            while (zoom.Moving)
+            {
+                Assert.True(++steps < 10 * hz);
+                double factor = zoom.Step(1.0 / hz);
+                Assert.InRange(Math.Abs(Math.Log(factor)), 0, 7.01 / hz);
+                session.DollyManual(0, factor);
+                Assert.True(session[0].Navigation!.Value.IsValid());
+            }
+            Assert.InRange(Math.Abs(session[0].Navigation!.Value.RangeKilometers / to - 1), 0, 1e-10);
+        }
+    }
+
+    [Fact]
+    public void WheelBurstsAreBoundedAndReverseWithoutCoastingTheWrongWay()
+    {
+        var zoom = new FlightZoom();
+        zoom.Scroll(27, false);
+        Assert.True(zoom.Step(.05) > 1);
+        zoom.Scroll(-1, false);
+        Assert.True(zoom.Step(.05) < 1);
+        zoom.Scroll(1, true);
+        Assert.InRange(zoom.Step(.1), 1.001, 1.05);
+        zoom.Stop();
+        zoom.Scroll(double.NaN, false);
+        Assert.False(zoom.Moving);
+        Assert.Equal(1, zoom.Step(.05));
+    }
+
+    [Fact]
+    public void TranslationUsesTheEyeAfterZoomAndSlowsDownAtEarth()
+    {
+        var session = SharedClockTests.Create();
+        session.OpenSpaceView(0);
+        session.StartFreeFlight(0);
+        var snapshot = session.World.Graph.Evaluate(session[0].Epoch);
+        double near = session.SelectionDistance(0, snapshot);
+        session.DollyManual(0, 1e16);
+        double far = session.SelectionDistance(0, snapshot);
+        Assert.InRange(far / near, .999e16, 1.001e16);
+        session.MoveFreeFlight(0, 0, 0, 1, .05, true);
+        Assert.InRange(session.SelectionDistance(0, snapshot) / far, .6, .9);
+        // The shared stub places every unspecified planet at the origin. Separate
+        // Earth from those placeholders for the surface-clearance measurement.
+        var other = new SimulationSession(new(new IsolatedEarth(), []), session[0].Epoch, session.DeltaT);
+        other.OpenSpaceView(0);
+        other.StartFreeFlight(0);
+        for (int i = 0; i < 10; i++) Assert.True(other.MoveFreeFlight(0, 0, 0, 1, .25, true));
+        Assert.InRange(other.SelectionDistance(0, other.World.Graph.Evaluate(other[0].Epoch)), 6378, 6380);
+    }
+
+    private sealed class IsolatedEarth : ISolarSystemEphemeris
+    {
+        private readonly SharedClockTests.StaticEphemeris _source = new();
+        public JulianInstant Start => _source.Start;
+        public JulianInstant End => _source.End;
+        public SolarSystemSample Sample(JulianInstant epoch) =>
+            _source.Sample(epoch) with { Earth = new(new(1e7, 0, 0), default) };
+    }
+
+    [Fact]
+    public void ManualDollyCannotEnterTheEarthOrAffectAnotherView()
+    {
+        var session = SharedClockTests.Create();
+        session.OpenSpaceView(0);
+        var view = session[0];
+        session.RestoreScenario(new([view, view with { Places = view.Places.ForkIdentity() }], false, 0, 0, session.DeltaT));
+        var other = session[1];
+        session.StartFreeFlight(0);
+        Assert.True(session.DollyManual(0, 1e-14));
+        Assert.InRange(session[0].Navigation!.Value.RangeKilometers, 6398, 6399);
+        Assert.Equal(other, session[1]);
+        Assert.False(session.DollyManual(0, double.PositiveInfinity));
+        Assert.False(session.DollyManual(0, -1));
+    }
+}

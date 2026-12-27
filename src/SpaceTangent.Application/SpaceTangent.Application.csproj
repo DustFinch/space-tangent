@@ -10,6 +10,7 @@
     <ProjectReference Include="../../deps/space-tangent-core/src/SpaceTangent.Core/SpaceTangent.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Universe.bin" LogicalName="Universe.bin" />
     <EmbeddedResource Include="Localization/**/*.json" WithCulture="false" LogicalName="Locale.%(RelativeDir).%(Filename).json" />
   </ItemGroup>
 </Project>

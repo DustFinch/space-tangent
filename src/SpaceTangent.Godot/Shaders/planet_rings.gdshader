@@ -61,9 +61,11 @@ void fragment() {
     vec3 ray = normalize(sun_in_body / vec3(1.0, polar_ratio, 1.0));
     float distance = -dot(point, ray);
     float visibility = 1.0;
+    // The projected penumbra may be much narrower than a pixel.
+    float miss = length(point + ray * distance);
+    float footprint = max(0.00005, 0.65 * fwidth(miss));
     if (distance > 0.0) {
-        float miss = length(point + ray * distance);
-        float penumbra = max(distance * solar_radius_radians / polar_ratio, 0.00005);
+        float penumbra = max(distance * solar_radius_radians / polar_ratio, footprint);
         visibility = smoothstep(1.0 - penumbra, 1.0 + penumbra, miss);
     }
     visibility *= archived_light_visibility(ring_position, sun_in_body, archived_light_angle, true);

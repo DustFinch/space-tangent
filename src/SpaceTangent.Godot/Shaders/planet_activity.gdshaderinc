@@ -70,6 +70,20 @@ vec3 weather_color(vec3 base, vec3 n, bool mapped, out vec3 thermal) {
         float front = 0.53 + 0.18 * sin(4.0 * wind.x + 2.0 * t) + 0.20 * wind.z;
         float storm = smoothstep(0.44, 0.77, 0.54*gust + 0.23*fine + 0.42*front - 0.42 * n.y*n.y);
         base = mix(base, vec3(0.96,0.60,0.27) * (0.50 + 0.58 * fine), storm * (0.65 + 0.23 * cos(t)));
+    } else if (activity_clouds && activity_body == 699) {
+        // The map already carries Saturn's zonal colour. Broad, low-contrast
+        // wisps under haze preserve it without overlaying Jupiter's fine jets.
+        float lat = n.y;
+        float drift = t + 0.42 * sin(15.0 * lat);
+        vec2 axis = vec2(cos(drift), sin(drift));
+        vec2 wind = vec2(dot(n.xz, axis), dot(n.xz, vec2(-axis.y, axis.x)));
+        float haze = weather_noise(wind * 2.8 + lat * 6.0);
+        float zone = lat + (haze - 0.5) * 0.014;
+        float plume = weather_noise(vec2(wind.x * 4.0 + wind.y, zone * 25.0));
+        float resolved = 1.0 - smoothstep(0.008, 0.035, fwidth(zone));
+        float contrast = (plume - 0.5) * 0.065 + 0.014 * sin(34.0 * zone + haze);
+        base = mix(base, vec3(0.88, 0.80, 0.67), 0.055 + 0.055 * haze);
+        base *= 1.0 + contrast * resolved;
     } else if (activity_clouds) {
         // Opposing zonal jets advect cloud detail over the fixed albedo map.
         bool cold = activity_body >= 799;

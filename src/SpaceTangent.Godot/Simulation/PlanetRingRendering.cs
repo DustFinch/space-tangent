@@ -72,7 +72,7 @@ internal sealed class PlanetRingRendering
     internal static ImmediateMesh RingMesh(float inner, float outer, Material material)
     {
         var mesh = new ImmediateMesh();
-        const int segments = 192;
+        const int segments = 384;
         mesh.SurfaceBegin(Mesh.PrimitiveType.TriangleStrip, material);
         for (int step = 0; step <= segments; step++)
         {

@@ -2,7 +2,9 @@
 
 The workspace can display two views side by side or stacked. **Settings** contains the layout, free-flight and body-rotation commands. An object camera and the surface observer each have a vertical field-of-view control. Existing scenes use the previous lens settings when they omit the field.
 
-In free flight, **WASD** moves in the camera plane, **R/F** changes height, and right-drag turns the camera. **Track** follows the selected target in inertial axes. **Follow body rotation** preserves the local pose on targets with an available body orientation.
+Use the wheel to travel towards or away from the target. Rapid scrolling accelerates across scales. Hold **Shift** for smaller steps or **Ctrl** to adjust the field of view. Drag with the left button to orbit the target or the right button to look around.
+
+**WASD** detaches the camera for free movement. **Q/E** changes height and **Shift** boosts travel. Double-click a visible object or select it and press **G** to fly there. **F** toggles tracking and **Home** flies back to Earth. **Track** follows the selected target in inertial axes. **Follow body rotation** preserves the local pose on targets with an available body orientation.
 
 **Scenarios** can save a named bookmark or create a portable `spacetangent://scene/` link. Both preserve the view count and layout, camera placement and field, exact TDB epochs, the active view, time synchronization and ΔT. Bookmarks are stored in the user's profile. Set `SPACETANGENT_BOOKMARKS_PATH` to use a different profile file.
 

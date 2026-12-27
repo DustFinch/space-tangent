@@ -6,7 +6,7 @@ using SpaceTangent.Godot.UI;
 
 namespace SpaceTangent.Godot.Simulation;
 
-internal sealed record ObserverNavigationActions(Action<int> ActivateView, Action<ObjectId> SelectObject,
+internal sealed record ObserverNavigationActions(Action<int> ActivateView, Action<ObjectId> SelectObject, Action<ObjectId> Approach,
     Action<int, bool, double> Magnification, Action<ViewControls, SkyLayerSettings> PointerReadout,
     Action<string> Status, Action Refresh);
 
@@ -63,9 +63,13 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
         if (key.CtrlPressed || key.AltPressed || key.MetaPressed || _owner.GetViewport().GuiGetFocusOwner() is LineEdit)
             return false;
         Key movement = FreeFlightKey(key);
-        if (movement is not (Key.W or Key.A or Key.S or Key.D or Key.Q or Key.E or Key.R or Key.F) ||
-            !_session.CanMoveFreeFlight(_active))
+        if (movement is not (Key.W or Key.A or Key.S or Key.D or Key.Q or Key.E or Key.R) ||
+            _session.InShip(_active) || _session[_active].Navigation is null)
             return false;
+        if (!_session.CanMoveFreeFlight(_active) || _session[_active].Navigation?.Target is not null)
+            _session.StartFreeFlight(_active);
+        _views[_active].Zoom.Stop();
+        _views[_active].CameraDollyRate = 0;
         if (!key.Echo)
             _freeFlightKeys.Add(movement);
         _freeFlightBoost = key.ShiftPressed;
@@ -85,7 +89,7 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
             return false;
         }
         int right = (Held(Key.D) ? 1 : 0) - (Held(Key.A) ? 1 : 0);
-        int up = (Held(Key.E) || Held(Key.R) ? 1 : 0) - (Held(Key.Q) || Held(Key.F) ? 1 : 0);
+        int up = (Held(Key.E) || Held(Key.R) ? 1 : 0) - (Held(Key.Q) ? 1 : 0);
         int forward = (Held(Key.W) ? 1 : 0) - (Held(Key.S) ? 1 : 0);
         return session.MoveFreeFlight(_active, right, up, forward, delta, _freeFlightBoost);
 
@@ -118,7 +122,14 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
         }
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left } left)
         {
-            if (left.Pressed)
+            if (left.Pressed && left.DoubleClick && !_session.InShip(view) &&
+                controls.Renderer.PickObject(left.Position) is { } destination)
+            {
+                ClearCameraInertia(controls);
+                _actions.SelectObject(destination);
+                _actions.Approach(destination);
+            }
+            else if (left.Pressed)
             {
                 controls.LookGesture++;
                 controls.LookPress = left.Position;
@@ -141,11 +152,11 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
             InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel =>
                 AdjustWheel(view, wheel),
             InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Right) != 0 =>
-                ApplyCameraMotion(view, motion, lookAround: false),
+                ApplyCameraMotion(view, motion, lookAround: true),
             InputEventMouseMotion motion when controls.LookPress is { } press &&
                 (motion.ButtonMask & MouseButtonMask.Left) != 0 &&
                 (controls.Looking || motion.Position.DistanceTo(press) > 4) =>
-                ApplyCameraMotion(view, motion, lookAround: true),
+                ApplyCameraMotion(view, motion, lookAround: false),
             _ => false
         };
         if (adjusted)
@@ -173,7 +184,7 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
     private bool ApplyCameraMotion(int view, InputEventMouseMotion motion, bool lookAround)
     {
         var controls = _views[view];
-        if (lookAround)
+        if (controls.LookPress.HasValue)
             controls.Looking = true;
         bool moved = AdjustDrag(view, motion.Relative, lookAround);
         if (moved && (controls.DraggingCamera || controls.Looking) && _session[view].CameraInertia &&
@@ -196,6 +207,13 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
         for (int index = 0; index < _views.Count; index++)
         {
             var controls = _views[index];
+            if (controls.Zoom.Moving)
+            {
+                if (session.IsFlying(index) || session.InShip(index) || session[index].Navigation is null)
+                    controls.Zoom.Stop();
+                else
+                    changed |= AdvanceZoom(index, elapsed);
+            }
             if (!session[index].CameraInertia || session.IsFlying(index) || session.InShip(index))
             {
                 controls.CameraDragVelocity = Vector2.Zero;
@@ -209,7 +227,7 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
             }
             if (Math.Abs(controls.CameraDollyRate) > .001)
             {
-                changed |= session.AdjustCamera(index, 0, 0, Math.Exp(controls.CameraDollyRate * integrated));
+                changed |= session.DollyManual(index, Math.Exp(controls.CameraDollyRate * integrated));
                 controls.CameraDollyRate *= decay;
             }
         }
@@ -220,7 +238,7 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
     {
         var controls = _views[index];
         stoppedFlight = _session.CancelFlight(index);
-        bool moving = _freeFlightKeys.Count > 0 || controls.DraggingCamera || controls.Looking ||
+        bool moving = controls.Zoom.Moving || _freeFlightKeys.Count > 0 || controls.DraggingCamera || controls.Looking ||
             controls.CameraDragVelocity.LengthSquared() > 1 ||
             Math.Abs(controls.CameraDollyRate) > .001;
         ClearCameraInertia(controls);
@@ -230,6 +248,7 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
 
     internal static void ClearCameraInertia(ViewControls controls)
     {
+        controls.Zoom.Stop();
         controls.DraggingCamera = false;
         controls.LookPress = null;
         controls.Looking = false;
@@ -262,6 +281,23 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
         return true;
     }
 
+    private bool AdvanceZoom(int view, double elapsed)
+    {
+        FlightZoom zoom = _views[view].Zoom;
+        double factor = zoom.Step(elapsed);
+        if (factor == 1) return false;
+        if (_session.DollyManual(view, factor)) return true;
+        zoom.Stop();
+        return false;
+    }
+
+    internal void SeekRange(int view, double kilometres)
+    {
+        if (_session[view].Navigation is not { } camera || _session.InShip(view)) return;
+        StopCameraMotion(view, out _);
+        _views[view].Zoom.Seek(camera.RangeKilometers, kilometres);
+    }
+
     private bool AdjustWheel(int view, InputEventMouseButton wheel)
     {
         var session = _session;
@@ -274,15 +310,23 @@ internal sealed class ObserverNavigationInput(Control owner, ObserverViewHost ho
             return true;
         }
 
-        if (observer.CameraInertia && observer.Navigation is not null && !session.InShip(view))
+        if (observer.Navigation is null || session.InShip(view))
+            return session.AdjustCamera(view, 0, 0, inward ? .8 : 1.25);
+
+        session.CancelFlight(view);
+        var controls = _views[view];
+        double ticks = wheel.Factor > 0 && float.IsFinite(wheel.Factor) ? wheel.Factor : 1;
+        if (observer.CameraInertia && !wheel.ShiftPressed && !controls.Zoom.Moving &&
+            Math.Abs(controls.CameraDollyRate) < .001 && ticks <= 1)
         {
-            session.CancelFlight(view);
-            var controls = _views[view];
-            controls.CameraDollyRate = Math.Clamp(controls.CameraDollyRate +
-                (inward ? 1 : -1) * Math.Log(.85) / CameraInertiaSeconds, -20, 20);
+            controls.CameraDollyRate = (inward ? 1 : -1) * ticks * Math.Log(.85) / CameraInertiaSeconds;
             return true;
         }
-        return session.AdjustCamera(view, 0, 0, inward ? .8 : 1.25);
+        controls.CameraDollyRate = 0;
+        bool first = !controls.Zoom.Moving;
+        controls.Zoom.Scroll(inward ? -ticks : ticks, wheel.ShiftPressed);
+        if (first && !observer.CameraInertia) AdvanceZoom(view, 1.0 / 120);
+        return true;
     }
 
 }

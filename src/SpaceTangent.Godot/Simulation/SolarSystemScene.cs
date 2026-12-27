@@ -246,7 +246,7 @@ public partial class SolarSystemScene : Control
             new(JulianInstant.J2000Day, 0, TimeScale.Tdb), ReadDeltaT());
         Session.OpenSpaceView(0);
         Session.SetSkyLayers(0, Session[0].Sky with { Stars = true });
-        Navigation.Initialize(Session, new(ActivateView, SelectObject, ChangeViewMagnification,
+        Navigation.Initialize(Session, new(ActivateView, SelectObject, NavigateFromSearch, ChangeViewMagnification,
             UpdatePointerReadout, text => _status.Text = text, () => Refresh()));
         _viewHost.Initialize(Session, _workspace.Views,
             new(Advance, TogglePlaying, SwitchCamera, SetViewField, SelectSatelliteItem, SeekTimeline,
@@ -392,7 +392,8 @@ public partial class SolarSystemScene : Control
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.AltF4ExitOnWindows")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.CtrlUSplitOrCloseThe")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.TabSwitchTheActiveView")));
-        help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.RightDragOrbitAroundTheCamera")));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.FreeFlightWasdToMoveQ")));
+        help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.DragControls")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.WheelZoomTheNavigationCamera")));
         help.AddChild(SimulatorTheme.Detail(WorkspaceText.T("Workspace.EscStopAFlightOrClose")));
         foreach (string topic in new[] { "Guide.Start", "Guide.Search", "Guide.Views", "Guide.Site", "Guide.Layers", "Guide.Addons", "Guide.Capture", "Guide.Fix", "Guide.Terms" })
@@ -1053,6 +1054,7 @@ public partial class SolarSystemScene : Control
 
     private void StartFreeFlight()
     {
+        ClearCameraInertia(_views[_active]);
         Session!.StartFreeFlight(_active);
         _status.Text = WorkspaceText.T("Workspace.FreeFlightWasdToMoveQ");
         Refresh();
@@ -1076,10 +1078,24 @@ public partial class SolarSystemScene : Control
         }
         if (key.Keycode == Key.O && !Session!.InShip(_active))
         {
+            ClearCameraInertia(_views[_active]);
             _status.Text = Session.ToggleAutoOrbit(_active)
                 ? Session[_active].AutoOrbit is { Enabled: true } ? WorkspaceText.T("Workspace.AutomaticOrbitEnabled") : WorkspaceText.T("Workspace.AutomaticOrbitStopped")
                 : WorkspaceText.T("Workspace.SelectATargetInASpace");
             Refresh();
+            return true;
+        }
+        if (physical == Key.Home && !Session!.InShip(_active))
+        {
+            Navigation.StopCameraMotion(_active, out _);
+            SelectObject(SolarSystemSample.EarthId);
+            NavigateFromSearch(SolarSystemSample.EarthId);
+            return true;
+        }
+        if (physical == Key.F && !Session!.InShip(_active) && Session[_active].Navigation.HasValue)
+        {
+            Navigation.StopCameraMotion(_active, out _);
+            TrackActiveObject();
             return true;
         }
         if (key.Keycode == Key.G)

@@ -25,6 +25,7 @@ internal sealed record ViewControls(PanelContainer Panel, SimulationViewport Ren
     internal bool Looking { get; set; }
     internal bool CameraCoastLooksAround { get; set; }
     internal Vector2 CameraDragVelocity { get; set; }
+    internal FlightZoom Zoom { get; } = new();
     internal double CameraDollyRate { get; set; }
 
     internal static string PlaybackButton(bool playing) => playing

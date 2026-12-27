@@ -55,7 +55,11 @@ public partial class BootstrapSmoke
         var pose = session[0].Navigation!.Value;
         var initialPlacement = pose.ResolvePlacement(movedMoon, session.DeltaT);
         viewport.EmitSignal(Control.SignalName.GuiInput,
-            new InputEventMouseMotion { ButtonMask = MouseButtonMask.Right, Relative = new(40, -20) });
+            new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = new(60, 60) });
+        viewport.EmitSignal(Control.SignalName.GuiInput,
+            new InputEventMouseMotion { ButtonMask = MouseButtonMask.Left, Position = new(100, 40), Relative = new(40, -20) });
+        viewport.EmitSignal(Control.SignalName.GuiInput,
+            new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = new(100, 40) });
         var orbited = session[0].Navigation!.Value;
         Require(Math.Abs(Math.IEEERemainder(orbited.AzimuthRadians - pose.AzimuthRadians, Math.Tau) + .12) < 1e-12 &&
                 Math.Abs(orbited.ElevationRadians - pose.ElevationRadians - .06) < 1e-12,
@@ -73,9 +77,9 @@ public partial class BootstrapSmoke
         viewport.EmitSignal(Control.SignalName.GuiInput,
             new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.WheelUp });
         var adjusted = session[0].Navigation!.Value;
-        using (var lookDown = new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = new(60, 60) })
-        using (var lookMotion = new InputEventMouseMotion { ButtonMask = MouseButtonMask.Left, Position = new(100, 40), Relative = new(40, -20) })
-        using (var lookUp = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = new(100, 40) })
+        using (var lookDown = new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Right, Position = new(60, 60) })
+        using (var lookMotion = new InputEventMouseMotion { ButtonMask = MouseButtonMask.Right, Position = new(100, 40), Relative = new(40, -20) })
+        using (var lookUp = new InputEventMouseButton { ButtonIndex = MouseButton.Right, Position = new(100, 40) })
         {
             var cameraBeforeLook = session.CaptureScenario(0);
             viewport.EmitSignal(Control.SignalName.GuiInput, lookDown);
@@ -86,12 +90,12 @@ public partial class BootstrapSmoke
                     looked.AnchorKilometers == adjusted.AnchorKilometers &&
                     looked.Placement!.Value.OffsetKilometers == adjusted.Placement!.Value.OffsetKilometers &&
                     (looked.Placement.Value.Forward - adjusted.Placement.Value.Forward).Length > .01,
-                "A left drag must change the view direction while preserving the tracked target and eye.");
+                "A right drag must change the view direction while preserving the tracked target and eye.");
             session.RestoreScenario(cameraBeforeLook);
         }
         Require(adjusted.Tracking && adjusted.AzimuthRadians != pose.AzimuthRadians &&
                 adjusted.ElevationRadians != pose.ElevationRadians && adjusted.RangeKilometers < pose.RangeKilometers,
-            "Right drag and the wheel must orbit and zoom without dropping tracking.");
+            "Left drag and the wheel must orbit and zoom without dropping tracking.");
 
         scene.ToggleSplit();
         ObserverView lunar = session[1];
@@ -114,7 +118,11 @@ public partial class BootstrapSmoke
         var offCenter = anchor with { OffsetKilometers = (anchor.OffsetKilometers + screenRight * (.2 * adjusted.RangeKilometers)) / Math.Sqrt(1.04) };
         session.RestoreScenario(beforeOffCenter with { Views = [session[0] with { Navigation = adjusted with { Placement = offCenter } }, lunar] });
         viewport.EmitSignal(Control.SignalName.GuiInput,
-            new InputEventMouseMotion { ButtonMask = MouseButtonMask.Right, Relative = new(30, 21) });
+            new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = new(10, 10) });
+        viewport.EmitSignal(Control.SignalName.GuiInput,
+            new InputEventMouseMotion { ButtonMask = MouseButtonMask.Left, Position = new(40, 31), Relative = new(30, 21) });
+        viewport.EmitSignal(Control.SignalName.GuiInput,
+            new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = new(40, 31) });
         var afterOrbit = session[0].Navigation!.Value.Placement!.Value;
         Vector3d before = CameraCoordinates(offCenter);
         Vector3d after = CameraCoordinates(afterOrbit);
@@ -242,7 +250,15 @@ public partial class BootstrapSmoke
         var eye = session[0].Navigation!.Value;
         var moonSnapshot = session.World.Graph.Evaluate(session[0].Epoch);
         Require(moonSnapshot.TryState(moon, out var moonPosition), "The Moon must be available for free flight.");
-        double step = Math.Clamp((moonPosition.PositionKilometers - eye.AnchorKilometers).Length * .2, 1, 1e12) * .05;
+        var solar = moonSnapshot.SolarSystem!.Value;
+        double clearance = Math.Min((moonPosition.PositionKilometers - eye.AnchorKilometers).Length - 1737.4,
+            Math.Min((solar.Earth.PositionKilometers - eye.AnchorKilometers).Length - 6378.1366,
+                     (solar.Sun.PositionKilometers - eye.AnchorKilometers).Length - 695700));
+        // At fixed thrust the rate changes with clearance during the frame. The
+        // radial inward and outward limits bound travel in any intermediate direction.
+        bool Bounded(Vector3d displacement, double rate) =>
+            displacement.Length >= clearance * (1 - Math.Exp(-.05 * rate)) - 1e-5 &&
+            displacement.Length <= clearance * (Math.Exp(.05 * rate) - 1) + 1e-5;
         using var forward = new InputEventKey { Keycode = Key.W, Pressed = true };
         using var strafe = new InputEventKey { Keycode = Key.D, Pressed = true };
         using var accelerate = new InputEventKey { Keycode = Key.Shift, Pressed = true };
@@ -252,8 +268,9 @@ public partial class BootstrapSmoke
         scene._UnhandledKeyInput(forward);
         scene._Process(.05);
         var straight = session[0].Navigation!.Value;
-        Require(((straight.AnchorKilometers - eye.AnchorKilometers) - eye.Placement!.Value.Forward * step).Length < 1e-6,
-            "Free flight must move at the archived distance-dependent rate.");
+        var step = straight.AnchorKilometers - eye.AnchorKilometers;
+        Require(Bounded(step, .85) && (step / step.Length - eye.Placement!.Value.Forward).Length < 1e-7,
+            $"Free flight must follow the sight line at the local rate ({step.Length} at {clearance}).");
         scene._Input(releaseForward);
         scene._Process(.05);
         Require(session[0].Navigation == straight, "Free flight must stop when the movement key is released.");
@@ -262,14 +279,16 @@ public partial class BootstrapSmoke
         scene._UnhandledKeyInput(strafe);
         scene._Process(.05);
         var diagonal = session[0].Navigation!.Value;
-        Require(Math.Abs((diagonal.AnchorKilometers - eye.AnchorKilometers).Length - step) < 1e-6,
-            "Diagonal movement must not increase speed.");
+        var diagonalStep = diagonal.AnchorKilometers - eye.AnchorKilometers;
+        Require(Bounded(diagonalStep, .85) &&
+            Math.Abs(Vector3d.Dot(diagonalStep / diagonalStep.Length, eye.Placement!.Value.Forward) - Math.Sqrt(.5)) < 1e-7,
+            "Diagonal movement must normalize both axes without increasing speed.");
         session.RestoreScenario(freeOrigin);
         scene._Input(accelerate);
         scene._Process(.05);
         var fast = session[0].Navigation!.Value;
-        Require(Math.Abs((fast.AnchorKilometers - eye.AnchorKilometers).Length - 5 * step) < 1e-6 && session[1] == lunar,
-            "Shift must increase the held-key speed fivefold while the other observer remains unchanged.");
+        Require(Bounded(fast.AnchorKilometers - eye.AnchorKilometers, 6) && session[1] == lunar,
+            "Shift must accelerate relative to local clearance without changing the other observer.");
         scene._Input(releaseShift);
         scene._Input(releaseForward);
         scene._Input(releaseStrafe);
